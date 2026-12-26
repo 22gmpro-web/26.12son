@@ -1,0 +1,543 @@
+      // =========================================================================
+      // 8. INPUT HANDLING
+      // =========================================================================
+      function getPoint(e) {
+        const rect = cachedCanvasRect || (cachedCanvasRect = canvas.getBoundingClientRect());
+        return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      }
+
+      function pointToBoardCell(x, y) {
+        const step = layout.cellSize + layout.cellGap;
+        const bx = layout.boardX + layout.boardPad;
+        const by = layout.boardY + layout.boardPad;
+        const c = Math.floor((x - bx) / step);
+        const r = Math.floor((y - by) / step);
+        if (r >= 0 && r < GRID_SIZE && c >= 0 && c < GRID_SIZE) return { r, c };
+        return null;
+      }
+
+      function computeSnap(piece, lx, ly) {
+        const step = layout.cellSize + layout.cellGap;
+        const pw = piece.cols * step - layout.cellGap;
+        const ph = piece.rows * step - layout.cellGap;
+        const tlx = lx - pw / 2;
+        const tly = ly - ph / 2;
+        const bx = layout.boardX + layout.boardPad;
+        const by = layout.boardY + layout.boardPad;
+        const bEnd = bx + GRID_SIZE * step;
+        const bBot = by + GRID_SIZE * step;
+
+        if (lx < bx - layout.cellSize * 1.05 || lx > bEnd + layout.cellSize * 1.05 ||
+            ly < by - layout.cellSize * 1.05 || ly > bBot + layout.cellSize * 1.05) {
+          return { snapR: -1, snapC: -1, valid: false, clearRows: [], clearCols: [] };
+        }
+
+        const rawC = Math.round((tlx - bx) / step);
+        const rawR = Math.round((tly - by) / step);
+
+        const directValid = canPlaceAt(piece, rawR, rawC);
+        const directCl = directValid ? getAnticipatedClears(piece, rawR, rawC) : { rows: [], cols: [] };
+        const directLines = directCl.rows.length + directCl.cols.length;
+
+        const offsets = [[0, -1], [0, 1], [-1, 0], [1, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]];
+        if (directValid) {
+          let magBest = null;
+          let magBestLines = directLines;
+          let magBestDist = Infinity;
+          for (const [dr, dc] of offsets) {
+            const rr = rawR + dr;
+            const cc = rawC + dc;
+            if (!canPlaceAt(piece, rr, cc)) continue;
+            const d = Math.hypot((bx + cc * step) - tlx, (by + rr * step) - tly);
+            if (d > layout.cellSize * 0.56) continue;
+            const cl = getAnticipatedClears(piece, rr, cc);
+            const lc = cl.rows.length + cl.cols.length;
+            if (lc > magBestLines || (lc === magBestLines && lc > 0 && d < magBestDist)) {
+              magBestLines = lc;
+              magBestDist = d;
+              magBest = { rr, cc, cl };
+            }
+          }
+          if (magBest && magBestLines > directLines) {
+            return { snapR: magBest.rr, snapC: magBest.cc, valid: true, clearRows: magBest.cl.rows, clearCols: magBest.cl.cols };
+          }
+          return { snapR: rawR, snapC: rawC, valid: true, clearRows: directCl.rows, clearCols: directCl.cols };
+        }
+
+        // Exact Block Blast forgiving 8-direction magnetic snap (strongly prefers line-clearing slots!)
+        let best = null;
+        let bestScore = Infinity;
+        for (const [dr, dc] of offsets) {
+          const rr = rawR + dr;
+          const cc = rawC + dc;
+          if (!canPlaceAt(piece, rr, cc)) continue;
+          const d = Math.hypot((bx + cc * step) - tlx, (by + rr * step) - tly);
+          if (d >= layout.cellSize * 0.90) continue;
+          const cl = getAnticipatedClears(piece, rr, cc);
+          const lc = cl.rows.length + cl.cols.length;
+          const clearBonus = lc > 0 ? Math.min(layout.cellSize * 0.44, layout.cellSize * (0.18 + lc * 0.14)) : 0;
+          const score = d - clearBonus;
+          if (score < bestScore) { bestScore = score; best = { rr, cc, cl }; }
+        }
+        if (best) {
+          return { snapR: best.rr, snapC: best.cc, valid: true, clearRows: best.cl.rows, clearCols: best.cl.cols };
+        }
+        return { snapR: -1, snapC: -1, valid: false, clearRows: [], clearCols: [] };
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (state.screen !== 'PLAYING') return;
+        sound.unlock();
+        cachedCanvasRect = canvas.getBoundingClientRect();
+        const pt = getPoint(e);
+
+        // Hatch Reveal modal close
+        if (state.modal === 'HATCH_REVEAL') {
+          state.modal = 'NONE';
+          state.hatchRevealData = null;
+          sound.playPetChirp();
+          return;
+        }
+
+        // Ignore canvas clicks while DOM overlays are open
+        if (state.modal === 'ALBUM' || state.modal === 'HERO' || state.modal === 'SETTINGS' || state.modal === 'AD' || state.modal === 'PROMO' || state.modal === 'SHOP' || state.modal === 'PRIVACY' || state.modal === 'ARENA' || state.modal === 'QUESTS') {
+          return;
+        }
+
+        // Admin Panel modal clicks
+        if (state.modal === 'ADMIN') {
+          const am = layout.adminModal;
+          if (Math.hypot(pt.x - am.closeBtn.x, pt.y - am.closeBtn.y) <= am.closeBtn.r + 8) {
+            state.modal = 'NONE';
+            sound.playPickup();
+            return;
+          }
+          if (pt.x < am.x || pt.x > am.x + am.w || pt.y < am.y || pt.y > am.y + am.h) {
+            state.modal = 'NONE';
+            sound.playPickup();
+            return;
+          }
+          for (const btn of am.btns) {
+            if (pt.x >= btn.x && pt.x <= btn.x + btn.w && pt.y >= btn.y && pt.y <= btn.y + btn.h) {
+              if (btn.id === 'add_gold') {
+                state.gold += 10000;
+                state.displayGold = state.gold;
+                state.goldBump = 1;
+                saveProgress();
+                sound.playCoin();
+                addFloatingText('+10,000 G', layout.w / 2, am.y + 42, '#FFE066', 16, '');
+              } else if (btn.id === 'toggle_inf') {
+                state.unlimitedGold = !state.unlimitedGold;
+                if (state.unlimitedGold) {
+                  state.gold = 999999;
+                  state.displayGold = 999999;
+                } else {
+                  state.gold = 0;
+                  state.displayGold = 0;
+                }
+                saveProgress();
+                sound.playCoin();
+              } else if (btn.id === 'fill_board') {
+                fillBoardForAdmin();
+              } else if (btn.id === 'hatch_egg') {
+                state.modal = 'NONE';
+                if (!state.hatchAnim && !state.dragonCine) {
+                  state.eggCharge = state.eggMaxCharge;
+                  startEggHatchSequence();
+                }
+              } else if (btn.id === 'unlock_all') {
+                for (const p of PETS) {
+                  if (!state.unlockedPets[p.id]) state.unlockedPets[p.id] = { level: 1, exp: 0, count: 1 };
+                }
+                state.hasNewPet = true;
+                saveProgress();
+                sound.playAchievement();
+                showToast('ALL DRAGONS UNLOCKED', 'Open Dragons Album');
+              } else if (btn.id === 'exp_all') {
+                for (const p of PETS) {
+                  awardDragonExp(p.id, 100, true);
+                }
+                saveProgress();
+                sound.playAchievement();
+                showToast('+100 EXP ALL', 'Dragon levels updated');
+              } else if (btn.id === 'max_all') {
+                for (const p of PETS) {
+                  state.unlockedPets[p.id] = { level: 50, exp: 0, count: Math.max(1, (state.unlockedPets[p.id] && state.unlockedPets[p.id].count) || 1) };
+                }
+                state.hasNewPet = true;
+                saveProgress();
+                sound.playAchievement();
+                showToast('ALL DRAGONS MAX LV.50', '◆ LEGEND Cards Ready');
+              } else if (btn.id === 'stage_0' || btn.id === 'stage_1' || btn.id === 'stage_2') {
+                state.adminTestStage = btn.stageVal;
+                sound.playPickup();
+              } else if (btn.id === 'reset_levels') {
+                for (const p of PETS) {
+                  if (state.unlockedPets[p.id]) {
+                    state.unlockedPets[p.id] = { level: 1, exp: 0, count: 1 };
+                  }
+                }
+                state.adminTestStage = 0;
+                saveProgress();
+                sound.playPickup();
+                showToast('RESET TO LV.1', 'BABY Form');
+              } else if (btn.id === 'watch_ad_test') {
+                state.modal = 'NONE';
+                startAirDragonAd();
+              } else if (btn.id === 'reset_all') {
+                // Full progress reset: Gold, score, best, dragons, EXP, egg, hero & board
+                state.gold = 0;
+                state.displayGold = 0;
+                state.unlimitedGold = false;
+                state.score = 0;
+                state.displayScore = 0;
+                state.bestScore = 0;
+                state.eggCharge = 0;
+                state.eggDisplayCharge = 0;
+                state.eggTotalHatched = 0;
+                state.unlockedPets = {};
+                state.lastDragonId = null;
+                state.selectedHero = null;
+                state.heroDraftId = null;
+                state.heroConfirmedV6 = false;
+                state.heroLevel = 1;
+                state.heroExp = 0;
+                state.heroAlloc = { hp: 0, atk: 0, def: 0, spd: 0 };
+                state.heroProgress = {
+                  helaine: { level: 1, exp: 0, alloc: { hp: 0, atk: 0, def: 0, spd: 0 } },
+                  ban: { level: 1, exp: 0, alloc: { hp: 0, atk: 0, def: 0, spd: 0 } }
+                };
+                state.heroSelectOrigin = 'ONBOARDING';
+                state.freeBombs = 0;
+                state.freeRefreshes = 0;
+                state.freeSummons = 0;
+                state.freeRevives = 0;
+                state.adRevivesUsed = 0;
+                state.adminUnlocked = false;
+                state.redeemedCodes = {};
+                state.hasNewPet = false;
+                state.adminTestStage = 0;
+                resetGame();
+                saveProgress();
+                dom.heroQuoteBox.classList.remove('show');
+                renderHeroSelectCards();
+                setScreen('HERO_SELECT');
+                sound.playPickup();
+                showToast('GAME RESET', 'All progress & gold cleared');
+              } else if (btn.blockStyleVal) {
+                setBlockStyle(btn.blockStyleVal, true);
+                saveProgress();
+                sound.playLineClear(1, 1);
+              } else if (btn.petId) {
+                state.modal = 'NONE';
+                startDragonPowerCinematic(PET_MAP[btn.petId], true, state.adminTestStage, btn.petId === 'air_dragon');
+              }
+              return;
+            }
+          }
+          return;
+        }
+
+        // Block distracting sanctuary/HUD buttons while onboarding flow is active
+        if (state.introPhase === 'SUMMON_PROMPT' || state.introPhase === 'TRAP_WAIT') {
+          return;
+        }
+        if (state.introPhase === 'GUIDED' || state.introPhase === 'TRAP') {
+          if (state.dragonCine) return;
+          if (state.drag || state.hatchAnim || state.gameOverDelay > 0) return;
+          for (let i = 0; i < 3; i++) {
+            const slot = layout.slots[i];
+            const piece = state.tray[i];
+            if (!piece || piece.used) continue;
+            if (state.introPhase === 'GUIDED' && (!state.hintMove || i !== state.hintMove.slotIndex)) continue;
+            if (pt.x >= slot.x - 4 && pt.x <= slot.x + slot.w + 4 && pt.y >= slot.y - 10 && pt.y <= slot.y + slot.h + 14) {
+              try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+              const liftY = getDragOffsetY();
+              const lx = pt.x;
+              const ly = pt.y - liftY;
+              const snap = computeSnap(piece, lx, ly);
+              state.drag = {
+                slotIndex: i, piece, pointerId: e.pointerId,
+                px: pt.x, py: pt.y, lx, ly, targetX: lx, targetY: ly,
+                startX: pt.x, startY: pt.y, startTime: performance.now(), moved: false,
+                snapR: snap.snapR, snapC: snap.snapC, valid: snap.valid,
+                clearRows: snap.clearRows, clearCols: snap.clearCols,
+                scale: 0.80,
+                lift: 0
+              };
+              sound.playPickup();
+              return;
+            }
+          }
+          return;
+        }
+
+        // Left edge sanctuary pills: SHOP, QUESTS, and hidden ADMIN (PROMO moved to bottom of Shop)
+        const shb = layout.shopBtn;
+        if (pt.x >= shb.x - 4 && pt.x <= shb.x + shb.w + 4 && pt.y >= shb.y - 4 && pt.y <= shb.y + shb.h + 4) {
+          e.preventDefault();
+          e.stopPropagation();
+          markCanvasOverlayOpened();
+          openShopOverlay();
+          return;
+        }
+        const qsb = layout.questsBtn;
+        if (pt.x >= qsb.x - 4 && pt.x <= qsb.x + qsb.w + 4 && pt.y >= qsb.y - 4 && pt.y <= qsb.y + qsb.h + 4) {
+          e.preventDefault();
+          e.stopPropagation();
+          markCanvasOverlayOpened();
+          openQuestsOverlay();
+          return;
+        }
+        if (state.adminUnlocked) {
+          const ab = layout.adminBtn;
+          if (pt.x >= ab.x - 4 && pt.x <= ab.x + ab.w + 4 && pt.y >= ab.y - 4 && pt.y <= ab.y + ab.h + 4) {
+            e.preventDefault();
+            state.modal = 'ADMIN';
+            state.bombMode = false;
+            sound.playPickup();
+            return;
+          }
+        }
+
+        // Right edge sanctuary strip: prominent themed Dragon EXP meters -> open Dragon Album
+        if (state.modal === 'NONE' && pt.x >= layout.w - 124 - layout.safeRight && pt.x <= layout.w - 4 - layout.safeRight && pt.y >= layout.headerH + 4 && pt.y <= layout.headerH + 118) {
+          e.preventDefault();
+          e.stopPropagation();
+          markCanvasOverlayOpened();
+          openAlbumOverlay();
+          return;
+        }
+
+        // Reset idle timer on active gameplay touch
+        state.idleTime = 0;
+        state.hintMove = null;
+
+        // Top HUD buttons
+        if (Math.hypot(pt.x - layout.albumBtn.x, pt.y - layout.albumBtn.y) <= layout.albumBtn.r + 6) {
+          e.preventDefault();
+          e.stopPropagation();
+          markCanvasOverlayOpened();
+          openAlbumOverlay();
+          return;
+        }
+        if (Math.hypot(pt.x - layout.soundBtn.x, pt.y - layout.soundBtn.y) <= layout.soundBtn.r + 6) {
+          e.preventDefault();
+          e.stopPropagation();
+          markCanvasOverlayOpened();
+          openSettingsOverlay();
+          return;
+        }
+        if (Math.hypot(pt.x - layout.restartBtn.x, pt.y - layout.restartBtn.y) <= layout.restartBtn.r + 6) {
+          e.preventDefault();
+          sound.playPickup();
+          resetGame();
+          return;
+        }
+
+        // Game Over: 2-ad cap -> Revive token / 49.99 TL Revive pack / Play Again (single-tap immediate!)
+        if (state.modal === 'GAME_OVER') {
+          const b = layout.gameOverBtn;
+          if (b && pt.x >= b.x - 10 && pt.x <= b.x + b.w + 10 && pt.y >= b.y - 6 && pt.y <= b.y + b.h + 6) {
+            e.preventDefault();
+            stopGameOverAnim();
+            state.firstGameOverAuthTimer = 0;
+            sound.playPickup();
+            haptic(14);
+            resetGame();
+            saveProgress();
+            return;
+          }
+          if (state.firstGameOverAuthTimer > 0) return;
+          const adBtn = layout.adAirBtn;
+          if (adBtn && state.adRevivesUsed < 2 &&
+              pt.x >= adBtn.x - 10 && pt.x <= adBtn.x + adBtn.w + 10 && pt.y >= adBtn.y - 6 && pt.y <= adBtn.y + adBtn.h + 6) {
+            stopGameOverAnim();
+            startAirDragonAd(true);
+            return;
+          }
+          const rtb = layout.reviveTokenBtn;
+          if (rtb && state.freeRevives > 0 &&
+              pt.x >= rtb.x - 10 && pt.x <= rtb.x + rtb.w + 10 && pt.y >= rtb.y - 6 && pt.y <= rtb.y + rtb.h + 6) {
+            stopGameOverAnim();
+            reviveRun(true);
+            return;
+          }
+          const brb = layout.buyReviveBtn;
+          if (brb &&
+              pt.x >= brb.x - 10 && pt.x <= brb.x + brb.w + 10 && pt.y >= brb.y - 6 && pt.y <= brb.y + brb.h + 6) {
+            e.preventDefault();
+            e.stopPropagation();
+            stopGameOverAnim();
+            markCanvasOverlayOpened();
+            openShopOverlay(true);
+            return;
+          }
+          return;
+        }
+
+        // Tapping the held crystal egg pulses it mysteriously; tapping the hero portrait opens the AAA Hero screen!
+        {
+          const stageBodyH = Math.max(122, layout.stageH - layout.headerH);
+          const portraitSize = Math.min(layout.w * 0.62, stageBodyH * 1.18);
+          const py = layout.eggY - portraitSize * 0.5 - 6;
+          const useEmpty = Boolean(
+            (state.dragonCine ? state.dragonCine.pet : (state.lastDragonId ? PET_MAP[state.lastDragonId] : null))
+          );
+          const eggCx = layout.eggX;
+          const eggCy = py + portraitSize * (useEmpty ? 0.675 : 0.69);
+          const eggRx = Math.max(18, portraitSize * 0.115);
+          const eggRy = Math.max(22, portraitSize * 0.145);
+          const onEgg = Math.pow((pt.x - eggCx) / eggRx, 2) + Math.pow((pt.y - eggCy) / eggRy, 2) <= 1.0;
+          if (onEgg && state.gameOverDelay <= 0) {
+            state.eggPulse = 1.05;
+            sound.playCrack(1);
+            return;
+          }
+          const hRx = portraitSize * 0.44;
+          const hRy = portraitSize * 0.46;
+          const onHeroPortrait = Math.pow((pt.x - layout.eggX) / hRx, 2) + Math.pow((pt.y - (layout.eggY - 2)) / hRy, 2) <= 1.0;
+          if (onHeroPortrait && !state.dragonCine && !state.hatchAnim) {
+            e.preventDefault();
+            e.stopPropagation();
+            markCanvasOverlayOpened();
+            openHeroOverlay();
+            return;
+          }
+        }
+
+        // AAA Action Bar: ARENA | MARKET | SUMMON
+        for (const btn of layout.powerBtns) {
+          if (pt.x >= btn.x && pt.x <= btn.x + btn.w && pt.y >= btn.y && pt.y <= btn.y + btn.h) {
+            if (btn.id === 'arena') {
+              e.preventDefault();
+              e.stopPropagation();
+              markCanvasOverlayOpened();
+              openArenaPicker();
+            } else if (btn.id === 'market') {
+              e.preventDefault();
+              e.stopPropagation();
+              markCanvasOverlayOpened();
+              openShopOverlay(false);
+            } else {
+              if (state.gameOverDelay <= 0) activatePower(btn.id);
+            }
+            return;
+          }
+        }
+
+        // Bomb targeting click on board
+        if (state.bombMode) {
+          const cell = pointToBoardCell(pt.x, pt.y);
+          if (cell) {
+            executeBombAt(cell.r, cell.c);
+          } else {
+            state.bombMode = false;
+            state.bombHover = null;
+          }
+          return;
+        }
+
+        if (state.dragonCine) {
+          if (state.dragonCine.t >= 0.65 || (state.dragonCine.isIntroGift && state.dragonCine.trayReplaced)) {
+            state.dragonCine.fastSkip = true;
+          }
+          return;
+        }
+        if (state.drag || state.hatchAnim || state.gameOverDelay > 0) return;
+
+        // Grab piece from dock
+        for (let i = 0; i < 3; i++) {
+          const slot = layout.slots[i];
+          const piece = state.tray[i];
+          if (!piece || piece.used) continue;
+          if (pt.x >= slot.x - 4 && pt.x <= slot.x + slot.w + 4 && pt.y >= slot.y - 10 && pt.y <= slot.y + slot.h + 14) {
+            try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+            const liftY = getDragOffsetY();
+            const lx = pt.x;
+            const ly = pt.y - liftY;
+            const snap = computeSnap(piece, lx, ly);
+            state.drag = {
+              slotIndex: i, piece, pointerId: e.pointerId,
+              px: pt.x, py: pt.y, lx, ly, targetX: lx, targetY: ly,
+              startX: pt.x, startY: pt.y, startTime: performance.now(), moved: false,
+              snapR: snap.snapR, snapC: snap.snapC, valid: snap.valid,
+              clearRows: snap.clearRows, clearCols: snap.clearCols,
+              scale: 0.80,
+              lift: 0
+            };
+            sound.playPickup();
+            return;
+          }
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        const pt = getPoint(e);
+        if (state.bombMode) {
+          state.bombHover = pointToBoardCell(pt.x, pt.y);
+          return;
+        }
+        if (!state.drag || e.pointerId !== state.drag.pointerId) return;
+        state.drag.px = pt.x;
+        state.drag.py = pt.y;
+        if (!state.drag.moved && Math.hypot(pt.x - state.drag.startX, pt.y - state.drag.startY) > 10) {
+          state.drag.moved = true;
+        }
+        state.drag.targetX = pt.x;
+        state.drag.targetY = pt.y - getDragOffsetY();
+        // Crisp 1:1 tracking (keeps vertical finger clearance getDragOffsetY(), zero rubber-band lag!)
+        state.drag.lx = state.drag.targetX;
+        state.drag.ly = state.drag.targetY;
+        const snap = computeSnap(state.drag.piece, state.drag.targetX, state.drag.targetY);
+        state.drag.snapR = snap.snapR;
+        state.drag.snapC = snap.snapC;
+        state.drag.valid = snap.valid;
+        state.drag.clearRows = snap.clearRows;
+        state.drag.clearCols = snap.clearCols;
+      });
+
+      function endDrag(e) {
+        if (!state.drag || e.pointerId !== state.drag.pointerId) return;
+        const drag = state.drag;
+        state.drag = null;
+
+        // Quick tap on a golden rotatable piece spins it 90° clockwise in place
+        if (drag.piece.rotatable && !drag.moved && (performance.now() - drag.startTime) < 350 && state.modal === 'NONE') {
+          rotatePieceCW(drag.piece);
+          state.hintMove = null;
+          state.idleTime = 0;
+          const slot = layout.slots[drag.slotIndex];
+          spawnParticlesAt(slot.cx, slot.cy, ['#FFF2B8', '#F6D26A', '#FFB84D'], 10, 72);
+          haptic(12);
+          sound.playRotate();
+          return;
+        }
+
+        if (drag.valid && state.modal === 'NONE') {
+          if (state.introPhase === 'GUIDED') {
+            const curMove = getCurrentIntroMove();
+            if (!curMove || drag.snapR !== curMove.r || drag.snapC !== curMove.c) {
+              const slot = layout.slots[drag.slotIndex];
+              state.returning = {
+                slotIndex: drag.slotIndex, piece: drag.piece,
+                x: drag.lx, y: drag.ly, tx: slot.cx, ty: slot.cy, t: 0
+              };
+              sound.playInvalid();
+              return;
+            }
+          }
+          placeDraggedPiece(drag);
+        } else {
+          const slot = layout.slots[drag.slotIndex];
+          state.returning = {
+            slotIndex: drag.slotIndex, piece: drag.piece,
+            x: drag.lx, y: drag.ly, tx: slot.cx, ty: slot.cy, t: 0
+          };
+          if (drag.ly < layout.boardY + layout.boardW) sound.playInvalid();
+        }
+      }
+
+      canvas.addEventListener('pointerup', endDrag);
+      canvas.addEventListener('pointercancel', endDrag);
+

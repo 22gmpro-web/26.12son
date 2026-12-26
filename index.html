@@ -1,0 +1,916 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>8x8 Dragons</title>
+  <meta name="description" content="8x8 Dragons — Fantasy hybrid block puzzle featuring Helaine and Ban, five evolving elemental dragons, hero buffs, and cinematic dragon powers." />
+  <meta property="og:title" content="8x8 Dragons" />
+  <meta property="og:description" content="Choose Helaine or Ban, hatch and evolve elemental dragons up to Level 10, and clear the 8x8 board with cinematic powers." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#050712" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="8x8 Dragons" />
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/styles/index.css" />
+</head>
+<body>
+  <div id="appShell">
+    <canvas id="gameCanvas" aria-label="8x8 Dragons Block Puzzle"></canvas>
+
+    <!-- 1. Start / Title Screen -->
+    <div id="titleScreen" class="ui-overlay active">
+      <div class="title-frame">
+        <img id="titleArtImg" class="title-art" alt="8x8 Dragons" referrerpolicy="no-referrer" />
+        <canvas id="titleFxCanvas" aria-hidden="true"></canvas>
+        <div class="title-starfield" aria-hidden="true">
+          <span class="t-star diamond" style="left:12%;top:11%;--sz:4px;--col:#d8f3ff;--dur:2.9s;--delay:0.2s;"></span>
+          <span class="t-star" style="left:21%;top:18%;--sz:3px;--col:#fff3c4;--dur:3.4s;--delay:1.1s;"></span>
+          <span class="t-star diamond" style="left:29%;top:8%;--sz:5px;--col:#ffe49c;--dur:2.7s;--delay:0.6s;"></span>
+          <span class="t-star" style="left:71%;top:9%;--sz:4px;--col:#bfe9ff;--dur:3.2s;--delay:1.5s;"></span>
+          <span class="t-star diamond" style="left:82%;top:15%;--sz:5px;--col:#fff5cf;--dur:2.8s;--delay:0.4s;"></span>
+          <span class="t-star" style="left:88%;top:26%;--sz:3px;--col:#b7e4ff;--dur:3.6s;--delay:2.0s;"></span>
+          <span class="t-star" style="left:10%;top:31%;--sz:3px;--col:#e6d5ff;--dur:3.1s;--delay:1.4s;"></span>
+          <span class="t-star diamond" style="left:18%;top:42%;--sz:4px;--col:#a8ecff;--dur:2.6s;--delay:0.8s;"></span>
+          <span class="t-star diamond" style="left:84%;top:38%;--sz:4px;--col:#ffe28a;--dur:3.0s;--delay:1.8s;"></span>
+          <span class="t-star" style="left:9%;top:58%;--sz:3px;--col:#9ee8ff;--dur:3.5s;--delay:0.5s;"></span>
+          <span class="t-star diamond" style="left:90%;top:56%;--sz:3px;--col:#ffdd7c;--dur:2.9s;--delay:1.2s;"></span>
+          <span class="t-star" style="left:26%;top:27%;--sz:2.5px;--col:#ffffff;--dur:2.4s;--delay:2.3s;"></span>
+          <span class="t-star" style="left:76%;top:29%;--sz:2.5px;--col:#fff8df;--dur:2.5s;--delay:0.9s;"></span>
+          <span class="t-star" style="left:65%;top:5%;--sz:3px;--col:#fff5d1;--dur:3.3s;--delay:1.7s;"></span>
+          <span class="t-star" style="left:36%;top:14%;--sz:2.5px;--col:#c7f1ff;--dur:2.8s;--delay:0.3s;"></span>
+          <span class="t-star diamond" style="left:15%;top:72%;--sz:3px;--col:#8be8ff;--dur:3.1s;--delay:1.0s;"></span>
+          <span class="t-star diamond" style="left:86%;top:70%;--sz:3px;--col:#ffd76e;--dur:3.0s;--delay:1.6s;"></span>
+          <span class="t-meteor" style="left:26%;top:14%;--dur:6.4s;--delay:0.8s;"></span>
+          <span class="t-meteor" style="left:78%;top:18%;--dur:8.2s;--delay:4.2s;"></span>
+        </div>
+        <button id="titleSignInBtn" class="title-signin-btn" type="button" aria-label="Sign In">
+          <span class="title-signin-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="7" r="4"/></svg>
+          </span>
+          <span id="titleSignInLabel">SIGN IN</span>
+        </button>
+        <div id="titleLangWrap" class="title-lang-wrap">
+          <button id="titleLangBtn" class="title-lang-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="Language">
+            <span id="titleLangCode">EN</span>
+            <span class="title-lang-chevron" aria-hidden="true">▾</span>
+          </button>
+          <div id="titleLangMenu" class="title-lang-menu" role="listbox" aria-label="Language">
+            <button class="title-lang-opt" data-title-lang="tr" type="button"><span>Türkçe</span><span>TR</span></button>
+            <button class="title-lang-opt" data-title-lang="en" type="button"><span>English</span><span>EN</span></button>
+            <button class="title-lang-opt" data-title-lang="de" type="button"><span>Deutsch</span><span>DE</span></button>
+            <button class="title-lang-opt" data-title-lang="fr" type="button"><span>Français</span><span>FR</span></button>
+          </div>
+        </div>
+        <button id="titlePlayBtn" class="title-play-hotspot" type="button" aria-label="PLAY" data-play-label="PLAY">
+          <span class="tp-potion" aria-hidden="true">
+            <span class="tp-blob a"></span>
+            <span class="tp-blob b"></span>
+            <span class="tp-blob c"></span>
+          </span>
+          <img id="titlePlayTextCutout" class="tp-text-fg" alt="" aria-hidden="true" draggable="false" />
+        </button>
+      </div>
+      <span class="entry-version-badge" aria-label="Version 1.0.12">v1.0.12</span>
+      <script>
+        (() => {
+          const ARTS = {
+            en: './assets/aistudio/image_576f319d_4b0b92b7.jpg',
+            tr: './assets/aistudio/title_screen_tr.jpg',
+            de: './assets/aistudio/title_screen_de.jpg',
+            fr: './assets/aistudio/title_screen_fr.jpg',
+          };
+          const BTNS = {
+            en: './assets/aistudio/btn_text_en.png',
+            tr: './assets/aistudio/btn_text_tr.png',
+            de: './assets/aistudio/btn_text_de.png',
+            fr: './assets/aistudio/btn_text_fr.png',
+          };
+          const LABELS = { tr: 'OYNA', en: 'PLAY', de: 'SPIELEN', fr: 'JOUER' };
+          let lang = 'en';
+          try {
+            const saved = localStorage.getItem('blok8x8_lang_pref');
+            if (saved && ARTS[saved]) lang = saved;
+          } catch (_) {}
+          const art = document.getElementById('titleArtImg');
+          const txt = document.getElementById('titlePlayTextCutout');
+          const btn = document.getElementById('titlePlayBtn');
+          const code = document.getElementById('titleLangCode');
+          if (art) art.setAttribute('src', ARTS[lang]);
+          if (txt) txt.setAttribute('src', BTNS[lang]);
+          if (btn) {
+            btn.setAttribute('aria-label', LABELS[lang]);
+            btn.setAttribute('data-play-label', LABELS[lang]);
+          }
+          if (code) code.textContent = lang.toUpperCase();
+        })();
+      </script>
+    </div>
+
+    <!-- 1b. AAA Cinematic Video Loading Screen -->
+    <div id="loadingScreen" class="ui-overlay">
+      <img class="loading-video-backdrop" loading="lazy" src="./assets/game/loading_intro_poster.jpg" alt="" aria-hidden="true" draggable="false" />
+      <video
+        id="loadingIntroVideo"
+        class="loading-intro-video"
+        src="./assets/game/loading_intro.mp4?v=3"
+        poster="./assets/game/loading_intro_poster.jpg"
+        preload="none"
+        playsinline
+        webkit-playsinline
+        disablepictureinpicture
+      ></video>
+      <span class="entry-version-badge" aria-label="Version 1.0.12">v1.0.12</span>
+    </div>
+
+    <!-- Cinematic Golden Burst Bridge Layer -->
+    <div id="loadingCinematicFlash" aria-hidden="true">
+      <div class="lcf-wash"></div>
+      <div class="lcf-core"></div>
+      <div class="lcf-ring"></div>
+    </div>
+
+    <!-- Portrait-Only Guidance Overlay (Touch Devices Rotated to Landscape) -->
+    <div id="portraitLockOverlay" role="alert" aria-live="polite">
+      <div class="portrait-lock-icon" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="6" y="2" width="12" height="20" rx="2" ry="2"></rect>
+          <line x1="12" y1="18" x2="12.01" y2="18"></line>
+        </svg>
+      </div>
+      <div id="portraitLockTitle" class="portrait-lock-title">ROTATE TO PORTRAIT</div>
+      <div id="portraitLockSub" class="portrait-lock-sub">8×8 Dragons is designed for vertical play. Please rotate your device upright.</div>
+    </div>
+
+    <!-- 2. Character Selection Screen (Click-to-Select + Detailed Live Stats, No Auto-Start) -->
+    <div id="heroSelectScreen" class="ui-overlay">
+      <button id="heroBackBtn" class="hero-back-btn" type="button">← Back</button>
+      <div id="heroLangWrap" class="hero-lang-wrap">
+        <button id="heroLangBtn" class="title-lang-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="Language">
+          <span id="heroLangCode">EN</span>
+          <span class="title-lang-chevron" aria-hidden="true">▾</span>
+        </button>
+        <div id="heroLangMenu" class="title-lang-menu" role="listbox" aria-label="Language">
+          <button class="title-lang-opt" data-hero-lang="tr" type="button"><span>Türkçe</span><span>TR</span></button>
+          <button class="title-lang-opt" data-hero-lang="en" type="button"><span>English</span><span>EN</span></button>
+          <button class="title-lang-opt" data-hero-lang="de" type="button"><span>Deutsch</span><span>DE</span></button>
+          <button class="title-lang-opt" data-hero-lang="fr" type="button"><span>Français</span><span>FR</span></button>
+        </div>
+      </div>
+      <div class="hero-select-header">
+        <h2 id="heroSelectTitle">CHOOSE YOUR GUARDIAN</h2>
+        <p id="heroSelectSub">Select a guardian to inspect stats, then press Enter Game</p>
+      </div>
+      <div class="hero-cards">
+        <button id="pickHelaineBtn" class="hero-card helaine" type="button">
+          <img src="./assets/aistudio/image_7b53d465_799dc321.jpg" alt="Helaine" loading="lazy" referrerpolicy="no-referrer" />
+          <div class="hero-card-meta" id="helaineCardMeta">
+            <div class="hero-buff-line" id="helaineBuffTitle">Water &amp; Earth</div>
+            <div class="hero-buff-sub" id="helaineBuffSub">+10% EXP · Stronger Skills</div>
+          </div>
+        </button>
+        <button id="pickBanBtn" class="hero-card ban" type="button">
+          <img src="./assets/aistudio/image_76bca4_42b6dc27.jpg" alt="Ban" loading="lazy" referrerpolicy="no-referrer" />
+          <div class="hero-card-meta" id="banCardMeta">
+            <div class="hero-buff-line" id="banBuffTitle">Lightning &amp; Fire</div>
+            <div class="hero-buff-sub" id="banBuffSub">+10% EXP · Stronger Skills</div>
+          </div>
+        </button>
+      </div>
+      <div class="hero-bottom-dock">
+        <div id="heroQuoteBox" class="hero-quote-box"></div>
+        <button id="heroEnterBtn" class="hero-enter-btn" type="button" disabled>ENTER GAME</button>
+        <div id="heroEnterHint" class="hero-enter-hint">Click a guardian to select</div>
+      </div>
+      <span class="entry-version-badge" aria-label="Version 1.0.12">v1.0.12</span>
+    </div>
+
+    <!-- 2b. AAA Sign In / Create Account Gate (First-time / Logged-out Players Only) -->
+    <div id="authScreen" class="ui-overlay">
+      <img class="auth-backdrop-art" src="./assets/aistudio/image_576f319d_4b0b92b7.jpg" alt="" aria-hidden="true" loading="lazy" referrerpolicy="no-referrer" />
+      <div class="auth-backdrop-scrim"></div>
+      <div class="auth-monolith" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+        <div class="auth-lang-bar" role="group" aria-label="Language">
+          <button class="auth-lang-btn" data-auth-lang="en" type="button">EN</button>
+          <button class="auth-lang-btn" data-auth-lang="tr" type="button">TR</button>
+          <button class="auth-lang-btn" data-auth-lang="de" type="button">DE</button>
+          <button class="auth-lang-btn" data-auth-lang="fr" type="button">FR</button>
+        </div>
+
+        <div class="auth-crest">
+          <img src="./assets/aistudio/image_576f319d_4b0b92b7.jpg" alt="8x8 Dragons" loading="lazy" referrerpolicy="no-referrer" />
+        </div>
+        <h2 id="authTitle" class="auth-title">GUARDIAN ACCOUNT</h2>
+        <p id="authSubtitle" class="auth-subtitle">Sign in to save your hero levels, dragons, and scores to the cloud.</p>
+
+        <div id="authSelectedSummary" class="auth-selected-summary" style="display:none;">
+          <img id="authHeroThumb" src="./assets/game/helaine_holding_egg.webp" alt="" loading="lazy" referrerpolicy="no-referrer" />
+          <span id="authHeroLabel">Helaine · Lv. 1</span>
+        </div>
+
+        <div class="auth-tabs" role="tablist">
+          <button id="authTabSignIn" class="auth-tab-btn active" type="button" role="tab" aria-selected="true">Sign In</button>
+          <button id="authTabSignUp" class="auth-tab-btn" type="button" role="tab" aria-selected="false">Create Account</button>
+        </div>
+
+        <form id="authEmailForm" class="auth-form" autocomplete="on" novalidate>
+          <input id="authEmailInput" class="auth-input" type="email" placeholder="Email address" autocomplete="email" required />
+          <div class="auth-pw-wrap">
+            <input id="authPasswordInput" class="auth-input" type="password" placeholder="Password (min 6 characters)" autocomplete="current-password" minlength="6" required />
+            <button id="authPasswordToggleBtn" class="auth-pw-toggle" type="button" aria-label="Show password" aria-pressed="false">
+              <svg class="eye-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+              <svg class="eye-off-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                <line x1="1" y1="1" x2="23" y2="23"></line>
+              </svg>
+            </button>
+          </div>
+          <div id="authForgotRow" class="auth-forgot-row">
+            <button id="authForgotBtn" class="auth-forgot-btn" type="button">Forgot password?</button>
+          </div>
+          <button id="authEmailSubmitBtn" class="auth-primary-btn" type="submit">SIGN IN</button>
+        </form>
+
+        <div class="auth-divider"><span id="authDividerText">OR</span></div>
+
+        <button id="authGoogleBtn" class="auth-google-btn" type="button">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
+            <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+          </svg>
+          <span id="authGoogleBtnText">Sign in with Google</span>
+        </button>
+
+        <div id="authErrorBox" class="auth-error" role="alert"></div>
+        <div id="authInfoBox" class="auth-info" role="status"></div>
+
+        <button id="authGuestBtn" class="auth-guest-btn" type="button" style="display:none;">Continue as guest</button>
+        <div id="authFootnote" class="auth-footnote">Guest progress is stored only on this device and is not eligible for leaderboard rewards.</div>
+        <button id="authBackToHeroBtn" class="auth-back-link" type="button">← Back to Guardian Select</button>
+      </div>
+      <span class="entry-version-badge" aria-label="Version 1.0.12">v1.0.12</span>
+    </div>
+
+    <!-- 2c. AAA Post-Login Nickname Forge Screen -->
+    <div id="nicknameScreen" class="ui-overlay hero-helaine">
+      <img id="nickHeroBg" class="nick-hero-bg" src="./assets/aistudio/image_7b53d465_799dc321.jpg" alt="" aria-hidden="true" loading="lazy" referrerpolicy="no-referrer" />
+      <div class="nick-hero-scrim"></div>
+      <div class="nick-panel" role="dialog" aria-modal="true" aria-labelledby="nickSpeaker">
+        <div id="nickLangWrap" class="nick-lang-wrap">
+          <button id="nickLangBtn" class="nick-lang-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="Language">
+            <span id="nickLangCode">EN</span>
+            <svg class="nick-lang-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
+          <div id="nickLangMenu" class="nick-lang-menu" role="listbox" aria-label="Select language">
+            <button class="nick-lang-option" data-nick-lang="en" role="option" type="button"><span class="nick-lang-opt-code">EN</span><span>English</span></button>
+            <button class="nick-lang-option" data-nick-lang="tr" role="option" type="button"><span class="nick-lang-opt-code">TR</span><span>Türkçe</span></button>
+            <button class="nick-lang-option" data-nick-lang="de" role="option" type="button"><span class="nick-lang-opt-code">DE</span><span>Deutsch</span></button>
+            <button class="nick-lang-option" data-nick-lang="fr" role="option" type="button"><span class="nick-lang-opt-code">FR</span><span>Français</span></button>
+          </div>
+        </div>
+        <button id="nickReplayBtn" class="nick-replay-btn" type="button" title="Voice" aria-label="Play voice line">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+        </button>
+        <div class="nick-avatar-ring">
+          <img id="nickHeroAvatar" src="./assets/aistudio/image_7b53d465_799dc321.jpg" alt="Guardian" loading="lazy" referrerpolicy="no-referrer" />
+        </div>
+        <div id="nickSpeaker" class="nick-speaker">HELAINE</div>
+        <p id="nickDialogue" class="nick-dialogue">"Come, warrior! Let us choose a name and begin our journey!"</p>
+
+        <div class="nick-input-wrap">
+          <input id="nickInput" class="nick-input" type="text" maxlength="15" placeholder="WARRIOR7" autocomplete="off" spellcheck="false" />
+          <span id="nickCount" class="nick-count">0/15</span>
+          <button id="nickRandomBtn" class="nick-random-btn" type="button">Random</button>
+        </div>
+
+        <div id="nickRulesText" class="nick-rules">3–15 characters · Uppercase letters &amp; numbers only (A–Z, 0–9). No spaces or symbols.</div>
+        <div id="nickStatusBox" class="nick-status"></div>
+
+        <button id="nickConfirmBtn" class="auth-primary-btn" type="button" disabled>CONFIRM NAME</button>
+        <button id="nickBackToHeroBtn" class="auth-back-link" type="button">← Back to Guardian Select</button>
+      </div>
+      <span class="entry-version-badge" aria-label="Version 1.0.12">v1.0.12</span>
+    </div>
+
+    <!-- 3. Dragons Album Overlay -->
+    <div id="albumOverlay" class="ui-overlay fantasy-backdrop">
+      <div class="fantasy-panel">
+        <div class="album-head">
+          <svg class="album-crest-svg" viewBox="0 0 120 26" fill="none" aria-hidden="true">
+            <path d="M54 14C44 12 34 6 18 4C24 10 28 13 38 15C28 16 20 15 10 13C19 19 30 20 44 18C48 17 51 16 54 14Z" fill="url(#crestGoldL)" opacity="0.92"/>
+            <path d="M66 14C76 12 86 6 102 4C96 10 92 13 82 15C92 16 100 15 110 13C101 19 90 20 76 18C72 17 69 16 66 14Z" fill="url(#crestGoldR)" opacity="0.92"/>
+            <path d="M60 2L66.5 13L60 24L53.5 13L60 2Z" fill="url(#crestGem)" stroke="#FFF2B8" stroke-width="1"/>
+            <path d="M60 5.5L63.5 13L60 19.5L56.5 13L60 5.5Z" fill="#FFFFFF" opacity="0.55"/>
+            <defs>
+              <linearGradient id="crestGoldL" x1="10" y1="4" x2="54" y2="18" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#D49526"/>
+                <stop offset="0.6" stop-color="#FFE185"/>
+                <stop offset="1" stop-color="#FFF7CE"/>
+              </linearGradient>
+              <linearGradient id="crestGoldR" x1="110" y1="4" x2="66" y2="18" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#D49526"/>
+                <stop offset="0.6" stop-color="#FFE185"/>
+                <stop offset="1" stop-color="#FFF7CE"/>
+              </linearGradient>
+              <linearGradient id="crestGem" x1="60" y1="2" x2="60" y2="24" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#D8FBFF"/>
+                <stop offset="0.5" stop-color="#4EE3FF"/>
+                <stop offset="1" stop-color="#1E66C8"/>
+              </linearGradient>
+            </defs>
+          </svg>
+          <div class="album-title-row">
+            <span class="album-title-wing"></span>
+            <h2 class="album-title" id="albumTitle">DRAGONS</h2>
+            <span class="album-title-wing right"></span>
+          </div>
+          <button id="albumCloseBtn" class="panel-close" type="button" aria-label="Close">×</button>
+        </div>
+        <div class="sanctum-tabs">
+          <button id="tabDragonsBtn" class="sanctum-tab-btn active" type="button">DRAGONS</button>
+          <button id="tabTeamBtn" class="sanctum-tab-btn" type="button">TEAM 4v4</button>
+        </div>
+        <div id="albumGrid" class="album-grid"></div>
+        <div id="dragonDetail" class="dragon-detail"></div>
+        <div id="teamTabPane" class="sanctum-pane"></div>
+      </div>
+    </div>
+
+    <!-- 3b. Standalone AAA Elemental Hero Overlay (opened by tapping active character portrait) -->
+    <div id="heroOverlay" class="ui-overlay fantasy-backdrop">
+      <div id="heroModalPanel" class="fantasy-panel hero-modal-panel hero-theme-helaine">
+        <div class="album-head">
+          <svg class="album-crest-svg" viewBox="0 0 120 26" width="120" height="26" fill="none" aria-hidden="true">
+            <path d="M8 14L38 11L50 18L22 19L8 14Z" fill="url(#crestGoldL)" opacity="0.92"/>
+            <path d="M18 8L43 9L51 14L27 12L18 8Z" fill="url(#crestGoldL)" opacity="0.72"/>
+            <path d="M112 14L82 11L70 18L98 19L112 14Z" fill="url(#crestGoldR)" opacity="0.92"/>
+            <path d="M102 8L77 9L69 14L93 12L102 8Z" fill="url(#crestGoldR)" opacity="0.72"/>
+            <path id="heroCrestGem" d="M60 2L68 13L60 24L52 13L60 2Z" fill="url(#crestGem)" stroke="#fff4c4" stroke-width="1.2"/>
+          </svg>
+          <div class="album-title-row">
+            <span class="album-title-wing"></span>
+            <h2 class="hero-modal-title" id="heroModalTitle">HERO</h2>
+            <span class="album-title-wing right"></span>
+          </div>
+          <button id="heroCloseBtn" class="panel-close" type="button" aria-label="Close">×</button>
+        </div>
+        <div id="heroModalBody" class="hero-modal-body"></div>
+      </div>
+    </div>
+
+    <!-- 4. Settings Overlay -->
+    <div id="settingsOverlay" class="ui-overlay fantasy-backdrop">
+      <div class="fantasy-panel">
+        <div class="panel-head">
+          <div class="panel-title" id="settingsTitle">SETTINGS</div>
+          <button id="settingsCloseBtn" class="panel-close" type="button" aria-label="Close">×</button>
+        </div>
+        <div class="settings-group">
+          <div id="settingsAccountCard" class="account-card">
+            <div class="account-head">
+              <div id="settingsAccountAvatar" class="account-avatar">G</div>
+              <div class="account-meta">
+                <div id="settingsAccountName" class="account-name">Guest</div>
+                <div id="settingsAccountEmail" class="account-email">Not signed in</div>
+              </div>
+            </div>
+            <div class="account-actions">
+              <button id="switchAccountBtn" class="account-act-btn switch" type="button">Switch Account</button>
+              <button id="logoutBtn" class="account-act-btn logout" type="button">Log Out</button>
+              <button id="deleteAccountBtn" class="account-act-btn delete" type="button">Delete Account</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="hero-switch-row">
+              <img id="settingsHeroThumb" class="hero-mini-thumb" src="./assets/game/helaine_holding_egg.webp" alt="Active Hero" loading="lazy" referrerpolicy="no-referrer" />
+              <div>
+                <div class="setting-label" id="settingsHeroName">Helaine</div>
+                <div class="setting-sub" id="settingsHeroBuff">Water &amp; Earth +10%</div>
+              </div>
+            </div>
+            <button id="changeHeroBtn" class="change-hero-btn" type="button">Change · 250 G</button>
+          </div>
+          <div id="watchAdGoldRow" class="watch-ad-row">
+            <div class="setting-sub" id="watchAdGoldSub" style="color:#d6ecff;font-weight:700;">Not enough Gold</div>
+            <button id="watchAdGoldBtn" class="watch-ad-btn" type="button">WATCH AD</button>
+          </div>
+
+          <div class="setting-row" style="flex-direction: column; align-items: stretch;">
+            <div class="setting-label" id="settingsLangLabel">Language</div>
+            <div class="lang-row">
+              <button class="lang-btn" data-lang="en" type="button">EN</button>
+              <button class="lang-btn" data-lang="tr" type="button">TR</button>
+              <button class="lang-btn" data-lang="de" type="button">DE</button>
+              <button class="lang-btn" data-lang="fr" type="button">FR</button>
+            </div>
+          </div>
+
+          <div class="setting-row" style="flex-direction: column; align-items: stretch; position: relative; z-index: 15;">
+            <div class="setting-label" id="settingsBlockStyleLabel">Block Style</div>
+            <div id="settingsStyleWrap" class="settings-style-wrap">
+              <button id="settingsStyleBtn" class="settings-style-btn" type="button" aria-haspopup="listbox" aria-expanded="false">
+                <span class="settings-style-btn-left">
+                  <img id="settingsStyleIcon" class="settings-style-ico" src="./assets/game/blocks/classic_fire.webp?v=6" alt="" />
+                  <span id="settingsStyleName">CLASSIC</span>
+                </span>
+                <svg class="nick-lang-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              </button>
+              <div id="settingsStyleMenu" class="settings-style-menu" role="listbox" aria-label="Block Style"></div>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-label" id="settingsMusicLabel">Music</div>
+            <button id="toggleMusicBtn" class="toggle-btn on" type="button">ON</button>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-label" id="settingsSfxLabel">Sound FX</div>
+            <button id="toggleSfxBtn" class="toggle-btn on" type="button">ON</button>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-label" id="settingsVibLabel">Vibration</div>
+            <button id="toggleVibBtn" class="toggle-btn on" type="button">ON</button>
+          </div>
+
+          <button id="privacyOpenBtn" class="privacy-btn" type="button">Privacy Policy</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4b. First-Time Block Style Picker Overlay (asks once on first game entry) -->
+    <div id="blockStylePickerOverlay" class="ui-overlay fantasy-backdrop">
+      <div class="fantasy-panel bsp-panel">
+        <div class="bsp-head">
+          <div class="bsp-title" id="bspTitle">CHOOSE BLOCK STYLE</div>
+          <div class="bsp-sub" id="bspSub">You can change it anytime in Settings.</div>
+        </div>
+        <div id="bspGrid" class="bsp-grid" role="radiogroup" aria-label="Block Style"></div>
+        <button id="bspConfirmBtn" class="bsp-confirm-btn" type="button">SELECT &amp; PLAY</button>
+      </div>
+    </div>
+
+    <!-- 4c. First-Launch Guided Onboarding Overlays -->
+    <div id="introGuideBar" class="intro-guide-bar" role="region" aria-label="Tutorial">
+      <div id="introStepPill" class="intro-step-pill" aria-live="polite"></div>
+      <button id="introSkipBtn" class="intro-skip-btn" type="button" aria-label="Skip tutorial">Geç</button>
+    </div>
+    <div id="introSummonOverlay" class="intro-summon-overlay" role="dialog" aria-modal="true" aria-labelledby="introSummonTitle">
+      <div class="intro-summon-card">
+        <div class="intro-summon-crest">
+          <img src="./assets/game/air_dragon_card.webp?v=2" alt="Air Dragon" loading="eager" referrerpolicy="no-referrer" />
+        </div>
+        <h2 id="introSummonTitle" class="intro-summon-title">HAMLE KALMADI!</h2>
+        <p id="introSummonSub" class="intro-summon-sub">Hava Ejderhan tüm 8×8 tahtayı ücretsiz temizlemeye hazır.</p>
+        <button id="introSummonBtn" class="intro-summon-btn" type="button">
+          <span class="intro-summon-btn-glow" aria-hidden="true"></span>
+          <span id="introSummonBtnLabel">EJDERHANI ÇAĞIR x1 - ÜCRETSİZ</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 5. Simulated Rewarded Ad Overlay (Air Dragon Only) -->
+    <div id="adOverlay" class="ui-overlay fantasy-backdrop">
+      <div class="fantasy-panel ad-box">
+        <div class="panel-title" id="adTitle">SUMMONING AIR DRAGON</div>
+        <img class="ad-art" src="./assets/game/air_dragon_card.webp?v=2" alt="Air Dragon" loading="lazy" referrerpolicy="no-referrer" />
+        <div class="ad-progress-track">
+          <div id="adProgressBar" class="ad-progress-bar"></div>
+        </div>
+        <div id="adTimerText" class="ad-timer-text">3s</div>
+        <div id="adSubText" class="setting-sub">50% Young (6×6) · 50% Adult (8×8)</div>
+      </div>
+    </div>
+
+    <!-- 6. Promo Code Overlay -->
+    <div id="promoOverlay" class="ui-overlay fantasy-backdrop">
+      <div class="fantasy-panel promo-panel">
+        <div class="panel-head">
+          <div class="panel-title" id="promoTitle">PROMO CODE</div>
+          <button id="promoCloseBtn" class="panel-close" type="button" aria-label="Close">×</button>
+        </div>
+        <div class="promo-crest-wrap" aria-hidden="true">
+          <div class="promo-crest">
+            <img src="./assets/game/dragon_coin.webp?v=1" alt="" referrerpolicy="no-referrer" />
+          </div>
+        </div>
+        <div class="settings-group" style="gap: 10px;">
+          <div class="promo-sub-copy" id="promoSub">Enter a promo code to claim rewards</div>
+          <input id="promoInput" class="promo-input" type="text" maxlength="28" autocomplete="off" spellcheck="false" placeholder="CODE" />
+          <button id="promoRedeemBtn" class="promo-redeem-btn" type="button">REDEEM</button>
+          <div id="promoFeedback" class="promo-feedback"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 7. Shop / Market Overlay -->
+    <div id="shopOverlay" class="ui-overlay fantasy-backdrop">
+      <div class="fantasy-panel" style="max-width: 344px;">
+        <div class="panel-head">
+          <div class="panel-title" id="shopTitle">MARKET</div>
+          <button id="shopCloseBtn" class="panel-close" type="button" aria-label="Close">×</button>
+        </div>
+        <div id="shopFoodTitle" class="shop-sec-label">EXP FEASTS</div>
+        <div id="shopFoodGrid" class="shop-gold-grid"></div>
+        <div id="shopPackTitle" class="shop-sec-label">STORE PACKS</div>
+        <div id="shopSoonNote" class="shop-soon-note">Google Play Store billing is not connected yet. Purchases are disabled.</div>
+        <div id="shopGrid" class="shop-grid"></div>
+        <button id="shopPromoBtn" class="shop-promo-btn" type="button">
+          <span class="shop-promo-left">
+            <svg class="shop-promo-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path>
+              <path d="M13 5v2"></path>
+              <path d="M13 17v2"></path>
+              <path d="M13 11v2"></path>
+            </svg>
+            <span id="shopPromoBtnLabel">PROMO CODE</span>
+          </span>
+          <span class="shop-promo-chev" aria-hidden="true">›</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 8. In-App Privacy Policy Overlay (Offline-Safe for APK / Play Store) -->
+    <div id="privacyOverlay" class="ui-overlay fantasy-backdrop">
+      <div class="fantasy-panel" style="max-width: 344px;">
+        <div class="panel-head">
+          <div class="panel-title" id="privacyTitle">PRIVACY POLICY</div>
+          <button id="privacyCloseBtn" class="panel-close" type="button" aria-label="Close">×</button>
+        </div>
+        <div id="privacyBody" class="privacy-body"></div>
+      </div>
+    </div>
+
+    <!-- 8b. Delete Account Confirmation + Simple Math Captcha -->
+    <div id="deleteAccountOverlay" class="ui-overlay fantasy-backdrop">
+      <div class="fantasy-panel" style="max-width: 348px;">
+        <div class="panel-head">
+          <div class="panel-title" id="delTitle" style="color:#ff9e9e;">DELETE ACCOUNT</div>
+          <button id="delCloseBtn" class="panel-close" type="button" aria-label="Close">×</button>
+        </div>
+        <div id="delWarnText" class="del-warn-text">Your account, claimed nickname, and all cloud progress will be permanently deleted.</div>
+        <div id="delCaptchaLabel" class="del-captcha-label">Solve the captcha to confirm:</div>
+        <div class="del-captcha-row">
+          <div id="delCaptchaExpr" class="del-captcha-expr">2 + 2 = ?</div>
+          <button id="delCaptchaRefreshBtn" class="del-captcha-refresh" type="button" aria-label="New captcha">↻</button>
+          <input id="delCaptchaInput" class="del-captcha-input" type="text" inputmode="numeric" maxlength="4" placeholder="?" autocomplete="off" />
+        </div>
+        <div id="delErrorText" class="del-error-text" role="alert"></div>
+        <div class="del-actions">
+          <button id="delCancelBtn" class="del-cancel-btn" type="button">Cancel</button>
+          <button id="delConfirmBtn" class="del-confirm-btn" type="button" disabled>Delete Account</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 9. Phase 2: Daily Login Rewards, Quests & PvP Tickets Overlay -->
+    <div id="questsOverlay" class="ui-overlay fantasy-backdrop">
+      <svg width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true"><defs>
+        <linearGradient id="qfGoldG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff6bd"/><stop offset="50%" stop-color="#f5bd2e"/><stop offset="100%" stop-color="#b56c04"/></linearGradient>
+        <linearGradient id="qfBerryG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ff6e9c"/><stop offset="100%" stop-color="#a80f3c"/></linearGradient>
+        <linearGradient id="qfSteakG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e87a42"/><stop offset="100%" stop-color="#7c2810"/></linearGradient>
+        <linearGradient id="qfElixirG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#c678ff"/><stop offset="100%" stop-color="#3a28a8"/></linearGradient>
+        <linearGradient id="qfTicketG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#2fa8d8"/><stop offset="100%" stop-color="#114678"/></linearGradient>
+        <linearGradient id="qfBombG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4e5c82"/><stop offset="100%" stop-color="#161b2e"/></linearGradient>
+        <linearGradient id="qfEggG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff2b0"/><stop offset="52%" stop-color="#e59c24"/><stop offset="100%" stop-color="#7c3c06"/></linearGradient>
+        <linearGradient id="qfReviveG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#9effd8"/><stop offset="100%" stop-color="#0f8c62"/></linearGradient>
+        <linearGradient id="qfCrownG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff7c4"/><stop offset="55%" stop-color="#f5be2c"/><stop offset="100%" stop-color="#a86204"/></linearGradient>
+      </defs></svg>
+      <div class="fantasy-panel">
+        <div class="panel-head">
+          <div class="panel-title" id="questsTitle">QUESTS</div>
+          <button id="questsCloseBtn" class="panel-close" type="button" aria-label="Close">×</button>
+        </div>
+        <div class="sanctum-tabs">
+          <button id="qTabDailyBtn" class="sanctum-tab-btn active" type="button">DAILY</button>
+          <button id="qTabSeasonBtn" class="sanctum-tab-btn" type="button">SEASON</button>
+          <button id="qTabBadgesBtn" class="sanctum-tab-btn" type="button">BADGES</button>
+        </div>
+        <div id="qDailyPane"></div>
+        <div id="qSeasonPane" style="display:none;"></div>
+        <div id="qBadgesPane" style="display:none;"></div>
+      </div>
+    </div>
+
+    <!-- 10. Cinematic Multi-Stage Daily Login Reward Reveal -->
+    <div id="rewardRevealOverlay" role="dialog" aria-modal="true" aria-label="Reward">
+      <div class="rr-card">
+        <button id="rrCloseBtn" class="rr-close-btn" type="button" aria-label="Close">×</button>
+        <div class="rr-glow"></div>
+        <div id="rrSparks" class="rr-sparks"></div>
+        <div id="rrDayKicker" class="rr-day-kicker"></div>
+        <div id="rrArtFrame" class="rr-art-frame">
+          <img id="rrArtImg" src="" alt="" referrerpolicy="no-referrer" />
+          <svg class="rr-egg-cracks" viewBox="0 0 180 180" fill="none" aria-hidden="true">
+            <path class="ck1" d="M88 32 L78 58 L95 76 L81 102 L94 128" stroke="#fff6be" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <path class="ck2" d="M44 68 L58 84 L48 106 L64 122" stroke="#9df4ff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+            <path class="ck3" d="M132 64 L118 88 L130 108 L114 126" stroke="#ffcf72" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <div class="rr-hatch-flash"></div>
+        </div>
+        <div id="rrValue" class="rr-value"></div>
+        <div id="rrSub" class="rr-sub"></div>
+        <div id="rrDots" class="rr-dots"></div>
+      </div>
+    </div>
+
+    <!-- 4v4 Cinematic Tactical Arena Overlay (Widescreen Film Mode, NO 8x8 mini-puzzle) -->
+    <div id="arenaOverlay" role="dialog" aria-modal="true" aria-label="4v4 Dragon Arena">
+      <div id="arenaCamera" aria-hidden="true">
+        <div class="arena-bg-wrap">
+          <img class="arena-bg-img" src="./assets/game/arena/arena_colosseum_bg.webp" alt="" loading="lazy" referrerpolicy="no-referrer" />
+          <div class="arena-bg-vignette"></div>
+        </div>
+        <div id="arenaGroundDecals"></div>
+      </div>
+      <div id="arenaLetterboxTop" class="arena-letterbox" aria-hidden="true"></div>
+      <div id="arenaLetterboxBot" class="arena-letterbox" aria-hidden="true"></div>
+
+      <!-- Opponent Picker (4 Curated Rivals) -->
+      <div id="arenaPickerView">
+        <div class="ap-bg-wings" aria-hidden="true">
+          <svg viewBox="0 0 800 600" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="wingObsL" x1="0" y1="0" x2="400" y2="520" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#3b2316" stop-opacity="0.72"/>
+                <stop offset="52%" stop-color="#1d1314" stop-opacity="0.58"/>
+                <stop offset="100%" stop-color="#0b090d" stop-opacity="0.22"/>
+              </linearGradient>
+              <linearGradient id="wingRimL" x1="40" y1="40" x2="390" y2="380" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#ffcf6b" stop-opacity="0.55"/>
+                <stop offset="55%" stop-color="#e36d24" stop-opacity="0.30"/>
+                <stop offset="100%" stop-color="#ffcf6b" stop-opacity="0"/>
+              </linearGradient>
+              <linearGradient id="wingObsR" x1="800" y1="0" x2="400" y2="520" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#3b2316" stop-opacity="0.72"/>
+                <stop offset="52%" stop-color="#1d1314" stop-opacity="0.58"/>
+                <stop offset="100%" stop-color="#0b090d" stop-opacity="0.22"/>
+              </linearGradient>
+              <linearGradient id="wingRimR" x1="760" y1="40" x2="410" y2="380" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#ffcf6b" stop-opacity="0.55"/>
+                <stop offset="55%" stop-color="#e36d24" stop-opacity="0.30"/>
+                <stop offset="100%" stop-color="#ffcf6b" stop-opacity="0"/>
+              </linearGradient>
+            </defs>
+            <!-- Left Dragon Wing Silhouette -->
+            <path d="M396 320 C350 220 265 110 104 42 C132 104 118 164 62 204 C138 202 184 226 146 286 C206 266 244 278 214 334 C264 310 302 322 288 372 C328 346 364 352 396 410 Z" fill="url(#wingObsL)" stroke="url(#wingRimL)" stroke-width="2.2"/>
+            <path d="M388 318 C328 242 232 146 118 76 M386 332 C300 280 202 224 102 214 M382 346 C312 316 248 286 178 286 M382 362 C336 346 288 338 242 344" stroke="url(#wingRimL)" stroke-width="1.3" opacity="0.72"/>
+            <!-- Right Dragon Wing Silhouette (mirrored) -->
+            <path d="M404 320 C450 220 535 110 696 42 C668 104 682 164 738 204 C662 202 616 226 654 286 C594 266 556 278 586 334 C536 310 498 322 512 372 C472 346 436 352 404 410 Z" fill="url(#wingObsR)" stroke="url(#wingRimR)" stroke-width="2.2"/>
+            <path d="M412 318 C472 242 568 146 682 76 M414 332 C500 280 598 224 698 214 M418 346 C488 316 552 286 622 286 M418 362 C464 346 512 338 558 344" stroke="url(#wingRimR)" stroke-width="1.3" opacity="0.72"/>
+            <!-- Central subtle crest diamond -->
+            <path d="M400 282 L416 320 L400 368 L384 320 Z" fill="#f5b84c" opacity="0.16" stroke="#ffdb85" stroke-opacity="0.34" stroke-width="1.2"/>
+          </svg>
+        </div>
+        <div class="ap-bg-vignette" aria-hidden="true"></div>
+
+        <div class="ap-topbar">
+          <div class="ap-head-row">
+            <div class="ap-title-group">
+              <svg class="ap-title-crest" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+                <path d="M6 22L22 6M22 6H17M22 6V11" stroke="#FFE082" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M22 22L6 6M6 6H11M6 6V11" stroke="#F59F42" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="14" cy="14" r="3.2" fill="#FFF3C4" stroke="#C97918" stroke-width="1.2"/>
+              </svg>
+              <div class="ap-title" id="apTitleText">4x4 EJDERHA ARENASI</div>
+            </div>
+            <div class="ap-meta">
+              <div class="ap-ticket-chip" title="Arena Bileti">
+                <img src="./assets/game/rewards/icon_arena_ticket.webp" alt="" loading="lazy" referrerpolicy="no-referrer" />
+                <span id="apTicketCount">0</span>
+              </div>
+              <button id="apCloseBtn" class="arena-close-btn" type="button" aria-label="Close">×</button>
+            </div>
+          </div>
+
+          <div class="ap-squad-bar">
+            <div class="ap-squad-left">
+              <span class="ap-squad-label" id="apMySquadLabel">TAKIMIM</span>
+              <div class="ap-squad-thumbs" id="apMySquadThumbs"></div>
+            </div>
+            <div class="ap-squad-cp" id="apMySquadCp">CP 0</div>
+          </div>
+        </div>
+
+        <div class="ap-list" id="apBotList"></div>
+      </div>
+
+      <!-- AI Tactical Analysis Modal -->
+      <div id="aiTacticsModal" role="dialog" aria-modal="true" aria-labelledby="aiTacticsTitle">
+        <div class="ait-card">
+          <div class="ait-head">
+            <div>
+              <div class="ait-title" id="aiTacticsTitle">AI Taktik Analizi</div>
+              <div class="ait-vs" id="aiTacticsVs"></div>
+            </div>
+            <button id="aiTacticsXBtn" class="arena-close-btn" type="button" aria-label="Close">×</button>
+          </div>
+          <div class="ait-body" id="aiTacticsBody"></div>
+          <div class="ait-foot">
+            <button id="aiTacticsCloseBtn" class="ait-close-btn" type="button">Kapat</button>
+            <button id="aiTacticsFightBtn" class="ait-fight-btn" type="button">SAVAŞ</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rewarded Ad Simulation Overlay (swap triggerRewardedAd() with Android AdMob later) -->
+      <div id="rewardedAdOverlay" role="dialog" aria-modal="true" aria-labelledby="radTitleText">
+        <div class="rad-card">
+          <div class="rad-badge" id="radBadgeText">REKLAM</div>
+          <div class="rad-title" id="radTitleText">AI Taktik Analizi</div>
+          <div class="rad-sub" id="radSubText">Tavsiyeyi açmak için kısa reklam tamamlanıyor...</div>
+          <div class="rad-bar-track"><div class="rad-bar-fill" id="radBarFill"></div></div>
+          <div class="rad-count" id="radCountText">2s</div>
+          <button id="radCancelBtn" class="rad-cancel-btn" type="button">Reklamı Kapat</button>
+        </div>
+      </div>
+
+      <!-- Live 4v4 Battle Stage -->
+      <div id="arenaBattleView">
+        <div class="ab-hud-top">
+          <div class="ab-top-side">
+            <span class="ab-round-badge" id="abRoundBadge">TUR 1</span>
+            <span class="ab-vs-name" id="abEnemyLabel">vs MARK</span>
+            <button id="arenaRotateHint" type="button" title="Yatay Sinema Modu">⟳ YATAY</button>
+          </div>
+          <div class="ab-top-side">
+            <button id="abSpeedBtn" class="ab-ctrl-btn" type="button">1.0×</button>
+            <button id="abAutoBtn" class="ab-ctrl-btn" type="button">AUTO</button>
+            <button id="abRetreatBtn" class="ab-ctrl-btn" type="button">ÇIK</button>
+          </div>
+        </div>
+        <div class="ab-turn-strip" id="abTurnStrip"></div>
+
+        <div id="arenaStage">
+          <div class="arena-team player" id="arenaPlayerTeam"></div>
+          <div class="arena-team enemy" id="arenaEnemyTeam"></div>
+        </div>
+
+        <div class="ab-dock">
+          <div class="ab-dock-inner">
+            <div class="ab-actor-mini">
+              <div class="ab-actor-line">
+                <span id="abActorName">—</span>
+                <span class="ab-rage-txt" id="abActorRage">ÖFKE 0%</span>
+              </div>
+              <div class="ab-log-line" id="abLogLine">Hedef seçmek için düşmana dokun • Skill okumak için basılı tut</div>
+            </div>
+            <div class="ab-actions">
+              <button id="abBtnBasic" class="ab-orb basic tier-0" type="button" aria-label="Temel Saldırı">
+                <span class="orb-ico-slot" id="abIcoBasic"></span>
+                <span class="orb-tier-tag" id="abTagBasic">I</span>
+              </button>
+              <button id="abBtnSkill" class="ab-orb skill tier-0" type="button" aria-label="Özel Beceri">
+                <span class="orb-ico-slot" id="abIcoSkill"></span>
+                <span class="orb-cd-veil" id="abCdSkill"></span>
+                <span class="orb-tier-tag" id="abTagSkill">II</span>
+              </button>
+              <button id="abBtnUlti" class="ab-orb ulti tier-0" type="button" aria-label="Ulti">
+                <svg class="orb-rage-svg" viewBox="0 0 88 88" aria-hidden="true">
+                  <circle cx="44" cy="44" r="40" fill="none" stroke="rgba(255,214,120,0.18)" stroke-width="4.5" />
+                  <circle id="abRageArc" cx="44" cy="44" r="40" fill="none" stroke="#ffd859" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="251.33" stroke-dashoffset="251.33" />
+                </svg>
+                <span class="orb-ico-slot" id="abIcoUlti"></span>
+                <span class="orb-tier-tag" id="abTagUlti">ULTİ</span>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div id="abSkillTooltip" role="tooltip" aria-hidden="true">
+          <div class="att-head">
+            <span class="att-name" id="attName">—</span>
+            <span class="att-tier" id="attTier">BABY</span>
+          </div>
+          <div class="att-desc" id="attDesc">—</div>
+          <div class="att-meta" id="attMeta">—</div>
+        </div>
+      </div>
+
+      <!-- Full-screen Canvas 2D VFX, Elemental Screen Flash, Floating Numbers, Yu-Gi-Oh Cut-in & Result Modal -->
+      <canvas id="arenaVfxCanvas"></canvas>
+      <div id="arenaScreenFlash" aria-hidden="true"></div>
+      <div id="arenaFloatLayer"></div>
+      <div id="arenaCutin" aria-hidden="true">
+        <div class="ac-band" id="acBand">
+          <img class="ac-portrait" id="acPortrait" src="" alt="" referrerpolicy="no-referrer" />
+          <div class="ac-text">
+            <div class="ac-kicker" id="acKicker">ULTIMATE</div>
+            <div class="ac-title" id="acTitle">INFERNO</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cinematic 3D Elemental VS Opening Loading Screen (10s unskippable) -->
+      <div id="arenaVsIntro" aria-label="Arena Yükleniyor">
+        <div class="avi-side left" id="aviLeftSide"></div>
+        <div class="avi-side right" id="aviRightSide"></div>
+
+        <div class="avi-dragon-stage left" id="aviLeftDragonWrap">
+          <div class="avi-dragon-aura" id="aviLeftAura"></div>
+          <img class="avi-dragon-img" id="aviLeftImg" src="" alt="" referrerpolicy="no-referrer" />
+        </div>
+        <div class="avi-dragon-stage right" id="aviRightDragonWrap">
+          <div class="avi-dragon-aura" id="aviRightAura"></div>
+          <img class="avi-dragon-img" id="aviRightImg" src="" alt="" referrerpolicy="no-referrer" />
+        </div>
+
+        <canvas id="arenaVsCanvas" aria-hidden="true"></canvas>
+        <div class="avi-bottom-scrim" aria-hidden="true"></div>
+
+        <div class="avi-vs-center" aria-hidden="true">
+          <div class="avi-clash-ring" id="aviClashRing"></div>
+          <div class="avi-3d-pair">
+            <div class="avi-3d-slot v" id="aviGlyphV"></div>
+            <div class="avi-3d-slot s" id="aviGlyphS"></div>
+          </div>
+        </div>
+        <canvas id="arenaVsFrontCanvas" aria-hidden="true"></canvas>
+
+        <div class="avi-info-bar">
+          <div class="avi-plate left" id="aviLeftPlate">
+            <div class="avi-owner-line">
+              <span class="avi-owner" id="aviLeftOwner">TAKIMIN</span>
+              <span class="avi-skin-tag" id="aviLeftSkin"></span>
+            </div>
+            <div class="avi-name-row">
+              <span class="avi-dname" id="aviLeftName">—</span>
+              <span class="avi-lv" id="aviLeftLv">Lv.1</span>
+            </div>
+            <div class="avi-meta" id="aviLeftMeta">—</div>
+            <div class="avi-stats-grid" id="aviLeftStats"></div>
+          </div>
+          <div class="avi-plate right" id="aviRightPlate">
+            <div class="avi-owner-line">
+              <span class="avi-skin-tag" id="aviRightSkin"></span>
+              <span class="avi-owner" id="aviRightOwner">RAKİP</span>
+            </div>
+            <div class="avi-name-row">
+              <span class="avi-lv" id="aviRightLv">Lv.1</span>
+              <span class="avi-dname" id="aviRightName">—</span>
+            </div>
+            <div class="avi-meta" id="aviRightMeta">—</div>
+            <div class="avi-stats-grid" id="aviRightStats"></div>
+          </div>
+        </div>
+
+        <div class="avi-loader-wrap">
+          <div class="avi-loader-track"><div class="avi-loader-fill" id="aviLoaderFill"></div></div>
+          <div class="avi-loader-row">
+            <span id="aviLoaderTxt">ARENA HAZIRLANIYOR...</span>
+            <span class="avi-loader-pct" id="aviLoaderPct">0%</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="arenaResultModal" role="dialog" aria-modal="true">
+        <div class="ar-card" id="arCard">
+          <div class="ar-title" id="arTitle">ZAFER!</div>
+          <div class="ar-sub" id="arSub">Rakip mağlup edildi</div>
+          <div class="ar-mvp" id="arMvpBox">
+            <img id="arMvpImg" src="" alt="" referrerpolicy="no-referrer" />
+            <div style="min-width:0;flex:1;">
+              <div style="font-size:9px;font-weight:900;color:#ffda78;letter-spacing:0.1em;">MVP</div>
+              <div id="arMvpName" style="font-family:'Cinzel',Georgia,serif;font-size:14px;font-weight:900;color:#fff4d8;">—</div>
+              <div id="arMvpStat" style="font-size:10px;color:#d6bc95;font-weight:700;">—</div>
+            </div>
+          </div>
+          <div class="ar-stats-grid">
+            <div class="ar-stat-box"><b id="arStatGold">+0G</b><span>ÖDÜL</span></div>
+            <div class="ar-stat-box"><b id="arStatTime">0s</b><span>SÜRE</span></div>
+            <div class="ar-stat-box"><b id="arStatWins">0</b><span>ZAFER</span></div>
+          </div>
+          <div class="ar-btn-row">
+            <button id="arRematchBtn" class="ar-btn" type="button">RÖVANŞ</button>
+            <button id="arPickerBtn" class="ar-btn secondary" type="button">RAKİP SEÇ</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/game/bootstrap.ts"></script>
+  <script type="module" src="/src/game/assetRetry.ts"></script>
+  <script type="module" src="/src/firebaseBridge.ts"></script>
+  <script type="module" src="/src/pwaBridge.ts"></script>
+</body>
+</html>

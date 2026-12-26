@@ -1,0 +1,4697 @@
+      // =========================================================================
+      // 12. DOM OVERLAYS (TITLE, HERO SELECT, ALBUM, SETTINGS, AD AIR DRAGON)
+      // =========================================================================
+      const dom = {
+        titleScreen: document.getElementById('titleScreen'),
+        titlePlayBtn: document.getElementById('titlePlayBtn'),
+        titleSignInBtn: document.getElementById('titleSignInBtn'),
+        titleSignInLabel: document.getElementById('titleSignInLabel'),
+        heroSelectScreen: document.getElementById('heroSelectScreen'),
+        heroSelectTitle: document.getElementById('heroSelectTitle'),
+        heroSelectSub: document.getElementById('heroSelectSub'),
+        pickHelaineBtn: document.getElementById('pickHelaineBtn'),
+        pickBanBtn: document.getElementById('pickBanBtn'),
+        helaineBuffTitle: document.getElementById('helaineBuffTitle'),
+        helaineBuffSub: document.getElementById('helaineBuffSub'),
+        banBuffTitle: document.getElementById('banBuffTitle'),
+        banBuffSub: document.getElementById('banBuffSub'),
+        heroQuoteBox: document.getElementById('heroQuoteBox'),
+        heroEnterBtn: document.getElementById('heroEnterBtn'),
+        albumOverlay: document.getElementById('albumOverlay'),
+        albumTitle: document.getElementById('albumTitle'),
+        albumCloseBtn: document.getElementById('albumCloseBtn'),
+        albumGrid: document.getElementById('albumGrid'),
+        dragonDetail: document.getElementById('dragonDetail'),
+        tabDragonsBtn: document.getElementById('tabDragonsBtn'),
+        tabTeamBtn: document.getElementById('tabTeamBtn'),
+        teamTabPane: document.getElementById('teamTabPane'),
+        heroOverlay: document.getElementById('heroOverlay'),
+        heroModalPanel: document.getElementById('heroModalPanel'),
+        heroModalTitle: document.getElementById('heroModalTitle'),
+        heroCrestGem: document.getElementById('heroCrestGem'),
+        heroCloseBtn: document.getElementById('heroCloseBtn'),
+        heroModalBody: document.getElementById('heroModalBody'),
+        settingsOverlay: document.getElementById('settingsOverlay'),
+        settingsTitle: document.getElementById('settingsTitle'),
+        settingsCloseBtn: document.getElementById('settingsCloseBtn'),
+        settingsHeroThumb: document.getElementById('settingsHeroThumb'),
+        settingsHeroName: document.getElementById('settingsHeroName'),
+        settingsHeroBuff: document.getElementById('settingsHeroBuff'),
+        changeHeroBtn: document.getElementById('changeHeroBtn'),
+        watchAdGoldRow: document.getElementById('watchAdGoldRow'),
+        watchAdGoldSub: document.getElementById('watchAdGoldSub'),
+        watchAdGoldBtn: document.getElementById('watchAdGoldBtn'),
+        settingsLangLabel: document.getElementById('settingsLangLabel'),
+        settingsBlockStyleLabel: document.getElementById('settingsBlockStyleLabel'),
+        settingsStyleWrap: document.getElementById('settingsStyleWrap'),
+        settingsStyleBtn: document.getElementById('settingsStyleBtn'),
+        settingsStyleIcon: document.getElementById('settingsStyleIcon'),
+        settingsStyleName: document.getElementById('settingsStyleName'),
+        settingsStyleMenu: document.getElementById('settingsStyleMenu'),
+        blockStylePickerOverlay: document.getElementById('blockStylePickerOverlay'),
+        bspTitle: document.getElementById('bspTitle'),
+        bspSub: document.getElementById('bspSub'),
+        bspGrid: document.getElementById('bspGrid'),
+        bspConfirmBtn: document.getElementById('bspConfirmBtn'),
+        settingsMusicLabel: document.getElementById('settingsMusicLabel'),
+        settingsSfxLabel: document.getElementById('settingsSfxLabel'),
+        settingsVibLabel: document.getElementById('settingsVibLabel'),
+        toggleMusicBtn: document.getElementById('toggleMusicBtn'),
+        toggleSfxBtn: document.getElementById('toggleSfxBtn'),
+        toggleVibBtn: document.getElementById('toggleVibBtn'),
+        adOverlay: document.getElementById('adOverlay'),
+        adTitle: document.getElementById('adTitle'),
+        adProgressBar: document.getElementById('adProgressBar'),
+        adTimerText: document.getElementById('adTimerText'),
+        adSubText: document.getElementById('adSubText'),
+        promoOverlay: document.getElementById('promoOverlay'),
+        promoTitle: document.getElementById('promoTitle'),
+        promoCloseBtn: document.getElementById('promoCloseBtn'),
+        promoSub: document.getElementById('promoSub'),
+        promoInput: document.getElementById('promoInput'),
+        promoRedeemBtn: document.getElementById('promoRedeemBtn'),
+        promoFeedback: document.getElementById('promoFeedback'),
+        shopOverlay: document.getElementById('shopOverlay'),
+        shopTitle: document.getElementById('shopTitle'),
+        shopFoodTitle: document.getElementById('shopFoodTitle'),
+        shopFoodGrid: document.getElementById('shopFoodGrid'),
+        shopPackTitle: document.getElementById('shopPackTitle'),
+        shopSoonNote: document.getElementById('shopSoonNote'),
+        shopCloseBtn: document.getElementById('shopCloseBtn'),
+        shopGrid: document.getElementById('shopGrid'),
+        shopPromoBtn: document.getElementById('shopPromoBtn'),
+        shopPromoBtnLabel: document.getElementById('shopPromoBtnLabel'),
+        loadingScreen: document.getElementById('loadingScreen'),
+        loadingFill: document.getElementById('loadingFill'),
+        loadingPct: document.getElementById('loadingPct'),
+        loadingSub: document.getElementById('loadingSub'),
+        privacyOpenBtn: document.getElementById('privacyOpenBtn'),
+        privacyOverlay: document.getElementById('privacyOverlay'),
+        privacyTitle: document.getElementById('privacyTitle'),
+        privacyCloseBtn: document.getElementById('privacyCloseBtn'),
+        privacyBody: document.getElementById('privacyBody'),
+        questsOverlay: document.getElementById('questsOverlay'),
+        questsTitle: document.getElementById('questsTitle'),
+        questsCloseBtn: document.getElementById('questsCloseBtn'),
+        qTabDailyBtn: document.getElementById('qTabDailyBtn'),
+        qTabSeasonBtn: document.getElementById('qTabSeasonBtn'),
+        qTabBadgesBtn: document.getElementById('qTabBadgesBtn'),
+        qDailyPane: document.getElementById('qDailyPane'),
+        qSeasonPane: document.getElementById('qSeasonPane'),
+        qBadgesPane: document.getElementById('qBadgesPane'),
+        heroBackBtn: document.getElementById('heroBackBtn'),
+        heroEnterHint: document.getElementById('heroEnterHint'),
+        helaineCardMeta: document.getElementById('helaineCardMeta'),
+        banCardMeta: document.getElementById('banCardMeta'),
+        authScreen: document.getElementById('authScreen'),
+        authTitle: document.getElementById('authTitle'),
+        authSubtitle: document.getElementById('authSubtitle'),
+        authSelectedSummary: document.getElementById('authSelectedSummary'),
+        authHeroThumb: document.getElementById('authHeroThumb'),
+        authHeroLabel: document.getElementById('authHeroLabel'),
+        authTabSignIn: document.getElementById('authTabSignIn'),
+        authTabSignUp: document.getElementById('authTabSignUp'),
+        authEmailForm: document.getElementById('authEmailForm'),
+        authEmailInput: document.getElementById('authEmailInput'),
+        authPasswordInput: document.getElementById('authPasswordInput'),
+        authPasswordToggleBtn: document.getElementById('authPasswordToggleBtn'),
+        authForgotRow: document.getElementById('authForgotRow'),
+        authForgotBtn: document.getElementById('authForgotBtn'),
+        authEmailSubmitBtn: document.getElementById('authEmailSubmitBtn'),
+        authDividerText: document.getElementById('authDividerText'),
+        authGoogleBtn: document.getElementById('authGoogleBtn'),
+        authGoogleBtnText: document.getElementById('authGoogleBtnText'),
+        authErrorBox: document.getElementById('authErrorBox'),
+        authInfoBox: document.getElementById('authInfoBox'),
+        authFootnote: document.getElementById('authFootnote'),
+        authGuestBtn: document.getElementById('authGuestBtn'),
+        authBackToHeroBtn: document.getElementById('authBackToHeroBtn'),
+        introGuideBar: document.getElementById('introGuideBar'),
+        introSkipBtn: document.getElementById('introSkipBtn'),
+        introStepPill: document.getElementById('introStepPill'),
+        introSummonOverlay: document.getElementById('introSummonOverlay'),
+        introSummonTitle: document.getElementById('introSummonTitle'),
+        introSummonSub: document.getElementById('introSummonSub'),
+        introSummonBtn: document.getElementById('introSummonBtn'),
+        introSummonBtnLabel: document.getElementById('introSummonBtnLabel'),
+        nicknameScreen: document.getElementById('nicknameScreen'),
+        nickHeroBg: document.getElementById('nickHeroBg'),
+        nickHeroAvatar: document.getElementById('nickHeroAvatar'),
+        nickSpeaker: document.getElementById('nickSpeaker'),
+        nickLangWrap: document.getElementById('nickLangWrap'),
+        nickLangBtn: document.getElementById('nickLangBtn'),
+        nickLangCode: document.getElementById('nickLangCode'),
+        nickLangMenu: document.getElementById('nickLangMenu'),
+        nickReplayBtn: document.getElementById('nickReplayBtn'),
+        nickDialogue: document.getElementById('nickDialogue'),
+        nickInput: document.getElementById('nickInput'),
+        nickCount: document.getElementById('nickCount'),
+        nickRandomBtn: document.getElementById('nickRandomBtn'),
+        nickRulesText: document.getElementById('nickRulesText'),
+        nickStatusBox: document.getElementById('nickStatusBox'),
+        nickConfirmBtn: document.getElementById('nickConfirmBtn'),
+        nickBackToHeroBtn: document.getElementById('nickBackToHeroBtn'),
+        settingsAccountCard: document.getElementById('settingsAccountCard'),
+        settingsAccountAvatar: document.getElementById('settingsAccountAvatar'),
+        settingsAccountName: document.getElementById('settingsAccountName'),
+        settingsAccountEmail: document.getElementById('settingsAccountEmail'),
+        switchAccountBtn: document.getElementById('switchAccountBtn'),
+        logoutBtn: document.getElementById('logoutBtn'),
+        deleteAccountBtn: document.getElementById('deleteAccountBtn'),
+        deleteAccountOverlay: document.getElementById('deleteAccountOverlay'),
+        delTitle: document.getElementById('delTitle'),
+        delCloseBtn: document.getElementById('delCloseBtn'),
+        delWarnText: document.getElementById('delWarnText'),
+        delCaptchaLabel: document.getElementById('delCaptchaLabel'),
+        delCaptchaExpr: document.getElementById('delCaptchaExpr'),
+        delCaptchaRefreshBtn: document.getElementById('delCaptchaRefreshBtn'),
+        delCaptchaInput: document.getElementById('delCaptchaInput'),
+        delErrorText: document.getElementById('delErrorText'),
+        delCancelBtn: document.getElementById('delCancelBtn'),
+        delConfirmBtn: document.getElementById('delConfirmBtn')
+      };
+
+      let adIntervalTimer = null;
+      let loadingIntervalTimer = null;
+      let shopOpenedFromGameOver = false;
+      let promoOpenedFromShop = false;
+
+      // Bulletproof ghost-click shield for Android APK WebView:
+      // Canvas buttons open DOM overlays on pointerdown, so when the user lifts their finger
+      // (whether 50ms later or 1s later), WebView synthesizes a click directly onto the newly
+      // visible overlay backdrop/buttons, immediately closing the modal unless blocked.
+      let overlayOpenedAt = 0;
+      let suppressClickAfterCanvasOpen = false;
+      let suppressClickUntil = 0;
+      let clearSuppressTimer = null;
+
+      function markCanvasOverlayOpened() {
+        overlayOpenedAt = performance.now();
+        suppressClickAfterCanvasOpen = true;
+        suppressClickUntil = overlayOpenedAt + 380;
+        if (clearSuppressTimer) { clearTimeout(clearSuppressTimer); clearSuppressTimer = null; }
+      }
+
+      function markOverlayOpened() {
+        overlayOpenedAt = performance.now();
+      }
+
+      function canBackdropCloseOverlay() {
+        if (suppressClickAfterCanvasOpen) return false;
+        const now = performance.now();
+        return now >= suppressClickUntil && (now - overlayOpenedAt) >= 340;
+      }
+
+      function releaseGhostClickShield() {
+        if (!suppressClickAfterCanvasOpen) return;
+        suppressClickUntil = Math.max(suppressClickUntil, performance.now() + 280);
+        if (clearSuppressTimer) clearTimeout(clearSuppressTimer);
+        clearSuppressTimer = setTimeout(() => {
+          suppressClickAfterCanvasOpen = false;
+          clearSuppressTimer = null;
+        }, 280);
+      }
+
+      window.addEventListener('pointerup', releaseGhostClickShield, true);
+      window.addEventListener('pointercancel', releaseGhostClickShield, true);
+      window.addEventListener('touchend', releaseGhostClickShield, true);
+
+      document.addEventListener('click', (e) => {
+        if (suppressClickAfterCanvasOpen || performance.now() < suppressClickUntil) {
+          e.preventDefault();
+          e.stopPropagation();
+          e.stopImmediatePropagation();
+        }
+      }, true);
+
+      function applyLocalization() {
+        const t = tr();
+        document.documentElement.lang = state.lang;
+        const TITLE_PLAY_LABELS = { tr: 'OYNA', en: 'PLAY', de: 'SPIELEN', fr: 'JOUER' };
+        const TITLE_ART_BY_LANG = {
+          en: './assets/aistudio/image_576f319d_4b0b92b7.jpg',
+          tr: './assets/aistudio/title_screen_tr.jpg',
+          de: './assets/aistudio/title_screen_de.jpg',
+          fr: './assets/aistudio/title_screen_fr.jpg',
+        };
+        const TITLE_BTN_TEXT_BY_LANG = {
+          en: './assets/aistudio/btn_text_en.png',
+          tr: './assets/aistudio/btn_text_tr.png',
+          de: './assets/aistudio/btn_text_de.png',
+          fr: './assets/aistudio/btn_text_fr.png',
+        };
+        const targetArt = TITLE_ART_BY_LANG[state.lang] || TITLE_ART_BY_LANG.en;
+        const targetBtnText = TITLE_BTN_TEXT_BY_LANG[state.lang] || TITLE_BTN_TEXT_BY_LANG.en;
+        const titleArtNode = document.querySelector('#titleScreen .title-art');
+        const currentArtBase = (titleArtNode?.getAttribute('src') || '').replace(/[?&]_rt=\d+/, '');
+        if (titleArtNode && currentArtBase !== targetArt) {
+          titleArtNode.setAttribute('src', targetArt);
+        }
+        const titlePlayTextCutout = document.getElementById('titlePlayTextCutout');
+        const currentBtnBase = (titlePlayTextCutout?.getAttribute('src') || '').replace(/[?&]_rt=\d+/, '');
+        if (titlePlayTextCutout && currentBtnBase !== targetBtnText) {
+          titlePlayTextCutout.setAttribute('src', targetBtnText);
+        }
+        const playWord = TITLE_PLAY_LABELS[state.lang] || 'PLAY';
+        if (dom.titlePlayBtn) {
+          dom.titlePlayBtn.setAttribute('aria-label', playWord);
+          dom.titlePlayBtn.setAttribute('data-play-label', playWord);
+        }
+        const langUpper = String(state.lang || 'en').toUpperCase();
+        const titleLangCode = document.getElementById('titleLangCode');
+        if (titleLangCode) titleLangCode.textContent = langUpper;
+        const heroLangCode = document.getElementById('heroLangCode');
+        if (heroLangCode) heroLangCode.textContent = langUpper;
+        document.querySelectorAll('[data-title-lang]').forEach((btn) => {
+          btn.classList.toggle('active', btn.getAttribute('data-title-lang') === state.lang);
+        });
+        document.querySelectorAll('[data-hero-lang]').forEach((btn) => {
+          btn.classList.toggle('active', btn.getAttribute('data-hero-lang') === state.lang);
+        });
+        if (typeof layoutTitlePlayHotspot === 'function') layoutTitlePlayHotspot();
+        if (dom.heroSelectTitle) dom.heroSelectTitle.textContent = t.chooseHero;
+        if (dom.heroSelectSub) dom.heroSelectSub.textContent = t.chooseHeroSub;
+        if (dom.helaineBuffTitle) dom.helaineBuffTitle.textContent = t.helaineBuff;
+        if (dom.helaineBuffSub) dom.helaineBuffSub.textContent = t.buffSub;
+        if (dom.banBuffTitle) dom.banBuffTitle.textContent = t.banBuff;
+        if (dom.banBuffSub) dom.banBuffSub.textContent = t.buffSub;
+        if (dom.heroEnterBtn) dom.heroEnterBtn.textContent = t.enterGame;
+        if (dom.albumTitle) dom.albumTitle.textContent = t.dragonsTitle;
+        if (dom.tabDragonsBtn) dom.tabDragonsBtn.textContent = t.tabs.dragons;
+        if (dom.tabTeamBtn) dom.tabTeamBtn.textContent = t.tabs.team;
+        if (dom.settingsTitle) dom.settingsTitle.textContent = t.settingsTitle;
+        if (dom.changeHeroBtn) dom.changeHeroBtn.textContent = t.change;
+        if (dom.watchAdGoldBtn) dom.watchAdGoldBtn.textContent = t.watchAdBtn;
+        if (dom.watchAdGoldSub) dom.watchAdGoldSub.textContent = t.notEnoughForHero;
+        if (dom.promoTitle) dom.promoTitle.textContent = t.promoTitle;
+        if (dom.promoSub) dom.promoSub.textContent = t.promoSub;
+        if (dom.promoRedeemBtn) dom.promoRedeemBtn.textContent = t.promoRedeem;
+        if (dom.shopPromoBtnLabel) dom.shopPromoBtnLabel.textContent = t.promoTitle;
+        if (dom.shopTitle) dom.shopTitle.textContent = t.shopTitle;
+        if (dom.shopFoodTitle) dom.shopFoodTitle.textContent = t.shopFoodTitle;
+        if (dom.shopPackTitle) dom.shopPackTitle.textContent = t.shopPackTitle;
+        if (dom.shopSoonNote) dom.shopSoonNote.textContent = t.shopSoonNote;
+        if (dom.privacyOpenBtn) dom.privacyOpenBtn.textContent = t.privacyBtn;
+        if (dom.privacyTitle) dom.privacyTitle.textContent = t.privacyTitle;
+        if (dom.privacyBody) dom.privacyBody.textContent = t.privacyBody;
+        if (dom.settingsLangLabel) dom.settingsLangLabel.textContent = t.language;
+        if (dom.settingsBlockStyleLabel) dom.settingsBlockStyleLabel.textContent = t.blockStyle;
+        if (dom.settingsStyleMenu) dom.settingsStyleMenu.setAttribute('aria-label', t.blockStyle);
+        if (dom.bspTitle) dom.bspTitle.textContent = t.pickBlockStyleTitle;
+        if (dom.bspSub) dom.bspSub.textContent = t.pickBlockStyleSub;
+        if (dom.bspConfirmBtn) dom.bspConfirmBtn.textContent = t.pickBlockStyleConfirm;
+        if (dom.settingsMusicLabel) dom.settingsMusicLabel.textContent = t.music;
+        if (dom.settingsSfxLabel) dom.settingsSfxLabel.textContent = t.sfx;
+        if (dom.settingsVibLabel) dom.settingsVibLabel.textContent = t.vibration;
+        if (dom.adTitle) dom.adTitle.textContent = t.adTitle;
+        if (dom.adSubText) dom.adSubText.textContent = t.adSub;
+        if (dom.questsTitle) dom.questsTitle.textContent = t.questsTitle;
+        if (dom.qTabDailyBtn) dom.qTabDailyBtn.textContent = t.questTabs.daily;
+        if (dom.qTabSeasonBtn) dom.qTabSeasonBtn.textContent = t.questTabs.season;
+        if (dom.qTabBadgesBtn) dom.qTabBadgesBtn.textContent = t.questTabs.badges;
+        if (dom.heroBackBtn) dom.heroBackBtn.textContent = `← ${t.backBtn}`;
+        if (dom.heroEnterHint) dom.heroEnterHint.textContent = t.enterGameHint;
+        if (dom.switchAccountBtn) dom.switchAccountBtn.textContent = t.switchAccount;
+        if (dom.logoutBtn) dom.logoutBtn.textContent = t.logOut;
+        if (dom.deleteAccountBtn) dom.deleteAccountBtn.textContent = t.deleteAccount;
+        if (dom.delTitle) dom.delTitle.textContent = t.delTitle;
+        if (dom.delWarnText) dom.delWarnText.textContent = t.delWarn;
+        if (dom.delCaptchaLabel) dom.delCaptchaLabel.textContent = t.delCaptchaLabel;
+        if (dom.delCancelBtn) dom.delCancelBtn.textContent = t.delCancelBtn;
+        if (dom.delConfirmBtn) dom.delConfirmBtn.textContent = delBusy ? t.delDeleting : t.delConfirmBtn;
+        if (dom.authBackToHeroBtn) {
+          dom.authBackToHeroBtn.textContent = `← ${state.authReturnTo === 'TITLE' ? t.authBackToTitle : t.authBackToHero}`;
+        }
+        if (dom.titleSignInLabel) dom.titleSignInLabel.textContent = t.titleSignInBtn;
+        if (dom.titleSignInBtn) {
+          dom.titleSignInBtn.setAttribute('aria-label', t.titleSignInBtn);
+          dom.titleSignInBtn.style.display = hasActiveAuthUser() ? 'none' : 'inline-flex';
+        }
+        if (dom.authGuestBtn) dom.authGuestBtn.textContent = t.authGuestBtn;
+        if (dom.nickBackToHeroBtn) dom.nickBackToHeroBtn.textContent = `← ${t.authBackToHero}`;
+        if (dom.authFootnote) dom.authFootnote.textContent = state.introMandatoryAuth ? t.authGuestNote : t.authFootnote;
+        if (typeof syncIntroOverlayUI === 'function') syncIntroOverlayUI();
+        if (dom.authTabSignIn) dom.authTabSignIn.textContent = t.authTabSignIn;
+        if (dom.authTabSignUp) dom.authTabSignUp.textContent = t.authTabSignUp;
+        if (dom.authEmailInput) dom.authEmailInput.placeholder = t.authEmailPlaceholder;
+        if (dom.authPasswordInput) dom.authPasswordInput.placeholder = t.authPasswordPlaceholder;
+        if (dom.authForgotBtn) dom.authForgotBtn.textContent = t.authForgotBtn;
+        if (dom.authDividerText) dom.authDividerText.textContent = t.authDivider;
+        if (dom.authPasswordToggleBtn && dom.authPasswordInput) {
+          const isShown = dom.authPasswordInput.type === 'text';
+          dom.authPasswordToggleBtn.setAttribute('aria-label', isShown ? t.authHidePassword : t.authShowPassword);
+        }
+        if (dom.nickReplayBtn) {
+          dom.nickReplayBtn.setAttribute('title', t.nickVoiceTitle);
+          dom.nickReplayBtn.setAttribute('aria-label', t.nickVoiceAria);
+        }
+        if (dom.nickLangBtn) dom.nickLangBtn.setAttribute('aria-label', t.authLangAria);
+        if (dom.nickLangMenu) dom.nickLangMenu.setAttribute('aria-label', t.authSelectLangAria);
+        const titleLangBtnEl = document.getElementById('titleLangBtn');
+        const titleLangMenuEl = document.getElementById('titleLangMenu');
+        const heroLangBtnEl = document.getElementById('heroLangBtn');
+        const heroLangMenuEl = document.getElementById('heroLangMenu');
+        if (titleLangBtnEl) titleLangBtnEl.setAttribute('aria-label', t.authLangAria);
+        if (titleLangMenuEl) titleLangMenuEl.setAttribute('aria-label', t.authSelectLangAria);
+        if (heroLangBtnEl) heroLangBtnEl.setAttribute('aria-label', t.authLangAria);
+        if (heroLangMenuEl) heroLangMenuEl.setAttribute('aria-label', t.authSelectLangAria);
+        const PORTRAIT_LOCK_COPY = {
+          tr: { title: 'DİKEY MODA ÇEVİR', sub: '8×8 Dragons dikey kullanım için tasarlandı. Lütfen cihazını dik konuma getir.' },
+          en: { title: 'ROTATE TO PORTRAIT', sub: '8×8 Dragons is designed for vertical play. Please rotate your device upright.' },
+          de: { title: 'HOCHFORMAT DREHEN', sub: '8×8 Dragons ist für das Hochformat optimiert. Bitte drehe dein Gerät senkrecht.' },
+          fr: { title: 'MODE PORTRAIT', sub: '8×8 Dragons est conçu pour jouer à la verticale. Veuillez tourner votre appareil.' },
+        };
+        const plCopy = PORTRAIT_LOCK_COPY[state.lang] || PORTRAIT_LOCK_COPY.en;
+        const plTitle = document.getElementById('portraitLockTitle');
+        const plSub = document.getElementById('portraitLockSub');
+        if (plTitle) plTitle.textContent = plCopy.title;
+        if (plSub) plSub.textContent = plCopy.sub;
+        document.querySelectorAll('.auth-lang-bar').forEach((el) => el.setAttribute('aria-label', t.authLangAria));
+        document.querySelectorAll('.auth-lang-btn').forEach((btn) => {
+          const isAct = btn.getAttribute('data-auth-lang') === state.lang;
+          btn.classList.toggle('active', isAct);
+          btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
+        });
+        renderHeroSelectCards();
+        syncAuthScreenUI();
+        syncNicknameScreenUI();
+        if (state.modal === 'QUESTS') renderQuestsOverlay();
+        syncSettingsUI();
+      }
+
+      function setScreen(screenName) {
+        state.screen = screenName;
+        dom.titleScreen.classList.toggle('active', screenName === 'TITLE');
+        if (screenName === 'TITLE' && typeof layoutTitlePlayHotspot === 'function') layoutTitlePlayHotspot();
+        if (screenName === 'TITLE' && dom.titleSignInBtn) {
+          dom.titleSignInBtn.style.display = hasActiveAuthUser() ? 'none' : 'inline-flex';
+        }
+        if (screenName !== 'TITLE') dom.titleScreen.classList.remove('title-leaving');
+        if (dom.loadingScreen) {
+          dom.loadingScreen.classList.toggle('active', screenName === 'LOADING');
+          if (screenName !== 'LOADING') dom.loadingScreen.classList.remove('loading-cinematic-enter');
+        }
+        dom.heroSelectScreen.classList.toggle('active', screenName === 'HERO_SELECT');
+        if (screenName !== 'HERO_SELECT') dom.heroSelectScreen.classList.remove('cinematic-reveal');
+        if (dom.authScreen) dom.authScreen.classList.toggle('active', screenName === 'AUTH');
+        if (dom.nicknameScreen) {
+          dom.nicknameScreen.classList.toggle('active', screenName === 'NICKNAME');
+          if (screenName !== 'NICKNAME') dom.nicknameScreen.classList.remove('cinematic-reveal');
+        }
+        if (screenName !== 'PLAYING') {
+          state.drag = null;
+          state.bombMode = false;
+        }
+        if (screenName !== 'NICKNAME') {
+          if (typeof setNickLangMenuOpen === 'function') setNickLangMenuOpen(false);
+          if (typeof detachNickAutoplayRetry === 'function') detachNickAutoplayRetry();
+          try { sound.stopNickVoice(); } catch (_) {}
+        }
+        if (screenName === 'HERO_SELECT') {
+          renderHeroSelectCards();
+        }
+        if (screenName === 'AUTH') {
+          try { sound.stopNickVoice(); } catch (_) {}
+          syncAuthScreenUI();
+          try {
+            const hId = state.selectedHero === 'ban' ? 'ban' : 'helaine';
+            sound.preloadNickVoices(hId, state.lang);
+          } catch (_) {}
+        }
+        if (screenName === 'NICKNAME') {
+          try { sound.stopNickVoice(); } catch (_) {}
+          const hId = state.selectedHero === 'ban' ? 'ban' : 'helaine';
+          pickAndPlayNickLine(hId, false);
+        }
+        if (screenName === 'LOADING' || screenName === 'PLAYING') {
+          try { ensureGameplaySpritesPreloaded(); } catch (_) {}
+        }
+        if (screenName === 'PLAYING') {
+          try { sound.preloadVoices(); } catch (_) {}
+          if (state.introPhase === 'NONE' && state.introDone && !state.introPendingBlockPicker && !hasChosenBlockStyle() && state.introPostAuthDone) {
+            setTimeout(() => {
+              if (state.screen === 'PLAYING' && state.introPhase === 'NONE' && !hasChosenBlockStyle() && state.modal === 'NONE') {
+                openBlockStylePicker();
+              }
+            }, 90);
+          }
+        }
+        if (typeof syncIntroOverlayUI === 'function') syncIntroOverlayUI();
+      }
+
+      let _lastIntroBarVisible = null;
+      function syncIntroOverlayUI() {
+        const t = tr();
+        const isPlayingIntro = state.screen === 'PLAYING' && state.introPhase !== 'NONE';
+        const showSkip = isPlayingIntro && state.introPhase !== 'SUMMON_CINE';
+        const showStep = isPlayingIntro && (state.introPhase === 'GUIDED' || state.introPhase === 'TRAP');
+        const showBar = showSkip || showStep;
+        if (dom.introGuideBar) {
+          dom.introGuideBar.classList.toggle('active', showBar);
+        }
+        if (dom.introSkipBtn) {
+          dom.introSkipBtn.classList.toggle('active', showSkip);
+          dom.introSkipBtn.textContent = t.introSkip;
+        }
+        if (dom.introStepPill) {
+          if (isPlayingIntro && state.introPhase === 'GUIDED') {
+            dom.introStepPill.textContent = t.introStepHint(Math.min(5, state.introStep + 1), 5);
+            dom.introStepPill.classList.add('active');
+          } else if (isPlayingIntro && state.introPhase === 'TRAP') {
+            dom.introStepPill.textContent = t.introTrapHint;
+            dom.introStepPill.classList.add('active');
+          } else {
+            dom.introStepPill.classList.remove('active');
+          }
+        }
+        if (_lastIntroBarVisible !== showBar) {
+          _lastIntroBarVisible = showBar;
+          if (typeof computeLayout === 'function') computeLayout();
+        }
+        if (dom.introSummonOverlay) {
+          const showPrompt = isPlayingIntro && state.introPhase === 'SUMMON_PROMPT';
+          dom.introSummonOverlay.classList.toggle('active', showPrompt);
+          if (dom.introSummonTitle) dom.introSummonTitle.textContent = t.introSummonTitle;
+          if (dom.introSummonSub) dom.introSummonSub.textContent = t.introSummonSub;
+          if (dom.introSummonBtnLabel) dom.introSummonBtnLabel.textContent = t.introSummonBtn;
+        }
+      }
+      window.syncIntroOverlayUI = syncIntroOverlayUI;
+
+      function openMandatoryPostGameOverAuth() {
+        state.introMandatoryAuth = true;
+        state.authMode = 'signup';
+        setAuthError('');
+        setAuthInfo('');
+        state.modal = 'NONE';
+        setScreen('AUTH');
+        syncAuthScreenUI();
+      }
+      window.openMandatoryPostGameOverAuth = openMandatoryPostGameOverAuth;
+
+      function getHeroEntryForSelect(heroId) {
+        syncActiveHeroToProgress();
+        const key = heroId === 'ban' ? 'ban' : 'helaine';
+        const saved = state.heroProgress && state.heroProgress[key];
+        const lv = Math.max(1, Math.min(100, Number(saved?.level) || 1));
+        const exp = Math.max(0, Number(saved?.exp) || 0);
+        const alloc = normalizeAlloc(saved?.alloc, HERO_STAT_SOFT_CAP);
+        const stats = computeHeroStats(key, lv, alloc);
+        const base = HERO_STAT_BASE[key];
+        const need = getHeroExpToNext(lv);
+        const xpPct = lv >= 100 ? 100 : (need > 0 ? Math.min(100, Math.round((exp / need) * 100)) : 0);
+        return { key, lv, exp, need, xpPct, alloc, stats, base };
+      }
+
+      function buildHeroCardDossierHtml(heroId) {
+        const t = tr();
+        const isBan = heroId === 'ban';
+        const info = getHeroEntryForSelect(heroId);
+        const { lv, xpPct, alloc, stats, base } = info;
+        const hero = HEROES[heroId];
+        const role = isBan ? t.banRole : t.helaineRole;
+        const buffTitle = isBan ? t.banBuff : t.helaineBuff;
+        const synTxt = isBan ? t.synergyAtk : t.synergyHp;
+        const isCurrentActive = state.heroSelectOrigin === 'SETTINGS' && state.selectedHero === heroId;
+        const statMax = { hp: 2200, atk: 320, def: 240, spd: 140 };
+        const statMeta = [
+          { k: 'hp',  label: 'HP',  val: stats.hp,  growth: base.hp[1],  pt: alloc.hp },
+          { k: 'atk', label: 'ATK', val: stats.atk, growth: base.atk[1], pt: alloc.atk },
+          { k: 'def', label: 'DEF', val: stats.def, growth: base.def[1], pt: alloc.def },
+          { k: 'spd', label: 'SPD', val: stats.spd, growth: base.spd[1], pt: alloc.spd }
+        ];
+        return `
+          ${isCurrentActive ? `<div class="hero-state-note">${t.activeHeroTag}</div>` : ''}
+          <div class="hero-dossier-top">
+            <span class="hero-role-kicker">${role}</span>
+          </div>
+          <div class="hero-name-row">
+            <span class="hero-card-name">${hero.name.toUpperCase()}</span>
+            <span class="hero-card-lv">Lv. ${lv}</span>
+          </div>
+          <div class="hero-card-xp"><div class="hero-card-xp-fill" style="width:${xpPct}%"></div></div>
+          <div class="hero-stats-grid">
+            ${statMeta.map((s) => {
+              const pct = Math.max(12, Math.min(100, Math.round((s.val / statMax[s.k]) * 100)));
+              const ptTag = s.pt > 0 ? ` (+${s.pt})` : '';
+              return `
+                <div class="hero-stat-item">
+                  <div class="hero-stat-head">
+                    <span class="hero-stat-key ${s.k}">${s.label}</span>
+                    <span class="hero-stat-val">${s.val}${ptTag}</span>
+                  </div>
+                  <div class="hero-stat-track"><div class="hero-stat-fill ${s.k}" style="width:${pct}%"></div></div>
+                  <div class="hero-stat-growth">+${s.growth}${t.perLevel}</div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+          <div class="hero-cp-row">
+            <div class="hero-buff-line">${buffTitle}</div>
+            <div class="hero-cp-val">CP ${stats.cp}</div>
+          </div>
+          <div class="hero-buff-sub">${t.buffSub} · ${synTxt}</div>
+        `;
+      }
+
+      function renderHeroSelectCards() {
+        if (dom.helaineCardMeta) dom.helaineCardMeta.innerHTML = buildHeroCardDossierHtml('helaine');
+        if (dom.banCardMeta) dom.banCardMeta.innerHTML = buildHeroCardDossierHtml('ban');
+        const activeDraft = state.heroDraftId;
+        if (dom.pickHelaineBtn) dom.pickHelaineBtn.classList.toggle('selected', activeDraft === 'helaine');
+        if (dom.pickBanBtn) dom.pickBanBtn.classList.toggle('selected', activeDraft === 'ban');
+        const cardsWrap = dom.pickHelaineBtn && dom.pickHelaineBtn.parentElement;
+        if (cardsWrap) cardsWrap.classList.toggle('has-selection', Boolean(activeDraft));
+        if (dom.heroEnterBtn) dom.heroEnterBtn.disabled = !activeDraft;
+        if (dom.heroEnterHint) dom.heroEnterHint.style.display = activeDraft ? 'none' : 'block';
+        if (dom.heroBackBtn) dom.heroBackBtn.classList.toggle('show', state.heroSelectOrigin !== 'POST_INTRO');
+      }
+
+      function syncAuthScreenUI() {
+        const t = tr();
+        const isSignUp = state.authMode === 'signup';
+        const authApi = window.DragonsAuth;
+        const curUser = authApi && typeof authApi.getUser === 'function' ? authApi.getUser() : null;
+        if (dom.authTitle) dom.authTitle.textContent = isSignUp ? t.authTitleSignUp : t.authTitleSignIn;
+        if (dom.authSubtitle) dom.authSubtitle.textContent = isSignUp ? t.authSubSignUp : t.authSubSignIn;
+        if (dom.authTabSignIn) {
+          dom.authTabSignIn.classList.toggle('active', !isSignUp);
+          dom.authTabSignIn.setAttribute('aria-selected', String(!isSignUp));
+        }
+        if (dom.authTabSignUp) {
+          dom.authTabSignUp.classList.toggle('active', isSignUp);
+          dom.authTabSignUp.setAttribute('aria-selected', String(isSignUp));
+        }
+        if (dom.authEmailSubmitBtn) {
+          dom.authEmailSubmitBtn.disabled = state.authBusy;
+          dom.authEmailSubmitBtn.textContent = state.authBusy
+            ? t.authConnecting
+            : (isSignUp ? t.authEmailSubmitSignUp : t.authEmailSubmitSignIn);
+        }
+        if (dom.authPasswordInput) {
+          dom.authPasswordInput.setAttribute('autocomplete', isSignUp ? 'new-password' : 'current-password');
+        }
+        if (dom.authForgotRow) dom.authForgotRow.style.display = isSignUp ? 'none' : 'flex';
+        if (dom.authForgotBtn) dom.authForgotBtn.disabled = state.authBusy;
+        if (dom.authGoogleBtn) dom.authGoogleBtn.disabled = state.authBusy;
+        if (dom.authGoogleBtnText) {
+          dom.authGoogleBtnText.textContent = state.authBusy
+            ? t.authConnecting
+            : (isSignUp ? t.authGoogleSignUp : t.authGoogleSignIn);
+        }
+        document.querySelectorAll('.auth-lang-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.getAttribute('data-auth-lang') === state.lang);
+        });
+        if (dom.authSelectedSummary) {
+          if (state.selectedHero === 'helaine' || state.selectedHero === 'ban') {
+            const hero = HEROES[state.selectedHero];
+            const info = getHeroEntryForSelect(state.selectedHero);
+            dom.authSelectedSummary.style.display = 'flex';
+            if (dom.authHeroThumb) dom.authHeroThumb.src = hero.eggImg;
+            if (dom.authHeroLabel) dom.authHeroLabel.textContent = `${hero.name} · Lv. ${info.lv} · CP ${info.stats.cp}`;
+          } else {
+            dom.authSelectedSummary.style.display = 'none';
+          }
+        }
+        if (dom.authScreen) dom.authScreen.classList.toggle('auth-mandatory', Boolean(state.introMandatoryAuth));
+        if (state.introMandatoryAuth && dom.authSubtitle) {
+          dom.authSubtitle.textContent = t.authMandatorySub;
+        }
+        if (dom.authFootnote) {
+          dom.authFootnote.textContent = state.introMandatoryAuth ? t.authGuestNote : t.authFootnote;
+        }
+        if (dom.authGuestBtn) {
+          dom.authGuestBtn.textContent = t.authGuestBtn;
+          dom.authGuestBtn.style.display = state.introMandatoryAuth ? 'block' : 'none';
+          dom.authGuestBtn.disabled = state.authBusy;
+        }
+        if (dom.authBackToHeroBtn) {
+          dom.authBackToHeroBtn.style.display = state.introMandatoryAuth ? 'none' : 'inline-block';
+          dom.authBackToHeroBtn.textContent = `← ${state.authReturnTo === 'TITLE' ? t.authBackToTitle : t.authBackToHero}`;
+        }
+      }
+
+      function setAuthError(msg) {
+        if (dom.authInfoBox) { dom.authInfoBox.textContent = ''; dom.authInfoBox.classList.remove('show'); }
+        if (!dom.authErrorBox) return;
+        if (msg) {
+          dom.authErrorBox.textContent = msg;
+          dom.authErrorBox.classList.add('show');
+        } else {
+          dom.authErrorBox.textContent = '';
+          dom.authErrorBox.classList.remove('show');
+        }
+      }
+
+      function setAuthInfo(msg) {
+        if (dom.authErrorBox) { dom.authErrorBox.textContent = ''; dom.authErrorBox.classList.remove('show'); }
+        if (!dom.authInfoBox) return;
+        if (msg) {
+          dom.authInfoBox.textContent = msg;
+          dom.authInfoBox.classList.add('show');
+        } else {
+          dom.authInfoBox.textContent = '';
+          dom.authInfoBox.classList.remove('show');
+        }
+      }
+
+      let nickCheckTimer = null;
+      let nickVerifiedValue = '';
+      let nickBusy = false;
+      let nickDialogueIdx = 1;
+
+      function getCurrentNickDialogueText(isBan, idx) {
+        const t = tr();
+        const arr = isBan ? t.nickBanDialogues : t.nickHelaineDialogues;
+        if (Array.isArray(arr) && arr[idx - 1]) return arr[idx - 1];
+        return isBan ? t.nickBanDialogue : t.nickHelaineDialogue;
+      }
+
+      let nickAutoplayCleanup = null;
+      function detachNickAutoplayRetry() {
+        if (nickAutoplayCleanup) {
+          nickAutoplayCleanup();
+          nickAutoplayCleanup = null;
+        }
+      }
+      function attachNickAutoplayRetry(hId, langCode, idx) {
+        detachNickAutoplayRetry();
+        const handler = () => {
+          detachNickAutoplayRetry();
+          if (state.screen === 'NICKNAME') {
+            try { sound.playNickVoice(hId, langCode, idx); } catch (_) {}
+          }
+        };
+        document.addEventListener('pointerdown', handler, { once: true, capture: true });
+        document.addEventListener('keydown', handler, { once: true, capture: true });
+        nickAutoplayCleanup = () => {
+          document.removeEventListener('pointerdown', handler, { capture: true });
+          document.removeEventListener('keydown', handler, { capture: true });
+        };
+      }
+
+      let nickPreloadTimer = null;
+      function pickAndPlayNickLine(heroId, cycleNext) {
+        const hId = heroId === 'ban' ? 'ban' : 'helaine';
+        const lang = state.lang;
+        if (cycleNext) {
+          nickDialogueIdx = (nickDialogueIdx % 3) + 1;
+        } else {
+          nickDialogueIdx = Math.floor(Math.random() * 3) + 1;
+        }
+        const chosenIdx = nickDialogueIdx;
+        syncNicknameScreenUI();
+        detachNickAutoplayRetry();
+        if (nickPreloadTimer) clearTimeout(nickPreloadTimer);
+        try {
+          sound.playNickVoice(hId, lang, chosenIdx, () => {
+            if (state.screen === 'NICKNAME') {
+              attachNickAutoplayRetry(hId, lang, chosenIdx);
+            }
+          });
+        } catch (_) {}
+        nickPreloadTimer = setTimeout(() => {
+          if (state.screen === 'NICKNAME' && state.lang === lang) {
+            try { sound.preloadNickVoices(hId, lang); } catch (_) {}
+          }
+        }, 180);
+      }
+
+      function syncNicknameScreenUI() {
+        const t = tr();
+        const isBan = state.selectedHero === 'ban';
+        const hero = HEROES[isBan ? 'ban' : 'helaine'];
+        if (dom.nicknameScreen) {
+          dom.nicknameScreen.classList.toggle('hero-ban', isBan);
+          dom.nicknameScreen.classList.toggle('hero-helaine', !isBan);
+        }
+        if (dom.nickHeroBg) dom.nickHeroBg.src = hero.cardImg;
+        if (dom.nickHeroAvatar) dom.nickHeroAvatar.src = hero.cardImg;
+        if (dom.nickSpeaker) dom.nickSpeaker.textContent = hero.name.toUpperCase();
+        if (dom.nickDialogue) dom.nickDialogue.textContent = `"${getCurrentNickDialogueText(isBan, nickDialogueIdx)}"`;
+        if (dom.nickInput) dom.nickInput.placeholder = t.nickPlaceholder;
+        if (dom.nickRandomBtn) {
+          dom.nickRandomBtn.textContent = t.nickRandom;
+          dom.nickRandomBtn.disabled = nickBusy;
+        }
+        if (dom.nickRulesText) dom.nickRulesText.textContent = t.nickRules;
+        if (dom.nickConfirmBtn) {
+          dom.nickConfirmBtn.textContent = nickBusy ? t.nickClaiming : t.nickConfirm;
+          const cur = (dom.nickInput ? dom.nickInput.value : '').trim().toUpperCase();
+          const isReservedTry = cur === 'BAN' || cur === 'HELAINE';
+          dom.nickConfirmBtn.disabled = nickBusy || !cur || (!isReservedTry && cur !== nickVerifiedValue);
+        }
+        if (dom.nickCount && dom.nickInput) {
+          dom.nickCount.textContent = `${dom.nickInput.value.length}/15`;
+        }
+        if (dom.nickLangCode) {
+          dom.nickLangCode.textContent = String(state.lang || 'en').toUpperCase();
+        }
+        document.querySelectorAll('.nick-lang-option').forEach((opt) => {
+          const isActive = opt.getAttribute('data-nick-lang') === state.lang;
+          opt.classList.toggle('active', isActive);
+          opt.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        });
+      }
+
+      function setNickLangMenuOpen(open) {
+        if (!dom.nickLangWrap || !dom.nickLangBtn) return;
+        const isOpen = Boolean(open);
+        dom.nickLangWrap.classList.toggle('open', isOpen);
+        dom.nickLangBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      }
+
+      function setNickStatus(msg, kind) {
+        if (!dom.nickStatusBox) return;
+        dom.nickStatusBox.textContent = msg || '';
+        dom.nickStatusBox.className = `nick-status${kind ? ' ' + kind : ''}`;
+      }
+
+      const lastHeroQuoteIdx = { helaine: 0, ban: 0 };
+      function selectHero(heroId) {
+        sound.unlock();
+        const hero = HEROES[heroId];
+        if (!hero) return;
+        // Click ONLY highlights/previews and unlocks the Enter Game button — NEVER auto-starts!
+        state.heroDraftId = heroId;
+        renderHeroSelectCards();
+        const t = tr();
+        const qList = heroId === 'ban' ? t.heroBanQuotes : t.heroHelaineQuotes;
+        const prev = lastHeroQuoteIdx[heroId] || 0;
+        const candidates = [1, 2, 3].filter((n) => n !== prev);
+        const idx = candidates[Math.floor(Math.random() * candidates.length)];
+        lastHeroQuoteIdx[heroId] = idx;
+        const quoteText = (Array.isArray(qList) && qList[idx - 1]) ? qList[idx - 1] : hero.quotes[0];
+        dom.heroQuoteBox.textContent = `"${quoteText}"`;
+        dom.heroQuoteBox.classList.add('show');
+        sound.playHeroVoice(heroId, idx, state.lang);
+        setTimeout(() => {
+          if (state.screen === 'HERO_SELECT' && state.heroDraftId === heroId) {
+            try { sound.preloadNickVoices(heroId, state.lang); } catch (_) {}
+          }
+        }, 220);
+        haptic(22);
+      }
+
+      function confirmSelectedHero() {
+        const chosen = state.heroDraftId;
+        if (chosen !== 'helaine' && chosen !== 'ban') return;
+        try { sound.stopNickVoice(); } catch (_) {}
+        const previousHero = state.selectedHero;
+        const isSwitchingFromSettings = state.heroSelectOrigin === 'SETTINGS' && previousHero && previousHero !== chosen;
+        if (isSwitchingFromSettings && !state.unlimitedGold && state.gold < HERO_CHANGE_COST) {
+          sound.playInvalid();
+          showToast(tr().needGold(HERO_CHANGE_COST), tr().watchAdBtn);
+          return;
+        }
+        if (isSwitchingFromSettings && !state.unlimitedGold) {
+          spendGold(HERO_CHANGE_COST);
+          showToast(`-${HERO_CHANGE_COST} G`, HEROES[chosen].name);
+        }
+        // Snapshot old hero progress and restore new hero's own level/EXP/alloc
+        syncActiveHeroToProgress();
+        state.selectedHero = chosen;
+        const targetEntry = state.heroProgress && state.heroProgress[chosen];
+        if (targetEntry) {
+          state.heroLevel = Math.max(1, Math.min(100, Math.floor(Number(targetEntry.level) || 1)));
+          state.heroExp = Math.max(0, Math.floor(Number(targetEntry.exp) || 0));
+          state.heroAlloc = normalizeAlloc(targetEntry.alloc, HERO_STAT_SOFT_CAP);
+        }
+        if (!state.stats.heroMaxLevels) state.stats.heroMaxLevels = { helaine: 1, ban: 1 };
+        state.stats.heroMaxLevels[chosen] = Math.max(Number(state.stats.heroMaxLevels[chosen]) || 1, state.heroLevel);
+        state.heroConfirmedV6 = true;
+        saveProgress();
+        syncSettingsUI();
+        sound.playPickup();
+
+        const authApi = window.DragonsAuth;
+        const signedInUser = authApi && typeof authApi.getUser === 'function' ? authApi.getUser() : null;
+        if (state.heroSelectOrigin === 'POST_INTRO') {
+          state.heroSelectOrigin = 'ONBOARDING';
+          state.introPendingBlockPicker = true;
+          const needsNick = signedInUser ? !signedInUser.nickname : !state.guestNickname;
+          if (needsNick) {
+            state.nickOrigin = 'POST_INTRO';
+            nickVerifiedValue = '';
+            const prefill = (signedInUser && state.guestNickname) ? String(state.guestNickname).toUpperCase() : '';
+            if (dom.nickInput) dom.nickInput.value = prefill;
+            setNickStatus('', '');
+            setScreen('NICKNAME');
+            if (prefill) void evaluateNicknameInput(prefill);
+          } else {
+            state.nickOrigin = '';
+            setScreen('PLAYING');
+            setTimeout(() => {
+              if (state.screen === 'PLAYING' && state.introPendingBlockPicker) {
+                openBlockStylePicker();
+              }
+            }, 80);
+          }
+          return;
+        }
+        if (!signedInUser) {
+          setAuthError('');
+          state.authMode = 'signup';
+          setScreen('AUTH');
+        } else if (!signedInUser.nickname) {
+          state.heroSelectOrigin = 'ONBOARDING';
+          nickVerifiedValue = '';
+          if (dom.nickInput) dom.nickInput.value = '';
+          setNickStatus('', '');
+          setScreen('NICKNAME');
+        } else {
+          state.heroSelectOrigin = 'ONBOARDING';
+          setScreen('PLAYING');
+        }
+      }
+
+      function runCustomRewardedAd(titleText, subText, returnModal, onComplete) {
+        sound.unlock();
+        if (adIntervalTimer) return;
+        const t = tr();
+        state.modal = 'AD';
+        dom.adTitle.textContent = titleText;
+        dom.adSubText.textContent = subText;
+        dom.adProgressBar.style.width = '0%';
+        dom.adTimerText.textContent = '3s';
+        dom.adOverlay.classList.add('active');
+        const start = performance.now();
+        const totalMs = 2400;
+        adIntervalTimer = setInterval(() => {
+          const elapsed = performance.now() - start;
+          dom.adProgressBar.style.width = `${Math.min(100, (elapsed / totalMs) * 100)}%`;
+          dom.adTimerText.textContent = `${Math.max(0, Math.ceil((totalMs - elapsed) / 1000))}s`;
+          if (elapsed >= totalMs) {
+            clearInterval(adIntervalTimer);
+            adIntervalTimer = null;
+            dom.adOverlay.classList.remove('active');
+            dom.adTitle.textContent = t.adTitle;
+            dom.adSubText.textContent = t.adSub;
+            state.modal = returnModal || 'NONE';
+            if (typeof onComplete === 'function') onComplete();
+          }
+        }, 60);
+      }
+
+      function buildStatRowsHtml(stats, alloc, cap, availPts, btnPrefix, editable) {
+        const t = tr();
+        const maxRefs = { hp: 2600, atk: 420, def: 300, spd: 190 };
+        const keys = ['hp', 'atk', 'def', 'spd'];
+        return keys.map((k) => {
+          const val = stats[k];
+          const pct = Math.max(8, Math.min(100, Math.round((val / maxRefs[k]) * 100)));
+          const pts = alloc[k] || 0;
+          const canAdd = editable && availPts > 0 && pts < cap;
+          return `
+            <div class="stat-row ${editable ? '' : 'readonly'}">
+              <div class="stat-key ${k}">${t.statNames[k]}</div>
+              <div class="stat-bar-track"><div class="stat-bar-fill ${k}" style="width:${pct}%"></div></div>
+              <div class="stat-val">${val}${pts > 0 ? `<small>+${pts}/${cap}</small>` : ''}</div>
+              ${editable ? `<button class="stat-plus-btn" type="button" data-${btnPrefix}-stat="${k}" ${canAdd ? '' : 'disabled'}>+</button>` : ''}
+            </div>
+          `;
+        }).join('');
+      }
+
+      function setSanctumTab(tabName) {
+        if (tabName === 'hero') {
+          closeAlbumOverlay();
+          openHeroOverlay();
+          return;
+        }
+        state.sanctumTab = tabName;
+        state.activeDetailPetId = null;
+        if (dom.tabDragonsBtn) dom.tabDragonsBtn.classList.toggle('active', tabName === 'dragons');
+        if (dom.tabTeamBtn) dom.tabTeamBtn.classList.toggle('active', tabName === 'team');
+        if (dom.teamTabPane) dom.teamTabPane.classList.toggle('active', tabName === 'team');
+        dom.dragonDetail.classList.remove('active');
+        if (tabName === 'dragons') {
+          renderAlbumGrid();
+        } else {
+          dom.albumGrid.style.display = 'none';
+          if (tabName === 'team') renderTeamTab();
+        }
+      }
+
+      function renderAlbumGrid() {
+        const t = tr();
+        ensureValidTeam();
+        state.activeDetailPetId = null;
+        dom.dragonDetail.classList.remove('active');
+        if (dom.teamTabPane) dom.teamTabPane.classList.remove('active');
+        if (dom.tabDragonsBtn) dom.tabDragonsBtn.classList.add('active');
+        if (dom.tabTeamBtn) dom.tabTeamBtn.classList.remove('active');
+        dom.albumGrid.style.display = 'flex';
+        dom.albumGrid.innerHTML = '';
+
+        PETS.forEach((pet) => {
+          const unlocked = Boolean(state.unlockedPets[pet.id]);
+          const rec = getDragonRecord(pet.id);
+          const stage = getDragonFormStage(rec.level);
+          const tier = getDragonTier(rec.level);
+          const stageClass = tier >= 3 ? 'stage-legend' : tier === 2 ? 'stage-adult' : tier === 1 ? 'stage-young' : 'stage-baby';
+          const buffed = isDragonBuffed(pet.id);
+          const inAtk = state.pvpTeam.includes(pet.id);
+          const inDef = state.pvpTeamDef.includes(pet.id);
+          const teamBadgeHtml = unlocked && (inAtk || inDef)
+            ? `<span class="album-team-mark ${inAtk && inDef ? 'both' : inDef ? 'def' : 'atk'}">${inAtk && inDef ? `${t.teamAtkBadge}·${t.teamDefBadge}` : inDef ? t.teamDefBadge : t.teamAtkBadge}</span>`
+            : '';
+          const nextExp = rec.level >= 50 ? 1 : (EXP_TO_NEXT[rec.level] || 1);
+          const pct = rec.level >= 50 ? 100 : Math.min(100, Math.round((rec.exp / nextExp) * 100));
+          const cardSrc = getDragonCardImg(pet, unlocked ? stage : 0);
+
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = `album-card ${unlocked ? stageClass : 'locked'} ${buffed ? 'buffed' : ''}`;
+          card.innerHTML = `
+            <img src="${cardSrc}" alt="${t.dragonNames[pet.id] || pet.enName}" referrerpolicy="no-referrer" />
+            ${teamBadgeHtml}
+            ${unlocked && tier >= 3 ? '<span class="legend-sparkle s1">✦</span><span class="legend-sparkle s2">◆</span><span class="legend-sparkle s3">✦</span>' : ''}
+            ${unlocked ? '' : '<div class="album-card-lock-mark">?</div>'}
+            <div class="album-card-foot">
+              <div class="album-card-row">
+                <span style="color:${unlocked ? (tier >= 3 ? '#b8fbff' : '#fff') : 'rgba(185,202,235,0.62)'}">${unlocked ? `LV.${rec.level}` : (pet.adOnly ? t.adOnlyTag : t.lockedTag)}</span>
+                <span class="album-form-tag">${unlocked ? getFormName(tier) : '—'}</span>
+              </div>
+              <div class="album-exp-bar"><div class="album-exp-fill" style="width:${unlocked ? pct : 0}%"></div></div>
+            </div>
+          `;
+          card.addEventListener('click', () => {
+            sound.playPickup();
+            openDragonDetail(pet.id);
+          });
+          dom.albumGrid.appendChild(card);
+        });
+      }
+
+      function openDragonDetail(petId) {
+        const pet = PET_MAP[petId];
+        if (!pet) return;
+        state.activeDetailPetId = petId;
+        const t = tr();
+        const unlocked = Boolean(state.unlockedPets[petId]);
+        const rec = getDragonRecord(petId);
+        const stage = getDragonFormStage(rec.level);
+        const tier = getDragonTier(rec.level);
+        const stageClass = tier >= 3 ? 'stage-legend' : tier === 2 ? 'stage-adult' : tier === 1 ? 'stage-young' : 'stage-baby';
+        const nextExp = rec.level >= 50 ? 0 : (EXP_TO_NEXT[rec.level] || 0);
+        const pct = rec.level >= 50 ? 100 : Math.min(100, Math.round((rec.exp / Math.max(1, nextExp)) * 100));
+        const skills = t.skills[petId] || [];
+        const dStats = computeDragonStats(petId, rec.level, rec.alloc);
+        const availPts = unlocked ? getDragonAvailablePoints(petId) : 0;
+        const spentPts = getSpentPoints(dStats.alloc);
+        let buffLine = t.noHeroBuff;
+        if (pet.buffedBy) {
+          const hName = HEROES[pet.buffedBy].name;
+          buffLine = isDragonBuffed(petId) ? t.buffActive(hName) : t.buffInactive(hName);
+        }
+        const detailSrc = getDragonCardImg(pet, unlocked ? stage : 0);
+
+        dom.albumGrid.style.display = 'none';
+        if (dom.teamTabPane) dom.teamTabPane.classList.remove('active');
+        dom.dragonDetail.classList.add('active');
+        dom.dragonDetail.innerHTML = `
+          <div class="detail-top">
+            <div class="detail-art-wrap ${stageClass}">
+              <img src="${detailSrc}" alt="${t.dragonNames[petId] || pet.enName}" style="${unlocked ? '' : 'filter:brightness(0.22) grayscale(1)'}" referrerpolicy="no-referrer" />
+              ${unlocked && tier >= 3 ? '<span class="legend-sparkle s1">✦</span><span class="legend-sparkle s2">◆</span><span class="legend-sparkle s3">✦</span>' : ''}
+            </div>
+            <div class="detail-stats">
+              <div class="detail-name" style="font-family:'Cinzel',Georgia,serif;font-size:15.5px;">${t.dragonNames[petId] || pet.enName}</div>
+              <div class="detail-sub">${unlocked ? `LV.${rec.level} · ${getFormName(tier)}` : (pet.adOnly ? t.adOnlyTag : 'LV.1')}</div>
+              <div class="element-chip" style="border-color:${pet.ring}88;align-self:flex-start;">
+                <span style="width:7px;height:7px;border-radius:50%;background:${pet.ring};display:inline-block;"></span>
+                ${t.elemNames[petId]}
+              </div>
+              <div class="detail-buff">${buffLine}</div>
+              <div class="album-exp-bar" style="height:7px;margin-top:2px;"><div class="album-exp-fill" style="width:${unlocked ? pct : 0}%"></div></div>
+              <div class="setting-sub">${rec.level >= 50 ? t.maxLevel : `${Math.floor(rec.exp)} / ${nextExp} EXP`}</div>
+            </div>
+          </div>
+
+          <div class="rpg-card">
+            <div class="detail-lore">${t.dragonLore[petId] || ''}</div>
+            <div class="matchup-line">⚔ ${t.elemMatchup[petId] || ''}</div>
+          </div>
+
+          <div class="rpg-card">
+            <div class="rpg-card-head">
+              <span class="rpg-sec-title">${t.combatStatsTitle}</span>
+              <span class="cp-badge">${t.cpLabel(dStats.cp.toLocaleString())}</span>
+            </div>
+            ${unlocked ? `
+              <div class="points-banner ${availPts > 0 ? '' : 'zero'}">
+                <span>✦ ${t.statPointsLeft(availPts)}</span>
+                <span style="font-size:8.5px;opacity:0.8;">${t.statPointsMax(availPts, DRAGON_STAT_SOFT_CAP)}</span>
+              </div>
+            ` : `<div class="setting-sub" style="color:#a8c0ee;">${t.unlockToManage}</div>`}
+            <div class="stat-grid">
+              ${buildStatRowsHtml(dStats, dStats.alloc, DRAGON_STAT_SOFT_CAP, availPts, 'dstat', unlocked)}
+            </div>
+            ${unlocked && spentPts > 0 ? `
+              <div class="respec-row">
+                <button id="dragonResetGoldBtn" class="mini-act-btn gold" type="button">${t.resetGold(DRAGON_RESPEC_GOLD)}</button>
+                <button id="dragonResetAdBtn" class="mini-act-btn ad" type="button">${t.resetAd}</button>
+              </div>
+            ` : ''}
+          </div>
+
+          ${unlocked ? `
+            <div class="rpg-card">
+              <div class="rpg-card-head">
+                <span class="rpg-sec-title">${t.foodTitle}</span>
+                <button id="detailOpenShopBtn" class="mini-act-btn gold" type="button" style="flex:0 0 auto;padding:3px 8px;">${t.shopBtn}</button>
+              </div>
+              <div class="food-grid">
+                ${FOOD_ITEMS.map((f) => {
+                  const owned = state.foods[f.id] || 0;
+                  const dis = owned <= 0 || rec.level >= 50;
+                  return `
+                    <button class="food-btn" type="button" data-feed-id="${f.id}" ${dis ? 'disabled' : ''}>
+                      <span class="fi"><img class="food-art-img" src="${f.img}" alt="${t.foodNames[f.id]}" referrerpolicy="no-referrer" /></span>
+                      <span class="fn">${t.foodNames[f.id]}</span>
+                      <span class="fx">+${f.exp} EXP</span>
+                      <span class="fc">${t.foodOwned(owned)}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          <div class="detail-tiers">
+            ${skills.map((txt, i) => `
+              <div class="tier-box ${unlocked && stage === i ? 'current' : ''}">
+                <strong>${i === 0 ? t.baby : i === 1 ? t.young : (tier >= 3 ? `${t.adult} / ${t.legend}` : t.adult)}</strong>
+                <span>${txt}</span>
+              </div>
+            `).join('')}
+          </div>
+          <button id="detailBackBtn" class="detail-back-btn" type="button">${t.backToAlbum}</button>
+        `;
+
+        dom.dragonDetail.querySelectorAll('[data-dstat-stat]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (allocateDragonStat(petId, btn.getAttribute('data-dstat-stat'))) openDragonDetail(petId);
+          });
+        });
+        dom.dragonDetail.querySelectorAll('[data-feed-id]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (feedDragon(petId, btn.getAttribute('data-feed-id'))) openDragonDetail(petId);
+          });
+        });
+        const rgBtn = document.getElementById('dragonResetGoldBtn');
+        if (rgBtn) rgBtn.addEventListener('click', () => { if (resetDragonStats(petId, false)) openDragonDetail(petId); });
+        const raBtn = document.getElementById('dragonResetAdBtn');
+        if (raBtn) raBtn.addEventListener('click', () => {
+          runCustomRewardedAd(t.adResetTitle, t.adResetSub, 'ALBUM', () => {
+            resetDragonStats(petId, true);
+            openDragonDetail(petId);
+          });
+        });
+        const openShopBtn = document.getElementById('detailOpenShopBtn');
+        if (openShopBtn) openShopBtn.addEventListener('click', () => {
+          closeAlbumOverlay();
+          openShopOverlay(false);
+        });
+        const backBtn = document.getElementById('detailBackBtn');
+        if (backBtn) {
+          backBtn.addEventListener('click', () => {
+            sound.playPickup();
+            renderAlbumGrid();
+          });
+        }
+      }
+
+      function renderHeroTab() {
+        const t = tr();
+        const heroId = state.selectedHero === 'ban' ? 'ban' : 'helaine';
+        const hero = HEROES[heroId];
+        const hStats = computeHeroStats(heroId, state.heroLevel, state.heroAlloc);
+        const availPts = getHeroAvailablePoints();
+        const spentPts = getSpentPoints(hStats.alloc);
+        const nextExp = state.heroLevel >= 100 ? 0 : getHeroExpToNext(state.heroLevel);
+        const pct = state.heroLevel >= 100 ? 100 : Math.min(100, Math.round((state.heroExp / Math.max(1, nextExp)) * 100));
+
+        if (dom.heroModalPanel) {
+          dom.heroModalPanel.classList.toggle('hero-theme-ban', heroId === 'ban');
+          dom.heroModalPanel.classList.toggle('hero-theme-helaine', heroId !== 'ban');
+        }
+        if (dom.heroModalTitle) dom.heroModalTitle.textContent = hero.name.toUpperCase();
+        if (dom.heroCrestGem) {
+          dom.heroCrestGem.setAttribute('fill', heroId === 'ban' ? '#FFE14D' : '#58F0D8');
+          dom.heroCrestGem.setAttribute('stroke', heroId === 'ban' ? '#FF6A33' : '#3CE6FF');
+        }
+        const target = dom.heroModalBody;
+        if (!target) return;
+
+        target.innerHTML = `
+          <div class="detail-top">
+            <div class="hero-art-frame">
+              <img src="${hero.eggImg}" alt="${hero.name}" referrerpolicy="no-referrer" />
+            </div>
+            <div class="detail-stats">
+              <div class="detail-name" style="font-family:'Cinzel',Georgia,serif;font-size:19px;letter-spacing:0.06em;">${hero.name.toUpperCase()}</div>
+              <div class="detail-sub hero-sub-accent" style="font-family:'Cinzel',Georgia,serif;font-weight:800;">LV.${state.heroLevel} / 100</div>
+              <div class="detail-buff hero-role-accent">${t.heroRole[heroId]}</div>
+              <div class="album-exp-bar" style="height:8px;margin-top:4px;"><div class="album-exp-fill" style="width:${pct}%"></div></div>
+              <div class="setting-sub" style="margin-top:2px;">${state.heroLevel >= 100 ? t.heroMaxLevel : `${Math.floor(state.heroExp)} / ${nextExp} EXP`}</div>
+            </div>
+          </div>
+
+          <div class="rpg-card hero-rpg-card">
+            <div class="detail-lore hero-sub-accent" style="font-style:normal;font-weight:700;">✦ ${t.heroPassiveNote[heroId]}</div>
+            <div class="detail-lore hero-synergy-accent" style="font-style:normal;font-weight:800;margin-top:3px;">⚔ ${t.heroSynergyLine[heroId]}</div>
+          </div>
+
+          <div class="rpg-card hero-rpg-card">
+            <div class="rpg-card-head">
+              <span class="rpg-sec-title" style="font-family:'Cinzel',Georgia,serif;">${t.combatStatsTitle}</span>
+              <span class="cp-badge">${t.cpLabel(hStats.cp.toLocaleString())}</span>
+            </div>
+            <div class="points-banner ${availPts > 0 ? '' : 'zero'}">
+              <span>✦ ${t.statPointsLeft(availPts)}</span>
+              <span style="font-size:8.5px;opacity:0.8;">${t.statPointsMax(availPts, HERO_STAT_SOFT_CAP)}</span>
+            </div>
+            <div class="stat-grid">
+              ${buildStatRowsHtml(hStats, hStats.alloc, HERO_STAT_SOFT_CAP, availPts, 'hstat', true)}
+            </div>
+            ${spentPts > 0 ? `
+              <div class="respec-row">
+                <button id="heroResetGoldBtn" class="mini-act-btn gold" type="button">${t.resetGold(HERO_RESPEC_GOLD)}</button>
+                <button id="heroResetAdBtn" class="mini-act-btn ad" type="button">${t.resetAd}</button>
+              </div>
+            ` : ''}
+          </div>
+        `;
+
+        target.querySelectorAll('[data-hstat-stat]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (allocateHeroStat(btn.getAttribute('data-hstat-stat'))) renderHeroTab();
+          });
+        });
+        const hrg = document.getElementById('heroResetGoldBtn');
+        if (hrg) hrg.addEventListener('click', () => { if (resetHeroStats(false)) renderHeroTab(); });
+        const hra = document.getElementById('heroResetAdBtn');
+        if (hra) hra.addEventListener('click', () => {
+          runCustomRewardedAd(t.adResetTitle, t.adResetSub, 'HERO', () => {
+            resetHeroStats(true);
+            renderHeroTab();
+          });
+        });
+      }
+
+      function openHeroOverlay() {
+        sound.unlock();
+        sound.playPickup();
+        markOverlayOpened();
+        state.modal = 'HERO';
+        state.bombMode = false;
+        renderHeroTab();
+        if (dom.heroOverlay) dom.heroOverlay.classList.add('active');
+      }
+
+      function closeHeroOverlay() {
+        if (dom.heroOverlay) dom.heroOverlay.classList.remove('active');
+        if (state.modal === 'HERO') state.modal = 'NONE';
+        sound.playPickup();
+      }
+
+      function renderTeamTab() {
+        const t = tr();
+        ensureValidTeam();
+        const mode = state.teamMode === 'def' ? 'def' : 'atk';
+        const isDef = mode === 'def';
+        const activeTeam = isDef ? state.pvpTeamDef : state.pvpTeam;
+        const otherMode = isDef ? 'atk' : 'def';
+        const otherTeam = isDef ? state.pvpTeam : state.pvpTeamDef;
+        const heroId = state.selectedHero === 'ban' ? 'ban' : 'helaine';
+        const hero = HEROES[heroId];
+        const hStats = computeHeroStatsWithSynergy(heroId, state.heroLevel, state.heroAlloc, activeTeam);
+        const atkCp = computeSquadCp(state.pvpTeam);
+        const defCp = computeSquadCp(state.pvpTeamDef);
+        const totalCp = isDef ? defCp : atkCp;
+        const synStatLabel = t.statNames[hStats.synergyStat] || hStats.synergyStat.toUpperCase();
+        const synPctInt = Math.round(hStats.synergyPct * 100);
+        const synBadgeHtml = hStats.synergyActive
+          ? `<div style="margin-top:3px;font-size:8.5px;font-weight:900;color:${heroId === 'ban' ? '#ffbc7a' : '#7ef5b4'};letter-spacing:0.03em;">${t.synergyActiveTag(synStatLabel, synPctInt, hStats.synergyBonus)}</div>`
+          : `<div style="margin-top:3px;font-size:8px;font-weight:700;color:rgba(196,214,244,0.68);">${t.synergyInactiveTag[heroId]}</div>`;
+
+        const slotHtml = [0, 1, 2].map((idx) => {
+          const pid = activeTeam[idx];
+          if (!pid || !state.unlockedPets[pid]) {
+            return `<button class="team-slot" type="button" disabled>＋<span>${t.teamEmptySlot}</span></button>`;
+          }
+          const pet = PET_MAP[pid];
+          const rec = getDragonRecord(pid);
+          const stage = getDragonFormStage(rec.level);
+          return `
+            <button class="team-slot filled ${isDef ? 'def' : 'atk'}" type="button" data-remove-team="${pid}">
+              <img src="${getDragonCardImg(pet, stage)}" alt="${t.dragonNames[pid]}" referrerpolicy="no-referrer" />
+              <div class="team-slot-cap">${t.shortNames[pid]} · ${rec.level}</div>
+            </button>
+          `;
+        }).join('');
+
+        dom.teamTabPane.innerHTML = `
+          <div class="team-mode-bar">
+            <button class="team-mode-btn atk ${!isDef ? 'active' : ''}" type="button" data-team-mode="atk">
+              <span class="tmb-title">${t.teamAtkTab}</span>
+              <span class="tmb-cp">${t.cpLabel(atkCp.toLocaleString())}</span>
+            </button>
+            <button class="team-mode-btn def ${isDef ? 'active' : ''}" type="button" data-team-mode="def">
+              <span class="tmb-title">${t.teamDefTab}</span>
+              <span class="tmb-cp">${t.cpLabel(defCp.toLocaleString())}</span>
+            </button>
+          </div>
+
+          <div class="rpg-card">
+            <div class="rpg-card-head">
+              <span class="rpg-sec-title">${isDef ? t.teamDefTab : t.teamAtkTab}</span>
+              <span class="cp-badge">${t.teamTotalCp(totalCp.toLocaleString())}</span>
+            </div>
+            <div class="team-hero-banner ${isDef ? 'def' : 'atk'}">
+              <img src="${hero.eggImg}" alt="${hero.name}" referrerpolicy="no-referrer" />
+              <div style="flex:1;min-width:0;">
+                <div style="font-family:'Cinzel',Georgia,serif;font-size:13px;font-weight:900;color:${isDef ? '#b8f0ff' : '#ffe68c'};">${hero.name.toUpperCase()} · LV.${state.heroLevel}</div>
+                <div style="font-size:9.5px;color:#b8d6ff;font-weight:700;">${t.heroRole[heroId]}</div>
+                <div style="font-size:9px;color:#eef4ff;font-weight:800;margin-top:2px;">
+                  <span style="${hStats.synergyActive && hStats.synergyStat === 'hp' ? 'color:#7ef5b4;' : ''}">${t.statNames.hp} ${hStats.hp}</span> ·
+                  <span style="${hStats.synergyActive && hStats.synergyStat === 'atk' ? 'color:#ffbc7a;' : ''}">${t.statNames.atk} ${hStats.atk}</span> ·
+                  ${t.statNames.def} ${hStats.def} · ${t.statNames.spd} ${hStats.spd}
+                </div>
+                ${synBadgeHtml}
+              </div>
+            </div>
+            <div class="setting-sub" style="text-align:center;">${isDef ? t.teamDefHint : t.teamAtkHint}</div>
+            <div class="team-slots">${slotHtml}</div>
+            ${otherTeam.length > 0 ? `
+              <div class="team-copy-row">
+                <button id="teamCopyBtn" class="mini-act-btn ${isDef ? 'gold' : 'ad'}" type="button" style="flex:0 0 auto;padding:4px 10px;">
+                  ${isDef ? t.teamCopyFromAtk : t.teamCopyFromDef}
+                </button>
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="rpg-card">
+            <div class="team-roster">
+              ${PETS.map((p) => {
+                const unl = Boolean(state.unlockedPets[p.id]);
+                const sel = activeTeam.includes(p.id);
+                const rec = getDragonRecord(p.id);
+                return `
+                  <button class="team-pick-btn ${sel ? `selected ${isDef ? 'def' : 'atk'}` : ''}" type="button" data-toggle-team="${p.id}" ${unl ? '' : 'disabled'}>
+                    <span class="team-pick-dot" style="background:${p.ring};"></span>
+                    <span>${t.shortNames[p.id]} ${unl ? `L${rec.level}` : '🔒'}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+            <button id="teamOpenArenaBtn" class="arena-launch-btn" type="button">⚔ 4v4 ARENAYA GİR</button>
+          </div>
+        `;
+
+        const teamArenaBtn = document.getElementById('teamOpenArenaBtn');
+        if (teamArenaBtn) {
+          teamArenaBtn.addEventListener('click', () => {
+            if (typeof window.openArenaPicker === 'function') window.openArenaPicker();
+          });
+        }
+
+        dom.teamTabPane.querySelectorAll('[data-team-mode]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const m = btn.getAttribute('data-team-mode') === 'def' ? 'def' : 'atk';
+            if (state.teamMode !== m) {
+              state.teamMode = m;
+              sound.playPickup();
+              renderTeamTab();
+            }
+          });
+        });
+        const copyBtn = document.getElementById('teamCopyBtn');
+        if (copyBtn) {
+          copyBtn.addEventListener('click', () => {
+            copyTeamSquad(otherMode, mode);
+            renderTeamTab();
+          });
+        }
+        dom.teamTabPane.querySelectorAll('[data-remove-team]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (toggleTeamDragon(btn.getAttribute('data-remove-team'), mode)) renderTeamTab();
+          });
+        });
+        dom.teamTabPane.querySelectorAll('[data-toggle-team]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (toggleTeamDragon(btn.getAttribute('data-toggle-team'), mode)) renderTeamTab();
+          });
+        });
+      }
+
+      function openAlbumOverlay() {
+        sound.unlock();
+        sound.playPickup();
+        markOverlayOpened();
+        state.modal = 'ALBUM';
+        state.bombMode = false;
+        state.hasNewPet = false;
+        saveProgress();
+        renderAlbumGrid();
+        dom.albumOverlay.classList.add('active');
+      }
+
+      function closeAlbumOverlay() {
+        dom.albumOverlay.classList.remove('active');
+        if (state.modal === 'ALBUM') state.modal = 'NONE';
+        sound.playPickup();
+      }
+
+      function syncSettingsUI() {
+        const t = tr();
+        const hId = state.selectedHero === 'ban' ? 'ban' : 'helaine';
+        const hero = HEROES[hId];
+        dom.settingsHeroThumb.src = hero.eggImg;
+        dom.settingsHeroName.textContent = hero.name;
+        dom.settingsHeroBuff.textContent = `${hId === 'ban' ? t.banBuff : t.helaineBuff} (+10% EXP)`;
+
+        document.querySelectorAll('.lang-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.getAttribute('data-lang') === state.lang);
+        });
+
+        const setToggle = (el, isOn) => {
+          el.classList.toggle('on', isOn);
+          el.textContent = isOn ? t.on : t.off;
+        };
+        setToggle(dom.toggleMusicBtn, !sound.musicMuted);
+        setToggle(dom.toggleSfxBtn, !sound.muted);
+        setToggle(dom.toggleVibBtn, state.vibrationEnabled);
+        syncHeroChangeBtnLabel();
+
+        // Sync Account card inside Settings
+        const user = window.DragonsAuth && typeof window.DragonsAuth.getUser === 'function'
+          ? window.DragonsAuth.getUser()
+          : null;
+        if (dom.settingsAccountName) {
+          if (user) {
+            dom.settingsAccountName.textContent = user.nickname
+              ? `${user.nickname} · ${user.displayName || 'Guardian'}`
+              : (user.displayName || user.email || 'Guardian');
+          } else {
+            dom.settingsAccountName.textContent = t.guestLabel;
+          }
+        }
+        if (dom.settingsAccountEmail) {
+          dom.settingsAccountEmail.textContent = user ? (user.email || '') : t.notSignedIn;
+        }
+        if (dom.settingsAccountAvatar) {
+          dom.settingsAccountAvatar.textContent = '';
+          if (user && user.photoURL && /^https:\/\//i.test(user.photoURL)) {
+            const img = document.createElement('img');
+            img.src = user.photoURL;
+            img.alt = '';
+            img.referrerPolicy = 'no-referrer';
+            img.onerror = () => {
+              const label = user ? (user.displayName || user.email || 'G') : 'G';
+              dom.settingsAccountAvatar.textContent = label.charAt(0).toUpperCase();
+            };
+            dom.settingsAccountAvatar.appendChild(img);
+          } else {
+            const label = user ? (user.displayName || user.email || 'G') : 'G';
+            dom.settingsAccountAvatar.textContent = label.charAt(0).toUpperCase();
+          }
+        }
+        if (dom.switchAccountBtn) dom.switchAccountBtn.disabled = state.authBusy || delBusy;
+        if (dom.logoutBtn) dom.logoutBtn.disabled = state.authBusy || delBusy;
+        if (dom.deleteAccountBtn) {
+          dom.deleteAccountBtn.style.display = user ? '' : 'none';
+          dom.deleteAccountBtn.disabled = state.authBusy || delBusy;
+        }
+      }
+
+      function renderBlockStyleMenus() {
+        const previewElems = ['fire', 'water', 'earth', 'lightning', 'air'];
+        if (dom.settingsStyleMenu && !dom.settingsStyleMenu.children.length) {
+          dom.settingsStyleMenu.innerHTML = '';
+          BLOCK_STYLES.forEach((st) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'settings-style-option';
+            btn.setAttribute('role', 'option');
+            btn.setAttribute('data-block-style', st.id);
+
+            const left = document.createElement('span');
+            left.className = 'settings-style-opt-left';
+            const ico = document.createElement('img');
+            ico.className = 'settings-style-ico';
+            ico.loading = 'lazy';
+            ico.decoding = 'async';
+            ico.src = `./assets/game/blocks/${st.id}_${(GEMS[st.previewGemIdx] || GEMS[0]).id}.webp?v=6`;
+            ico.alt = '';
+            ico.style.width = '20px';
+            ico.style.height = '20px';
+            const label = document.createElement('span');
+            label.textContent = st.label;
+            left.appendChild(ico);
+            left.appendChild(label);
+
+            const strip = document.createElement('span');
+            strip.className = 'settings-style-opt-strip';
+            previewElems.forEach((el) => {
+              const pImg = document.createElement('img');
+              pImg.loading = 'lazy';
+              pImg.decoding = 'async';
+              pImg.src = `./assets/game/blocks/${st.id}_${el}.webp?v=6`;
+              pImg.alt = '';
+              strip.appendChild(pImg);
+            });
+
+            btn.appendChild(left);
+            btn.appendChild(strip);
+            btn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              sound.unlock();
+              setBlockStyle(st.id, false);
+              saveProgress();
+              sound.playLineClear(1, 1);
+              setSettingsStyleMenuOpen(false);
+            });
+            dom.settingsStyleMenu.appendChild(btn);
+          });
+        }
+        if (dom.bspGrid && !dom.bspGrid.children.length) {
+          dom.bspGrid.innerHTML = '';
+          BLOCK_STYLES.forEach((st) => {
+            const card = document.createElement('button');
+            card.type = 'button';
+            card.className = 'bsp-card';
+            card.setAttribute('role', 'radio');
+            card.setAttribute('data-bsp-style', st.id);
+
+            const strip = document.createElement('div');
+            strip.className = 'bsp-card-strip';
+            previewElems.forEach((el) => {
+              const pImg = document.createElement('img');
+              pImg.loading = 'lazy';
+              pImg.decoding = 'async';
+              pImg.src = `./assets/game/blocks/${st.id}_${el}.webp?v=6`;
+              pImg.alt = '';
+              strip.appendChild(pImg);
+            });
+
+            const name = document.createElement('div');
+            name.className = 'bsp-card-name';
+            name.textContent = st.label;
+
+            card.appendChild(strip);
+            card.appendChild(name);
+            card.addEventListener('click', () => {
+              sound.unlock();
+              setBlockStyle(st.id, false);
+              sound.playLineClear(1, 1);
+            });
+            dom.bspGrid.appendChild(card);
+          });
+        }
+      }
+
+      function syncBlockStyleUI() {
+        renderBlockStyleMenus();
+        const cur = BLOCK_STYLES.find((b) => b.id === activeBlockStyle) || BLOCK_STYLES[0];
+        const curGem = GEMS[cur.previewGemIdx] || GEMS[0];
+        if (dom.settingsStyleIcon) {
+          dom.settingsStyleIcon.src = `./assets/game/blocks/${cur.id}_${curGem.id}.webp?v=6`;
+        }
+        if (dom.settingsStyleName) {
+          dom.settingsStyleName.textContent = cur.label;
+        }
+        if (dom.settingsStyleMenu) {
+          dom.settingsStyleMenu.querySelectorAll('.settings-style-option').forEach((opt) => {
+            const active = opt.getAttribute('data-block-style') === activeBlockStyle;
+            opt.classList.toggle('active', active);
+            opt.setAttribute('aria-selected', active ? 'true' : 'false');
+          });
+        }
+        if (dom.bspGrid) {
+          dom.bspGrid.querySelectorAll('.bsp-card').forEach((card) => {
+            const active = card.getAttribute('data-bsp-style') === activeBlockStyle;
+            card.classList.toggle('active', active);
+            card.setAttribute('aria-checked', active ? 'true' : 'false');
+          });
+        }
+      }
+
+      function setSettingsStyleMenuOpen(open) {
+        if (!dom.settingsStyleWrap || !dom.settingsStyleBtn) return;
+        const isOpen = Boolean(open);
+        dom.settingsStyleWrap.classList.toggle('open', isOpen);
+        dom.settingsStyleBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      }
+
+      function openBlockStylePicker() {
+        if (!dom.blockStylePickerOverlay) return;
+        sound.unlock();
+        markOverlayOpened();
+        state.modal = 'BLOCK_PICKER';
+        state.bombMode = false;
+        syncBlockStyleUI();
+        dom.blockStylePickerOverlay.classList.add('active');
+      }
+
+      function confirmBlockStylePicker() {
+        sound.unlock();
+        const shouldStartFresh = Boolean(state.introPendingBlockPicker);
+        state.introPendingBlockPicker = false;
+        markBlockStyleChosen();
+        saveProgress();
+        if (dom.blockStylePickerOverlay) dom.blockStylePickerOverlay.classList.remove('active');
+        if (state.modal === 'BLOCK_PICKER') state.modal = 'NONE';
+        if (shouldStartFresh) resetGame();
+        sound.playPlace();
+        const cur = BLOCK_STYLES.find((b) => b.id === activeBlockStyle);
+        if (cur) showToast(tr().blockStyle, cur.label);
+      }
+
+      function openSettingsOverlay() {
+        sound.unlock();
+        sound.playPickup();
+        markOverlayOpened();
+        state.modal = 'SETTINGS';
+        state.bombMode = false;
+        setSettingsStyleMenuOpen(false);
+        if (dom.watchAdGoldRow) dom.watchAdGoldRow.classList.remove('show');
+        syncSettingsUI();
+        syncBlockStyleUI();
+        dom.settingsOverlay.classList.add('active');
+      }
+
+      function closeSettingsOverlay() {
+        setSettingsStyleMenuOpen(false);
+        dom.settingsOverlay.classList.remove('active');
+        if (dom.watchAdGoldRow) dom.watchAdGoldRow.classList.remove('show');
+        if (state.modal === 'SETTINGS') state.modal = 'NONE';
+        sound.playPickup();
+      }
+
+      function openPromoOverlay(fromShop = false) {
+        sound.unlock();
+        sound.playPickup();
+        markOverlayOpened();
+        promoOpenedFromShop = Boolean(fromShop);
+        if (fromShop && dom.shopOverlay) {
+          stopShopCooldownTimer();
+          dom.shopOverlay.classList.remove('active');
+        }
+        state.modal = 'PROMO';
+        state.bombMode = false;
+        if (dom.promoInput) dom.promoInput.value = '';
+        if (dom.promoFeedback) {
+          dom.promoFeedback.textContent = '';
+          dom.promoFeedback.className = 'promo-feedback';
+        }
+        dom.promoOverlay.classList.add('active');
+        setTimeout(() => { if (dom.promoInput) dom.promoInput.focus(); }, 180);
+      }
+
+      function closePromoOverlay() {
+        dom.promoOverlay.classList.remove('active');
+        const returnToShop = promoOpenedFromShop;
+        promoOpenedFromShop = false;
+        if (state.modal === 'PROMO') {
+          if (returnToShop) {
+            openShopOverlay(shopOpenedFromGameOver);
+            return;
+          }
+          state.modal = 'NONE';
+        }
+        sound.playPickup();
+      }
+
+      function redeemPromoCode() {
+        const t = tr();
+        const raw = (dom.promoInput ? dom.promoInput.value : '').trim().toUpperCase();
+        const setMsg = (txt, isOk) => {
+          if (!dom.promoFeedback) return;
+          dom.promoFeedback.textContent = txt;
+          dom.promoFeedback.className = `promo-feedback ${isOk ? 'success' : 'error'}`;
+        };
+
+        if (!raw) {
+          setMsg(t.promoInvalid, false);
+          sound.playInvalid();
+          return;
+        }
+
+        if (raw === 'FREEEXP') {
+          if (state.redeemedCodes.FREEEXP) {
+            setMsg(t.promoUsed, false);
+            sound.playInvalid();
+            return;
+          }
+          state.redeemedCodes.FREEEXP = true;
+          for (const p of PETS) {
+            const cur = state.unlockedPets[p.id];
+            if (!cur || cur.level < 3) {
+              state.unlockedPets[p.id] = { level: 3, exp: 0, count: Math.max(1, cur ? cur.count : 1) };
+            }
+          }
+          state.hasNewPet = true;
+          saveProgress();
+          sound.playAchievement();
+          setMsg(t.promoFreeExpOk, true);
+          showToast('PROMO: FREEEXP', t.promoFreeExpOk);
+          if (dom.promoInput) dom.promoInput.value = '';
+          return;
+        }
+
+        if (raw === 'INEEDSUMMON') {
+          if (state.redeemedCodes.INEEDSUMMON) {
+            setMsg(t.promoUsed, false);
+            sound.playInvalid();
+            return;
+          }
+          state.redeemedCodes.INEEDSUMMON = true;
+          state.freeSummons += 10;
+          saveProgress();
+          sound.playAchievement();
+          setMsg(t.promoSummonOk, true);
+          showToast('PROMO: INEEDSUMMON', t.promoSummonOk);
+          if (dom.promoInput) dom.promoInput.value = '';
+          return;
+        }
+
+        if (raw === 'HELLBACK2409') {
+          state.adminUnlocked = true;
+          promoOpenedFromShop = false;
+          saveProgress();
+          sound.playAchievement();
+          dom.promoOverlay.classList.remove('active');
+          state.modal = 'ADMIN';
+          showToast('ADMIN', t.promoAdminOn);
+          return;
+        }
+
+        if (raw === 'BYEBYE') {
+          if (!state.adminUnlocked) {
+            setMsg(t.promoInvalid, false);
+            sound.playInvalid();
+            return;
+          }
+          state.adminUnlocked = false;
+          promoOpenedFromShop = false;
+          saveProgress();
+          sound.playPickup();
+          dom.promoOverlay.classList.remove('active');
+          state.modal = 'NONE';
+          showToast('ADMIN', t.promoAdminOff);
+          return;
+        }
+
+        setMsg(t.promoInvalid, false);
+        sound.playInvalid();
+      }
+
+      const SHOP_PACKAGES = [
+        { id: 'bomb15',    icon: '💥', qtyKey: 'packBomb',    price: '49.99 TL', cls: '',       ownedFn: () => state.freeBombs,     grant: () => { state.freeBombs += 15; } },
+        { id: 'refresh20', icon: '🔄', qtyKey: 'packRefresh', price: '49.99 TL', cls: '',       ownedFn: () => state.freeRefreshes, grant: () => { state.freeRefreshes += 20; } },
+        { id: 'summon15',  icon: '🐉', qtyKey: 'packSummon',  price: '99.99 TL', cls: 'summon', ownedFn: () => state.freeSummons,   grant: () => { state.freeSummons += 15; } },
+        { id: 'revive1',   icon: '💎', qtyKey: 'packRevive',  price: '49.99 TL', cls: 'revive', ownedFn: () => state.freeRevives,   grant: () => { state.freeRevives += 1; } }
+      ];
+
+      let shopCooldownTimer = null;
+
+      function stopShopCooldownTimer() {
+        if (shopCooldownTimer) {
+          clearInterval(shopCooldownTimer);
+          shopCooldownTimer = null;
+        }
+      }
+
+      function renderShopCards() {
+        const t = tr();
+        ensureFoodDailyReset();
+        if (dom.shopFoodTitle) dom.shopFoodTitle.textContent = t.shopFoodTitle;
+        if (dom.shopPackTitle) dom.shopPackTitle.textContent = t.shopPackTitle;
+        if (dom.shopFoodGrid) {
+          dom.shopFoodGrid.innerHTML = '';
+          FOOD_ITEMS.forEach((f) => {
+            const rem = getFoodRemainingToday(f.id);
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'shop-food-card';
+            btn.disabled = rem <= 0;
+            btn.innerHTML = `
+              <span class="sfi"><img class="food-art-img" src="${f.img}" alt="${t.foodNames[f.id]}" referrerpolicy="no-referrer" /></span>
+              <span class="sfn">${t.foodNames[f.id]}</span>
+              <span class="sfx">+${f.exp} EXP · ${t.foodOwned(state.foods[f.id] || 0)}</span>
+              <span class="sfl ${rem <= 0 ? 'empty' : ''}">${t.foodLeftToday(rem, f.dailyLimit)}</span>
+              <span class="sfp"><img class="sfp-coin" src="./assets/game/dragon_coin.webp?v=1" alt="" referrerpolicy="no-referrer" />${f.cost}</span>
+            `;
+            btn.addEventListener('click', () => {
+              if (buyFoodItem(f.id)) renderShopCards();
+            });
+            dom.shopFoodGrid.appendChild(btn);
+          });
+
+          const cdMs = getFoodAdCooldownMs();
+          const onCd = cdMs > 0;
+          const adFoodBtn = document.createElement('button');
+          adFoodBtn.type = 'button';
+          adFoodBtn.className = 'shop-food-card ad';
+          adFoodBtn.disabled = onCd;
+          adFoodBtn.innerHTML = `
+            <span style="display:flex;align-items:center;gap:8px;min-width:0;">
+              <span class="sfi"><img class="food-art-img" src="${REWARD_ART.berry}" alt="${t.foodNames.berry}" referrerpolicy="no-referrer" /></span>
+              <span class="sfn" style="text-align:left;color:#dff8ff;">${t.foodAdBtn}</span>
+              <span class="ad-play-badge" aria-hidden="true">▶</span>
+            </span>
+            <span class="sfp" id="shopFoodAdTimer">${onCd ? formatCooldownHMS(cdMs) : '+100 EXP'}</span>
+          `;
+          adFoodBtn.addEventListener('click', () => {
+            if (getFoodAdCooldownMs() > 0) return;
+            runCustomRewardedAd(t.foodAdBtn, t.foodAdSub, 'SHOP', () => {
+              state.foods.berry = (state.foods.berry || 0) + 1;
+              state.foodAdNextAt = Date.now() + FOOD_AD_COOLDOWN_MS;
+              saveProgress();
+              sound.playCoin();
+              showToast(t.foodBought(t.foodNames.berry), '+100 EXP');
+              renderShopCards();
+            });
+          });
+          dom.shopFoodGrid.appendChild(adFoodBtn);
+
+          stopShopCooldownTimer();
+          if (onCd && state.modal === 'SHOP') {
+            shopCooldownTimer = setInterval(() => {
+              if (state.modal !== 'SHOP') { stopShopCooldownTimer(); return; }
+              const left = getFoodAdCooldownMs();
+              const timerEl = document.getElementById('shopFoodAdTimer');
+              if (left <= 0) {
+                stopShopCooldownTimer();
+                renderShopCards();
+              } else if (timerEl) {
+                timerEl.textContent = formatCooldownHMS(left);
+              }
+            }, 1000);
+          }
+        }
+
+        if (!dom.shopGrid) return;
+        dom.shopGrid.innerHTML = '';
+        if (dom.shopSoonNote) dom.shopSoonNote.textContent = t.shopSoonNote;
+        SHOP_PACKAGES.forEach((pkg) => {
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.disabled = true;
+          card.setAttribute('aria-disabled', 'true');
+          card.className = `shop-card ${pkg.cls} disabled`;
+          card.innerHTML = `
+            <div class="shop-icon">${pkg.icon}</div>
+            <div class="shop-qty">${t[pkg.qtyKey]}</div>
+            <div class="shop-owned">${t.ownedLabel(pkg.ownedFn())}</div>
+            <div class="shop-price">${pkg.price}</div>
+            <div class="shop-soon-badge">${t.comingSoon}</div>
+          `;
+          dom.shopGrid.appendChild(card);
+        });
+      }
+
+      function openShopOverlay(fromGameOver = false) {
+        sound.unlock();
+        sound.playPickup();
+        markOverlayOpened();
+        shopOpenedFromGameOver = Boolean(fromGameOver);
+        state.modal = 'SHOP';
+        state.bombMode = false;
+        renderShopCards();
+        dom.shopOverlay.classList.add('active');
+      }
+
+      function closeShopOverlay() {
+        stopShopCooldownTimer();
+        dom.shopOverlay.classList.remove('active');
+        if (state.modal === 'SHOP') {
+          state.modal = shopOpenedFromGameOver ? 'GAME_OVER' : 'NONE';
+        }
+        shopOpenedFromGameOver = false;
+        sound.playPickup();
+      }
+
+      function syncHeroChangeBtnLabel() {
+        const t = tr();
+        if (dom.changeHeroBtn) dom.changeHeroBtn.textContent = t.change;
+        if (dom.watchAdGoldRow) {
+          const canAfford = state.unlimitedGold || state.gold >= HERO_CHANGE_COST;
+          if (canAfford) dom.watchAdGoldRow.classList.remove('show');
+        }
+      }
+
+      function startRewardedGoldAd() {
+        sound.unlock();
+        if (adIntervalTimer) return;
+        const t = tr();
+        state.modal = 'AD';
+        dom.adTitle.textContent = t.adGoldTitle;
+        dom.adSubText.textContent = t.adGoldSub;
+        dom.adProgressBar.style.width = '0%';
+        dom.adTimerText.textContent = '3s';
+        dom.adOverlay.classList.add('active');
+
+        const start = performance.now();
+        const totalMs = 2600;
+        adIntervalTimer = setInterval(() => {
+          const elapsed = performance.now() - start;
+          dom.adProgressBar.style.width = `${Math.min(100, (elapsed / totalMs) * 100)}%`;
+          dom.adTimerText.textContent = `${Math.max(0, Math.ceil((totalMs - elapsed) / 1000))}s`;
+          if (elapsed >= totalMs) {
+            clearInterval(adIntervalTimer);
+            adIntervalTimer = null;
+            dom.adOverlay.classList.remove('active');
+            dom.adTitle.textContent = t.adTitle;
+            dom.adSubText.textContent = t.adSub;
+            addGold(AD_GOLD_REWARD);
+            sound.playCoin();
+            state.modal = 'SETTINGS';
+            syncHeroChangeBtnLabel();
+            showToast(`+${AD_GOLD_REWARD} G`, `${Math.round(state.gold)} / ${HERO_CHANGE_COST} G`);
+          }
+        }, 60);
+      }
+
+      function startAirDragonAd(fromGameOver = false) {
+        sound.unlock();
+        if (adIntervalTimer) return;
+        if (fromGameOver && state.adRevivesUsed >= 2) return;
+        const t = tr();
+        state.modal = 'AD';
+        dom.adTitle.textContent = t.adTitle;
+        dom.adSubText.textContent = t.adSub;
+        dom.adProgressBar.style.width = '0%';
+        dom.adTimerText.textContent = '3s';
+        dom.adOverlay.classList.add('active');
+
+        const start = performance.now();
+        const totalMs = 2800;
+        adIntervalTimer = setInterval(() => {
+          const elapsed = performance.now() - start;
+          const pct = Math.min(100, (elapsed / totalMs) * 100);
+          dom.adProgressBar.style.width = `${pct}%`;
+          const left = Math.max(0, Math.ceil((totalMs - elapsed) / 1000));
+          dom.adTimerText.textContent = `${left}s`;
+          if (elapsed >= totalMs) {
+            clearInterval(adIntervalTimer);
+            adIntervalTimer = null;
+            dom.adOverlay.classList.remove('active');
+            state.modal = 'NONE';
+            if (fromGameOver) state.adRevivesUsed += 1;
+            // Exact odds: 0% Baby / 50% Young (6x6) / 50% Adult (8x8)
+            const rolledStage = Math.random() < 0.50 ? 1 : 2;
+            showToast(`AIR DRAGON · ${getFormName(rolledStage)}`, rolledStage === 2 ? '8×8!' : '6×6!');
+            startDragonPowerCinematic(PET_MAP.air_dragon, false, rolledStage, true);
+          }
+        }, 60);
+      }
+
+      function openPrivacyOverlay() {
+        sound.unlock();
+        sound.playPickup();
+        markOverlayOpened();
+        const t = tr();
+        if (dom.privacyTitle) dom.privacyTitle.textContent = t.privacyTitle;
+        if (dom.privacyBody) dom.privacyBody.textContent = t.privacyBody;
+        if (dom.privacyOverlay) dom.privacyOverlay.classList.add('active');
+        state.modal = 'PRIVACY';
+      }
+
+      function closePrivacyOverlay() {
+        if (dom.privacyOverlay) dom.privacyOverlay.classList.remove('active');
+        if (state.modal === 'PRIVACY') state.modal = 'SETTINGS';
+        sound.playPickup();
+      }
+
+      // =========================================================================
+      // PHASE 2: DAILY LOGIN REWARDS, QUESTS, BADGES & PVP TICKETS
+      // =========================================================================
+      let rrQueue = [];
+      let rrIdx = 0;
+      let rrCountRaf = 0;
+      let rrLastCoinSfx = 0;
+
+      function closeRewardRevealStep() {
+        if (rrCountRaf) {
+          cancelAnimationFrame(rrCountRaf);
+          rrCountRaf = 0;
+        }
+        rrIdx += 1;
+        if (rrIdx < rrQueue.length) {
+          showRewardRevealStep(rrIdx);
+        } else {
+          const ov = document.getElementById('rewardRevealOverlay');
+          if (ov) ov.classList.remove('active');
+          rrQueue = [];
+          rrIdx = 0;
+          renderQuestsOverlay();
+        }
+      }
+
+      function showRewardRevealStep(idx) {
+        const step = rrQueue[idx];
+        if (!step) return;
+        const ov = document.getElementById('rewardRevealOverlay');
+        const kicker = document.getElementById('rrDayKicker');
+        const img = document.getElementById('rrArtImg');
+        const valEl = document.getElementById('rrValue');
+        const subEl = document.getElementById('rrSub');
+        const dotsEl = document.getElementById('rrDots');
+        const sparksEl = document.getElementById('rrSparks');
+        if (!ov || !img || !valEl) return;
+
+        // Re-trigger card pop & stage-specific art animation cleanly
+        const card = ov.querySelector('.rr-card');
+        if (card) {
+          card.style.animation = 'none';
+          void card.offsetWidth;
+          card.style.animation = '';
+        }
+        const artFrame = document.getElementById('rrArtFrame');
+        if (artFrame) {
+          artFrame.className = 'rr-art-frame';
+          void artFrame.offsetWidth;
+          if (step.kind === 'food') artFrame.classList.add('is-food');
+          else if (step.kind === 'elixir') artFrame.classList.add('is-elixir');
+          else if (step.kind === 'summon') artFrame.classList.add('is-summon');
+        }
+        if (kicker) kicker.textContent = step.kicker || '';
+        img.src = step.img;
+        img.alt = step.label || '';
+        if (subEl) subEl.textContent = step.sub || '';
+        if (dotsEl) {
+          dotsEl.innerHTML = rrQueue.length > 1
+            ? rrQueue.map((_, i) => `<span class="rr-dot ${i === idx ? 'active' : ''}"></span>`).join('')
+            : '';
+        }
+        if (sparksEl) {
+          sparksEl.innerHTML = '';
+          const sparkCount = step.isGold ? 16 : step.kind === 'summon' ? 18 : 10;
+          for (let i = 0; i < sparkCount; i++) {
+            const ang = (Math.PI * 2 * i) / sparkCount + (Math.random() - 0.5) * 0.28;
+            const dist = (step.isGold || step.kind === 'summon' ? 98 : 78) + Math.random() * 68;
+            const sp = document.createElement('span');
+            sp.className = 'rr-coin-spark';
+            sp.style.left = '50%';
+            sp.style.top = '42%';
+            sp.style.setProperty('--tx', `${Math.round(Math.cos(ang) * dist)}px`);
+            sp.style.setProperty('--ty', `${Math.round(Math.sin(ang) * dist - 14)}px`);
+            const baseDelay = step.kind === 'summon' ? 880 : 0;
+            sp.style.animationDelay = `${baseDelay + Math.round(Math.random() * 260)}ms`;
+            sparksEl.appendChild(sp);
+          }
+        }
+
+        if (rrCountRaf) {
+          cancelAnimationFrame(rrCountRaf);
+          rrCountRaf = 0;
+        }
+
+        if (step.isGold && step.amount > 0) {
+          valEl.className = 'rr-value gold-count';
+          valEl.textContent = `1 GOLD`;
+          const start = performance.now();
+          const dur = 1050;
+          const target = step.amount;
+          rrLastCoinSfx = 0;
+          const tick = (now) => {
+            const p = Math.min(1, (now - start) / dur);
+            const eased = 1 - Math.pow(1 - p, 2.4);
+            const cur = Math.max(1, Math.min(target, Math.round(1 + (target - 1) * eased)));
+            valEl.textContent = `${cur} GOLD`;
+            if (now - rrLastCoinSfx > 105 && p < 0.98) {
+              rrLastCoinSfx = now;
+              sound.playCoin();
+            }
+            if (p < 1) {
+              rrCountRaf = requestAnimationFrame(tick);
+            } else {
+              valEl.textContent = `${target} GOLD`;
+              sound.playAchievement();
+              rrCountRaf = 0;
+            }
+          };
+          rrCountRaf = requestAnimationFrame(tick);
+        } else {
+          valEl.className = 'rr-value';
+          valEl.textContent = step.label;
+          if (step.kind === 'summon') sound.playEggHatchReveal();
+          else if (step.kind === 'elixir') sound.playElixirReward();
+          else if (step.kind === 'food') sound.playFoodReward();
+          else sound.playCoin();
+        }
+
+        ov.classList.add('active');
+        const closeBtn = document.getElementById('rrCloseBtn');
+        if (closeBtn) closeBtn.onclick = closeRewardRevealStep;
+      }
+
+      function openLoginRewardReveal(entry) {
+        const t = tr();
+        const kicker = t.loginDayLabel(entry.day);
+        const queue = [];
+        if (entry.foodId && entry.foodQty > 0 && FOOD_MAP[entry.foodId]) {
+          const f = FOOD_MAP[entry.foodId];
+          queue.push({
+            kicker,
+            kind: entry.foodId === 'elixir' ? 'elixir' : 'food',
+            img: f.img,
+            label: `×${entry.foodQty} ${t.foodNames[entry.foodId]}`,
+            sub: `+${f.exp * entry.foodQty} EXP`
+          });
+        }
+        if (entry.summons > 0) {
+          queue.push({
+            kicker,
+            kind: 'summon',
+            img: REWARD_ART.summon,
+            label: `×${entry.summons} SUMMON`,
+            sub: ''
+          });
+        }
+        if (entry.gold > 0) {
+          queue.push({
+            kicker,
+            kind: 'gold',
+            img: REWARD_ART.gold,
+            isGold: true,
+            amount: entry.gold,
+            label: `${entry.gold} GOLD`,
+            sub: ''
+          });
+        }
+        if (!queue.length) return;
+        rrQueue = queue;
+        rrIdx = 0;
+        showRewardRevealStep(0);
+      }
+
+      function grantStreakDayReward(entry, isRetroactive = false) {
+        if (!entry) return;
+        if (!state.streakClaimedDays || typeof state.streakClaimedDays !== 'object') {
+          state.streakClaimedDays = {};
+        }
+        if (state.streakClaimedDays[entry.day]) return;
+        addGold(entry.gold);
+        if (entry.foodId && entry.foodQty > 0) {
+          state.foods[entry.foodId] = (state.foods[entry.foodId] || 0) + entry.foodQty;
+        }
+        if (entry.summons > 0) {
+          state.freeSummons = (state.freeSummons || 0) + entry.summons;
+        }
+        state.streakClaimedDays[entry.day] = true;
+        if (!isRetroactive) {
+          state.streakLastClaimDate = getTodayKey();
+          state.stats.bestStreak = Math.max(Number(state.stats.bestStreak) || 0, Number(state.streakDay) || 1);
+        }
+        saveProgress();
+        haptic([20, 16, 28]);
+        renderQuestsOverlay();
+        openLoginRewardReveal(entry);
+      }
+
+      let missedCatchupInFlight = false;
+      function triggerMissedDayCatchup(entry) {
+        if (!entry || missedCatchupInFlight) return;
+        const t = tr();
+        missedCatchupInFlight = true;
+        runCustomRewardedAd(t.adTitle, '1 / 2', 'QUESTS', () => {
+          setTimeout(() => {
+            runCustomRewardedAd(t.adTitle, '2 / 2', 'QUESTS', () => {
+              missedCatchupInFlight = false;
+              grantStreakDayReward(entry, true);
+            });
+          }, 220);
+        });
+      }
+
+      function claimDailyQuest(idx) {
+        ensureDailyMeta();
+        const q = state.dailyQuests[idx];
+        if (!q || q.claimed || q.progress < q.target) return;
+        const t = tr();
+        q.claimed = true;
+        const parts = [];
+        if (q.rewardGold > 0) {
+          addGold(q.rewardGold);
+          parts.push(`+${q.rewardGold} G`);
+        }
+        if (q.rewardFood && q.rewardFood.id && q.rewardFood.qty > 0) {
+          state.foods[q.rewardFood.id] = (state.foods[q.rewardFood.id] || 0) + q.rewardFood.qty;
+          parts.push(`+${q.rewardFood.qty}× ${t.foodNames[q.rewardFood.id]}`);
+        }
+        if (q.rewardTickets > 0) {
+          state.pvpTickets = Math.min(PVP_TICKET_BONUS_CAP, (state.pvpTickets || 0) + q.rewardTickets);
+          parts.push(`+${q.rewardTickets} Ticket`);
+        }
+        if (q.rewardPassXp > 0) {
+          addSeasonXp(q.rewardPassXp);
+          parts.push(`+${q.rewardPassXp} PASS XP`);
+        }
+        saveProgress();
+        sound.playCoin();
+        haptic([18, 12, 24]);
+        showToast(t.questClaimedBtn + '!', parts.join(' · '));
+        renderQuestsOverlay();
+      }
+
+      function claimSeasonMission(idx) {
+        ensureDailyMeta();
+        const m = state.seasonMissions[idx];
+        if (!m || m.claimed || m.progress < m.target) return;
+        const t = tr();
+        m.claimed = true;
+        addSeasonXp(m.rewardPassXp || 0);
+        saveProgress();
+        sound.playCoin();
+        haptic([20, 14, 28]);
+        showToast(t.seasonMissionsTitle, `+${m.rewardPassXp} PASS XP`);
+        renderQuestsOverlay();
+      }
+
+      // Unified real cinematic artwork icons + clean UI chrome SVGs (no emojis)
+      function qfSvg(name, size = 18) {
+        if (REWARD_ART[name]) {
+          if (name === 'revive') {
+            return `<span class="qf-art-clip" style="width:${size}px;height:${size}px;" aria-hidden="true"><img src="${REWARD_ART[name]}" alt="" referrerpolicy="no-referrer" /></span>`;
+          }
+          return `<img class="qf-art" src="${REWARD_ART[name]}" alt="" width="${size}" height="${size}" style="width:${size}px;height:${size}px;" referrerpolicy="no-referrer" />`;
+        }
+        const s = `class="qf-svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" aria-hidden="true"`;
+        switch (name) {
+          case 'lock':
+            return `<svg ${s}><rect x="5.2" y="10.5" width="13.6" height="10" rx="2.4" fill="#2c3a62" stroke="#b6caee" stroke-width="1.3"/><path d="M8.5 10.5V7.8a3.5 3.5 0 017 0v2.7" stroke="#d4e2ff" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="15.3" r="1.5" fill="#ffe694"/></svg>`;
+          case 'check':
+            return `<svg ${s}><path d="M5 12.6l4.6 4.6L19.2 7.5" stroke="#5effb4" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+          case 'blocks':
+            return `<svg ${s}><rect x="3.5" y="3.5" width="7.4" height="7.4" rx="1.8" fill="#46c8ff" stroke="#d8f6ff" stroke-width="1.1"/><rect x="13.1" y="3.5" width="7.4" height="7.4" rx="1.8" fill="#ffce45" stroke="#fff3be" stroke-width="1.1"/><rect x="3.5" y="13.1" width="7.4" height="7.4" rx="1.8" fill="#a875ff" stroke="#e8d6ff" stroke-width="1.1"/><rect x="13.1" y="13.1" width="7.4" height="7.4" rx="1.8" fill="#3ee89e" stroke="#ccffea" stroke-width="1.1"/></svg>`;
+          case 'lines':
+            return `<svg ${s}><rect x="2.5" y="5.5" width="19" height="3.8" rx="1.9" fill="url(#qfGoldG)"/><rect x="2.5" y="11" width="19" height="3.8" rx="1.9" fill="#4ee4ff"/><rect x="2.5" y="16.5" width="19" height="3.2" rx="1.6" fill="#ffae42" opacity="0.82"/></svg>`;
+          case 'combo':
+            return `<svg ${s}><path d="M13.5 2L4.8 13.2h6.3L10 22l9.2-11.5h-6.4z" fill="url(#qfGoldG)" stroke="#fff6c8" stroke-width="1.1" stroke-linejoin="round"/></svg>`;
+          case 'score':
+            return `<svg ${s}><path d="M7 4h10v5a5 5 0 01-10 0z" fill="url(#qfGoldG)" stroke="#fff2b8" stroke-width="1.2"/><path d="M7 6H4.2a2.4 2.4 0 002.4 3.6M17 6h2.8a2.4 2.4 0 01-2.4 3.6" stroke="#ffe07a" stroke-width="1.3" stroke-linecap="round"/><path d="M12 14v4M8.5 20h7" stroke="#ffe694" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+          case 'squad':
+            return `<svg ${s}><path d="M12 2.8l7.5 3.1v5.6c0 4.8-3.1 8.4-7.5 9.8-4.4-1.4-7.5-5-7.5-9.8V5.9z" fill="url(#qfTicketG)" stroke="#ffe89c" stroke-width="1.2"/><path d="M9 12.2l2.1 2.2 4.2-4.6" stroke="#ffe89c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+          case 'calendar':
+            return `<svg ${s}><rect x="3.2" y="5" width="17.6" height="15.8" rx="2.6" fill="#18244a" stroke="#ffe28c" stroke-width="1.3"/><rect x="3.2" y="5" width="17.6" height="4.8" rx="2" fill="url(#qfGoldG)"/><path d="M8 3v3.5M16 3v3.5" stroke="#fff2be" stroke-width="1.8" stroke-linecap="round"/><circle cx="8.5" cy="14" r="1.3" fill="#7ee8ff"/><circle cx="12" cy="14" r="1.3" fill="#ffe07a"/><circle cx="15.5" cy="14" r="1.3" fill="#5effb4"/></svg>`;
+          case 'badge':
+            return `<svg ${s}><circle cx="12" cy="10" r="6.8" fill="url(#qfElixirG)" stroke="#ffe89c" stroke-width="1.3"/><path d="M8.5 15.8L7.2 21.5l4.8-2.3 4.8 2.3-1.3-5.7" fill="#e5a928" stroke="#fff0b8" stroke-width="0.9"/><path d="M12 6.8l1 2.1 2.3.3-1.7 1.6.4 2.3-2-1.1-2 1.1.4-2.3-1.7-1.6 2.3-.3z" fill="#fff5c8"/></svg>`;
+          case 'dragon':
+          default:
+            return `<svg ${s}><path d="M4 16.5c2.2-5 5.4-10 11.2-11.2-.8 2-1.4 3.4-1.2 4.8 2.2-.8 4.4-.5 6 1.2-2.4.7-3.8 1.9-4.5 3.6 1.2.4 2.2 1.2 2.8 2.4-2.8.8-6.4.8-9.5-.8-1.6.6-3.2 1.1-4.8 0z" fill="url(#qfGoldG)" stroke="#fff4c4" stroke-width="1" stroke-linejoin="round"/></svg>`;
+        }
+      }
+
+      function formatPassRewardHtml(rew, iconSize = 18) {
+        if (!rew) return '';
+        const items = [];
+        if (rew.gold) items.push(`<span class="pr-item">${qfSvg('gold', iconSize)}<span>${rew.gold}G</span></span>`);
+        if (rew.foodId && rew.qty) items.push(`<span class="pr-item">${qfSvg(rew.foodId, iconSize)}<span>×${rew.qty}</span></span>`);
+        if (rew.tickets) items.push(`<span class="pr-item">${qfSvg('ticket', iconSize)}<span>×${rew.tickets}</span></span>`);
+        if (rew.bombs) items.push(`<span class="pr-item">${qfSvg('bomb', iconSize)}<span>×${rew.bombs}</span></span>`);
+        if (rew.summons) items.push(`<span class="pr-item">${qfSvg('summon', iconSize)}<span>×${rew.summons}</span></span>`);
+        if (rew.revives) items.push(`<span class="pr-item">${qfSvg('revive', iconSize)}<span>×${rew.revives}</span></span>`);
+        return `<div class="pr-items">${items.join('')}</div>`;
+      }
+
+      function grantPassBundle(rew) {
+        const t = tr();
+        const parts = [];
+        if (rew.gold) { addGold(rew.gold); parts.push(`+${rew.gold}G`); }
+        if (rew.foodId && rew.qty) {
+          state.foods[rew.foodId] = (state.foods[rew.foodId] || 0) + rew.qty;
+          parts.push(`+${rew.qty}× ${t.foodNames[rew.foodId]}`);
+        }
+        if (rew.tickets) {
+          state.pvpTickets = Math.min(PVP_TICKET_BONUS_CAP, (state.pvpTickets || 0) + rew.tickets);
+          parts.push(`+${rew.tickets} Ticket`);
+        }
+        if (rew.bombs) { state.freeBombs = (state.freeBombs || 0) + rew.bombs; parts.push(`+${rew.bombs} Bomb`); }
+        if (rew.summons) { state.freeSummons = (state.freeSummons || 0) + rew.summons; parts.push(`+${rew.summons} Summon`); }
+        if (rew.revives) { state.freeRevives = (state.freeRevives || 0) + rew.revives; parts.push(`+${rew.revives} Revive`); }
+        return parts;
+      }
+
+      function claimPassTierReward(tier, isRoyal) {
+        ensureDailyMeta();
+        const entry = ROYAL_PASS_TIERS.find((x) => x.tier === tier);
+        if (!entry) return;
+        if (getSeasonTier() < tier) return;
+        if (isRoyal) {
+          if (!state.hasRoyalPass || state.seasonClaimedRoyal[tier]) return;
+          state.seasonClaimedRoyal[tier] = true;
+        } else {
+          if (state.seasonClaimedFree[tier]) return;
+          state.seasonClaimedFree[tier] = true;
+        }
+        const parts = grantPassBundle(isRoyal ? entry.royal : entry.free);
+        saveProgress();
+        sound.playCoin();
+        haptic([22, 14, 30]);
+        showToast(tr().seasonPassRewardClaimed(tier, isRoyal), parts.join(' · '));
+        renderQuestsOverlay();
+      }
+
+      function claimBadge(catId) {
+        const cat = BADGE_CATEGORIES.find((x) => x.id === catId);
+        if (!cat) return;
+        const curTier = Math.max(0, Math.min(5, Math.floor(Number(state.badgeTiers[catId]) || 0)));
+        if (curTier >= 5) return;
+        const goal = cat.goals[curTier];
+        const val = getBadgeProgressValue(cat);
+        if (val < goal) return;
+        const t = tr();
+        const reward = cat.rewards[curTier] || 50;
+        state.badgeTiers[catId] = curTier + 1;
+        addGold(reward);
+        saveProgress();
+        if (curTier >= 3) sound.playAchievement();
+        else sound.playCoin();
+        haptic([20, 14, 28]);
+        const title = (t.badgeCatNames && t.badgeCatNames[catId]) || catId;
+        const tierLabel = (t.badgeTierLabels && t.badgeTierLabels[curTier]) || '';
+        showToast(`${title} · ${tierLabel}`, `+${reward} G`);
+        renderQuestsOverlay();
+      }
+
+      function formatShortRewardHtml(entry) {
+        const parts = [];
+        const icoSize = entry.day === 7 ? 20 : 15;
+        if (entry.gold > 0) parts.push(`<span class="pr-item">${qfSvg('gold', icoSize)}${entry.gold}G</span>`);
+        if (entry.foodId && entry.foodQty > 0) parts.push(`<span class="pr-item">${qfSvg(entry.foodId, icoSize)}×${entry.foodQty}</span>`);
+        if (entry.summons > 0) parts.push(`<span class="pr-item">${qfSvg('summon', icoSize)}×${entry.summons}</span>`);
+        return parts.join('');
+      }
+
+      function getStreakHeroArt(entry) {
+        if (entry.summons > 0) return REWARD_ART.summon;
+        if (entry.foodId && REWARD_ART[entry.foodId]) return REWARD_ART[entry.foodId];
+        return REWARD_ART.gold;
+      }
+
+      function getSeasonMissionIconHtml(m) {
+        if (m.type === 'dragon_lvl' && m.petId && PET_MAP[m.petId]) {
+          const pet = PET_MAP[m.petId];
+          const src = m.target >= 30 ? pet.adultCardImg : pet.youngCardImg;
+          return `<img src="${src}" alt="${pet.enName}" referrerpolicy="no-referrer" />`;
+        }
+        if (m.type === 'blocks') return qfSvg('blocks', 22);
+        if (m.type === 'lines') return qfSvg('lines', 22);
+        if (m.type === 'combo') return qfSvg('combo', 22);
+        if (m.type === 'score') return qfSvg('score', 22);
+        if (m.type === 'feed') return qfSvg('steak', 22);
+        if (m.type === 'squad_cp') return qfSvg('squad', 22);
+        return qfSvg('dragon', 22);
+      }
+
+      function renderQuestsOverlay() {
+        ensureDailyMeta();
+        const t = tr();
+        const today = getTodayKey();
+        if (dom.questsTitle) dom.questsTitle.textContent = t.questsTitle;
+        const curTab = state.questsTab === 'BADGES' ? 'BADGES' : state.questsTab === 'SEASON' ? 'SEASON' : 'DAILY';
+        if (dom.qTabDailyBtn) {
+          dom.qTabDailyBtn.textContent = t.questTabs.daily;
+          dom.qTabDailyBtn.classList.toggle('active', curTab === 'DAILY');
+        }
+        if (dom.qTabSeasonBtn) {
+          dom.qTabSeasonBtn.textContent = t.questTabs.season;
+          dom.qTabSeasonBtn.classList.toggle('active', curTab === 'SEASON');
+        }
+        if (dom.qTabBadgesBtn) {
+          dom.qTabBadgesBtn.textContent = t.questTabs.badges;
+          dom.qTabBadgesBtn.classList.toggle('active', curTab === 'BADGES');
+        }
+
+        if (dom.qDailyPane) dom.qDailyPane.style.display = curTab === 'DAILY' ? 'block' : 'none';
+        if (dom.qSeasonPane) dom.qSeasonPane.style.display = curTab === 'SEASON' ? 'block' : 'none';
+        if (dom.qBadgesPane) dom.qBadgesPane.style.display = curTab === 'BADGES' ? 'block' : 'none';
+        const qPanelEl = dom.questsOverlay ? dom.questsOverlay.querySelector('.fantasy-panel') : null;
+        if (qPanelEl) qPanelEl.classList.toggle('badges-theme', curTab === 'BADGES');
+        const isOverlayActive = Boolean(dom.questsOverlay && dom.questsOverlay.classList.contains('active'));
+        const sameTab = isOverlayActive && renderQuestsOverlay._lastTab === curTab;
+        const savedPanelScroll = (sameTab && qPanelEl) ? qPanelEl.scrollTop : 0;
+        const prevPassListEl = (sameTab && dom.qSeasonPane) ? dom.qSeasonPane.querySelector('.pass-tier-list') : null;
+        const savedPassListScroll = prevPassListEl ? prevPassListEl.scrollTop : 0;
+        renderQuestsOverlay._lastTab = curTab;
+
+        if (curTab === 'DAILY' && dom.qDailyPane) {
+          const canClaimStreak = state.streakLastClaimDate !== today;
+          const dailyTickets = Math.max(PVP_DAILY_FREE_TICKETS, Math.min(PVP_TICKET_AD_MAX, Number(state.pvpDailyAllowance) || PVP_DAILY_FREE_TICKETS));
+          const adDisabled = dailyTickets >= PVP_TICKET_AD_MAX;
+
+          let pipsHtml = '';
+          for (let i = 0; i < PVP_TICKET_AD_MAX; i++) {
+            const cls = i < dailyTickets ? (i >= PVP_DAILY_FREE_TICKETS ? 'bonus' : 'filled') : '';
+            pipsHtml += `<span class="ticket-pip ${cls}"></span>`;
+          }
+
+          const claimedMap = (state.streakClaimedDays && typeof state.streakClaimedDays === 'object') ? state.streakClaimedDays : {};
+          const daysHtml = STREAK_CALENDAR.map((entry) => {
+            const isClaimed = Boolean(claimedMap[entry.day]);
+            const isToday = entry.day === state.streakDay && canClaimStreak && !isClaimed;
+            const isMissed = entry.day < state.streakDay && !isClaimed;
+            const cls = `streak-day ${entry.day === 7 ? 'day-7' : ''} ${isClaimed ? 'claimed' : ''} ${isToday ? 'today' : ''} ${isMissed ? 'missed' : ''}`;
+            const tag = (isToday || isMissed) ? 'button' : 'div';
+            const attrs = isToday
+              ? `type="button" data-sday-today="${entry.day}"`
+              : isMissed
+                ? `type="button" data-sday-missed="${entry.day}"`
+                : '';
+            const heroArt = getStreakHeroArt(entry);
+            if (entry.day === 7) {
+              return `
+                <${tag} class="${cls}" ${attrs}>
+                  <span class="sd-lbl">${t.loginDayLabel(entry.day)}</span>
+                  <div class="sd-d7-body">
+                    <span class="sd-ico"><img src="${heroArt}" alt="" referrerpolicy="no-referrer" /></span>
+                    <div class="sd-rew">${formatShortRewardHtml(entry)}</div>
+                  </div>
+                </${tag}>
+              `;
+            }
+            return `
+              <${tag} class="${cls}" ${attrs}>
+                <span class="sd-lbl">${t.loginDayLabel(entry.day)}</span>
+                <span class="sd-ico"><img src="${heroArt}" alt="" referrerpolicy="no-referrer" /></span>
+                <div class="sd-rew">${formatShortRewardHtml(entry)}</div>
+              </${tag}>
+            `;
+          }).join('');
+
+          const tierCrestMap = {
+            bronze: REWARD_ART.questBronze,
+            silver: REWARD_ART.questSilver,
+            gold: REWARD_ART.questGold
+          };
+          const questsHtml = state.dailyQuests.map((q, idx) => {
+            const done = q.progress >= q.target;
+            const pct = Math.max(0, Math.min(100, Math.round((q.progress / Math.max(1, q.target)) * 100)));
+            const tierKey = q.tier || (idx === 0 ? 'bronze' : idx === 1 ? 'silver' : 'gold');
+            const rowCls = `quest-row tier-${tierKey} ${q.claimed ? 'claimed' : done ? 'ready' : ''}`;
+            const nameFn = t.questNames && t.questNames[q.type];
+            const title = typeof nameFn === 'function' ? nameFn(q.target) : q.type;
+            const chips = [];
+            if (q.rewardGold > 0) chips.push(`<span class="quest-rew-chip">${qfSvg('gold', 13)} ${q.rewardGold}G</span>`);
+            if (q.rewardFood && q.rewardFood.id) chips.push(`<span class="quest-rew-chip">${qfSvg(q.rewardFood.id, 13)} ×${q.rewardFood.qty}</span>`);
+            if (q.rewardTickets > 0) chips.push(`<span class="quest-rew-chip">${qfSvg('ticket', 13)} ×${q.rewardTickets}</span>`);
+            if (q.rewardPassXp > 0) chips.push(`<span class="quest-rew-chip" style="color:#ffe47a;">+${q.rewardPassXp} XP</span>`);
+            const btnLabel = q.claimed ? t.questClaimedBtn : done ? t.questClaimBtn : t.questGoBtn;
+            const btnCls = `quest-btn ${q.claimed ? 'claimed' : done ? 'ready' : ''}`;
+            return `
+              <div class="${rowCls}">
+                <div class="quest-ico"><img src="${tierCrestMap[tierKey] || REWARD_ART.questBronze}" alt="" referrerpolicy="no-referrer" /></div>
+                <div class="quest-body">
+                  <div class="quest-name">${title}</div>
+                  <div class="quest-rew-line">${chips.join('')}</div>
+                  <div class="quest-prog-wrap">
+                    <div class="quest-prog-track"><div class="quest-prog-fill" style="width:${pct}%"></div></div>
+                    <span class="quest-prog-txt">${q.progress}/${q.target}</span>
+                  </div>
+                </div>
+                <button class="${btnCls}" type="button" data-qidx="${idx}" ${done && !q.claimed ? '' : 'disabled'}>${btnLabel}</button>
+              </div>
+            `;
+          }).join('');
+
+          const activeEntry = STREAK_CALENDAR[Math.max(0, Math.min(6, state.streakDay - 1))];
+          dom.qDailyPane.innerHTML = `
+            <div class="q-section q-section-arena">
+              <div class="arena-vs-bg" aria-hidden="true">
+                <div class="avb-pane avb-pane-fire">
+                  <img class="avb-img avb-img-fire" src="${PET_MAP.fire_dragon.adultCardImg}" alt="" referrerpolicy="no-referrer" />
+                </div>
+                <div class="avb-pane avb-pane-water">
+                  <img class="avb-img avb-img-water" src="${PET_MAP.water_dragon.adultCardImg}" alt="" referrerpolicy="no-referrer" />
+                </div>
+                <div class="avb-scrim"></div>
+                <div class="avb-slash"></div>
+                <div class="avb-vs">VS</div>
+              </div>
+              <div class="q-sec-head">
+                <span class="q-sec-title">${qfSvg('ticket', 16)} ${t.pvpTicketTitle}</span>
+                <span class="q-sec-pill">${dailyTickets} / ${PVP_TICKET_AD_MAX}</span>
+              </div>
+              <div class="ticket-card">
+                <div class="ticket-info">
+                  <div class="ticket-count-row">
+                    <span class="ticket-big">${dailyTickets}</span>
+                    <span class="ticket-cap">/ ${PVP_TICKET_AD_MAX}</span>
+                  </div>
+                  <div class="ticket-sub">${t.pvpTicketSub}</div>
+                  <div class="ticket-pips">${pipsHtml}</div>
+                </div>
+                <button id="qTicketAdBtn" class="ticket-ad-btn" type="button" ${adDisabled ? 'disabled' : ''}>
+                  <span class="tad-top">${adDisabled ? '' : '▶ '}${adDisabled ? t.pvpTicketMax : t.pvpTicketAdBtn}</span>
+                </button>
+              </div>
+              <button id="qOpenArenaBtn" class="arena-launch-btn" type="button">⚔ 4v4 ARENAYA GİR (10 BOT)</button>
+            </div>
+
+            <div class="q-section q-section-calendar">
+              <img class="cal-bg-img" src="${REWARD_ART.calendarBg}" alt="" referrerpolicy="no-referrer" />
+              <div class="cal-bg-scrim" aria-hidden="true"></div>
+              <div class="q-sec-head">
+                <span class="q-sec-title">${qfSvg('calendar', 16)} ${t.loginStreakTitle}</span>
+                <span class="q-sec-pill">${t.loginDayLabel(state.streakDay)}</span>
+              </div>
+              <div class="streak-grid">${daysHtml}</div>
+              <button id="qStreakClaimBtn" class="streak-claim-btn" type="button" ${canClaimStreak ? '' : 'disabled'}>
+                ${canClaimStreak ? `${qfSvg('gold', 17)} ${t.loginClaimBtn}` : `${qfSvg('check', 14)} ${t.loginClaimedBtn}`}
+              </button>
+              ${state.adminUnlocked ? `
+                <div class="admin-quest-bar" style="position:relative;z-index:2;">
+                  <span class="aq-tag">ADMIN</span>
+                  <button id="admNextDayBtn" type="button">GÜN +1</button>
+                  <button id="admFillQuestsBtn" type="button">GÖREV %100</button>
+                  <button id="admRerollQuestsBtn" type="button">YENİ HAVUZ</button>
+                  <button id="admResetCalBtn" type="button">SIFIRLA</button>
+                </div>
+              ` : ''}
+            </div>
+
+            <div class="q-section q-section-daily">
+              <div class="dq-elem-bg" aria-hidden="true">
+                <div class="dq-aurora"></div>
+                <div class="dq-orb dq-orb-water"></div>
+                <div class="dq-orb dq-orb-earth"></div>
+                <div class="dq-orb dq-orb-fire"></div>
+                <div class="dq-orb dq-orb-lightning"></div>
+                <div class="dq-orb dq-orb-air"></div>
+                <div class="dq-sheen"></div>
+                <div class="dq-scrim"></div>
+              </div>
+              <div class="q-sec-head">
+                <span class="q-sec-title"><img class="q-sec-crest" src="${REWARD_ART.questHeader}" alt="" referrerpolicy="no-referrer" /> ${t.dailyQuestsTitle}</span>
+              </div>
+              <div class="quest-list">${questsHtml}</div>
+            </div>
+          `;
+
+          const qArenaBtn = document.getElementById('qOpenArenaBtn');
+          if (qArenaBtn) {
+            qArenaBtn.addEventListener('click', () => {
+              if (typeof window.openArenaPicker === 'function') window.openArenaPicker();
+            });
+          }
+
+          const adBtn = document.getElementById('qTicketAdBtn');
+          if (adBtn && !adDisabled) {
+            adBtn.addEventListener('click', () => {
+              const curDaily = Math.max(PVP_DAILY_FREE_TICKETS, Math.min(PVP_TICKET_AD_MAX, Number(state.pvpDailyAllowance) || PVP_DAILY_FREE_TICKETS));
+              if (curDaily >= PVP_TICKET_AD_MAX) return;
+              runCustomRewardedAd(t.pvpTicketAdBtn, t.pvpTicketAdSub, 'QUESTS', () => {
+                state.pvpDailyAllowance = Math.min(PVP_TICKET_AD_MAX, (Number(state.pvpDailyAllowance) || PVP_DAILY_FREE_TICKETS) + 1);
+                state.pvpTickets = Math.min(PVP_TICKET_BONUS_CAP, (Number(state.pvpTickets) || 0) + 1);
+                saveProgress();
+                sound.playCoin();
+                showToast(t.pvpTicketAdded, `${state.pvpDailyAllowance} / ${PVP_TICKET_AD_MAX}`);
+                renderQuestsOverlay();
+              });
+            });
+          }
+
+          const claimStreakBtn = document.getElementById('qStreakClaimBtn');
+          if (claimStreakBtn && canClaimStreak) {
+            claimStreakBtn.addEventListener('click', () => grantStreakDayReward(activeEntry, false));
+          }
+
+          dom.qDailyPane.querySelectorAll('button[data-sday-today]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const d = Number(btn.getAttribute('data-sday-today'));
+              const entry = STREAK_CALENDAR.find((x) => x.day === d);
+              if (entry && canClaimStreak) grantStreakDayReward(entry, false);
+            });
+          });
+
+          dom.qDailyPane.querySelectorAll('button[data-sday-missed]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const d = Number(btn.getAttribute('data-sday-missed'));
+              const entry = STREAK_CALENDAR.find((x) => x.day === d);
+              if (entry && !claimedMap[d]) triggerMissedDayCatchup(entry);
+            });
+          });
+
+          dom.qDailyPane.querySelectorAll('button[data-qidx]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              claimDailyQuest(Number(btn.getAttribute('data-qidx')));
+            });
+          });
+
+          if (state.adminUnlocked) {
+            const admNextDayBtn = document.getElementById('admNextDayBtn');
+            if (admNextDayBtn) admNextDayBtn.addEventListener('click', () => {
+              if (state.streakDay >= 7) {
+                state.streakDay = 1;
+                state.streakClaimedDays = {};
+              } else {
+                state.streakDay += 1;
+              }
+              state.streakLastClaimDate = '';
+              saveProgress();
+              sound.playPickup();
+              renderQuestsOverlay();
+            });
+            const admFillQuestsBtn = document.getElementById('admFillQuestsBtn');
+            if (admFillQuestsBtn) admFillQuestsBtn.addEventListener('click', () => {
+              state.dailyQuests.forEach((q) => { q.progress = q.target; });
+              saveProgress();
+              sound.playAchievement();
+              renderQuestsOverlay();
+            });
+            const admRerollQuestsBtn = document.getElementById('admRerollQuestsBtn');
+            if (admRerollQuestsBtn) admRerollQuestsBtn.addEventListener('click', () => {
+              state.dailyQuestSalt = (Number(state.dailyQuestSalt) || 0) + 1;
+              state.dailyQuests = generateDailyQuests(getTodayKey(), state.dailyQuestSalt);
+              saveProgress();
+              sound.playPickup();
+              renderQuestsOverlay();
+            });
+            const admResetCalBtn = document.getElementById('admResetCalBtn');
+            if (admResetCalBtn) admResetCalBtn.addEventListener('click', () => {
+              state.streakDay = 1;
+              state.streakClaimedDays = {};
+              state.streakLastClaimDate = '';
+              saveProgress();
+              sound.playPickup();
+              renderQuestsOverlay();
+            });
+          }
+        } else if (curTab === 'SEASON' && dom.qSeasonPane) {
+          const curTier = getSeasonTier();
+          const isMaxTier = curTier >= ROYAL_PASS_TIERS.length;
+          const xpInTier = isMaxTier ? SEASON_XP_PER_TIER : (state.seasonXp % SEASON_XP_PER_TIER);
+          const xpPct = Math.max(0, Math.min(100, Math.round((xpInTier / SEASON_XP_PER_TIER) * 100)));
+          const daysLeft = getSeasonDaysLeft();
+
+          const rowsHtml = ROYAL_PASS_TIERS.map((entry) => {
+            const unlocked = curTier >= entry.tier;
+            const freeClaimed = Boolean(state.seasonClaimedFree[entry.tier]);
+            const royalClaimed = Boolean(state.seasonClaimedRoyal[entry.tier]);
+            const freeReady = unlocked && !freeClaimed;
+            const royalReady = unlocked && state.hasRoyalPass && !royalClaimed;
+            const rarCls = `rarity-${entry.rarity || 'common'}`;
+            return `
+              <div class="pass-row ${unlocked ? 'unlocked' : ''} ${entry.milestone ? 'milestone' : ''}">
+                <div class="pass-lvl-cell">
+                  <span class="plc-lbl">${entry.milestone ? '★' : 'LVL'}</span>
+                  <span>${entry.tier}</span>
+                </div>
+                <button class="pass-reward-btn ${rarCls} ${freeClaimed ? 'claimed' : freeReady ? 'ready' : ''}" type="button" data-ptier="${entry.tier}" data-proyal="0" ${freeReady ? '' : 'disabled'}>
+                  ${freeClaimed ? `<span class="pr-badge">${qfSvg('check', 12)}</span>` : !unlocked ? `<span class="pr-badge">${qfSvg('lock', 11)}</span>` : ''}
+                  ${formatPassRewardHtml(entry.free, 22)}
+                </button>
+                <button class="pass-reward-btn royal ${rarCls} ${royalClaimed ? 'claimed' : royalReady ? 'ready' : ''}" type="button" data-ptier="${entry.tier}" data-proyal="1" ${royalReady ? '' : 'disabled'}>
+                  ${royalClaimed ? `<span class="pr-badge">${qfSvg('check', 12)}</span>` : (!state.hasRoyalPass || !unlocked) ? `<span class="pr-badge">${qfSvg('crown', 13)}</span>` : ''}
+                  ${formatPassRewardHtml(entry.royal, 22)}
+                </button>
+              </div>
+            `;
+          }).join('');
+
+          const sMissionsHtml = state.seasonMissions.map((m, idx) => {
+            const done = m.progress >= m.target;
+            const pct = Math.max(0, Math.min(100, Math.round((m.progress / Math.max(1, m.target)) * 100)));
+            const rowCls = `quest-row ${m.isBonus ? 'bonus-air' : ''} ${m.claimed ? 'claimed' : done ? 'ready' : ''}`;
+            const btnCls = `quest-btn ${m.claimed ? 'claimed' : done ? 'ready' : ''}`;
+            const btnLbl = m.claimed ? t.questClaimedBtn : done ? t.questClaimBtn : t.questGoBtn;
+            const title = typeof t.seasonMissionLabel === 'function' ? t.seasonMissionLabel(m, t) : m.id;
+            return `
+              <div class="${rowCls}">
+                <div class="quest-ico">${getSeasonMissionIconHtml(m)}</div>
+                <div class="quest-body">
+                  <div class="quest-name">${title}${m.isBonus ? `<span class="quest-tag-bonus">${t.seasonBonusTag}</span>` : ''}</div>
+                  <div class="quest-rew-line"><span class="quest-rew-chip" style="color:#ffe47a;">${qfSvg('crown', 12)} +${m.rewardPassXp} PASS XP</span></div>
+                  <div class="quest-prog-wrap">
+                    <div class="quest-prog-track"><div class="quest-prog-fill" style="width:${pct}%"></div></div>
+                    <span class="quest-prog-txt">${m.progress.toLocaleString()}/${m.target.toLocaleString()}</span>
+                  </div>
+                </div>
+                <button class="${btnCls}" type="button" data-smidx="${idx}" ${done && !m.claimed ? '' : 'disabled'}>${btnLbl}</button>
+              </div>
+            `;
+          }).join('');
+
+          dom.qSeasonPane.innerHTML = `
+            <div class="pass-hero">
+              <div class="pass-hero-top">
+                <span class="pass-season-title">${qfSvg('crown', 18)} ${t.seasonTitle(state.seasonId)}</span>
+                <span class="pass-days-pill">${t.seasonDaysLeft(daysLeft)}</span>
+              </div>
+              <div class="pass-lvl-row">
+                <span class="pass-tier-badge">${t.seasonTierLabel(curTier)} / ${ROYAL_PASS_TIERS.length}</span>
+                <div class="pass-xp-track"><div class="pass-xp-fill" style="width:${xpPct}%"></div></div>
+                <span class="pass-xp-txt">${xpInTier}/${SEASON_XP_PER_TIER}</span>
+              </div>
+              <div class="pass-milestones">
+                <div class="pm-card">
+                  <img src="${PET_MAP.earth_dragon.adultCardImg}" alt="Tier 10" referrerpolicy="no-referrer" />
+                  <div class="pm-overlay"><span class="pm-tier">TIER 10</span><span class="pm-val">${t.seasonMilestone10}</span></div>
+                </div>
+                <div class="pm-card">
+                  <img src="${PET_MAP.fire_dragon.adultCardImg}" alt="Tier 20" referrerpolicy="no-referrer" />
+                  <div class="pm-overlay"><span class="pm-tier">TIER 20</span><span class="pm-val">${t.seasonMilestone20}</span></div>
+                </div>
+                <div class="pm-card tier-30">
+                  <img src="${PET_MAP.air_dragon.adultCardImg}" alt="Tier 30" referrerpolicy="no-referrer" />
+                  <div class="pm-overlay"><span class="pm-tier">TIER 30</span><span class="pm-val">${t.seasonMilestone30}</span></div>
+                </div>
+              </div>
+              <button class="pass-upgrade-btn ${state.hasRoyalPass ? 'active' : ''}" type="button" disabled aria-disabled="true">
+                <span class="pub-left">${qfSvg('crown', 15)} ${state.hasRoyalPass ? t.seasonRoyalActive : t.seasonUpgradeBtn}</span>
+                ${state.hasRoyalPass ? '' : `<span class="shop-soon-badge">${t.seasonUpgradeSoon}</span>`}
+              </button>
+              ${state.hasRoyalPass ? '' : `<div class="pass-upgrade-note">${t.seasonUpgradeNote}</div>`}
+              ${state.adminUnlocked ? `
+                <div class="admin-quest-bar">
+                  <span class="aq-tag">ADMIN</span>
+                  <button id="admPassXpBtn" type="button">+1000 XP</button>
+                  <button id="admFillSeasonBtn" type="button">SEZON %100</button>
+                </div>
+              ` : ''}
+            </div>
+
+            <div class="q-section">
+              <div class="pass-col-heads">
+                <span></span>
+                <span class="pch-free">${t.seasonFreeCol}</span>
+                <span class="pch-royal">${qfSvg('crown', 12)} ${t.seasonRoyalCol}</span>
+              </div>
+              <div class="pass-tier-list">${rowsHtml}</div>
+            </div>
+
+            <div class="q-section">
+              <div class="q-sec-head">
+                <span class="q-sec-title">${qfSvg('score', 16)} ${t.seasonMissionsTitle}</span>
+                <span class="q-sec-pill">${state.seasonMissions.filter((m) => m.claimed).length}/${state.seasonMissions.length}</span>
+              </div>
+              <div class="quest-list">${sMissionsHtml}</div>
+            </div>
+          `;
+
+          dom.qSeasonPane.querySelectorAll('button[data-ptier]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              claimPassTierReward(Number(btn.getAttribute('data-ptier')), btn.getAttribute('data-proyal') === '1');
+            });
+          });
+          dom.qSeasonPane.querySelectorAll('button[data-smidx]').forEach((btn) => {
+            btn.addEventListener('click', () => claimSeasonMission(Number(btn.getAttribute('data-smidx'))));
+          });
+          if (state.adminUnlocked) {
+            const admPassXpBtn = document.getElementById('admPassXpBtn');
+            if (admPassXpBtn) admPassXpBtn.addEventListener('click', () => {
+              addSeasonXp(1000);
+              saveProgress();
+              sound.playCoin();
+              renderQuestsOverlay();
+            });
+            const admFillSeasonBtn = document.getElementById('admFillSeasonBtn');
+            if (admFillSeasonBtn) admFillSeasonBtn.addEventListener('click', () => {
+              state.seasonMissions.forEach((m) => { m.progress = m.target; });
+              saveProgress();
+              sound.playAchievement();
+              renderQuestsOverlay();
+            });
+          }
+        } else if (curTab === 'BADGES' && dom.qBadgesPane) {
+          let totalClaimedTiers = 0;
+          const totalPossibleTiers = BADGE_CATEGORIES.length * 5;
+
+          const getBadgeIconHtml = (cat) => {
+            if (cat.kind === 'dragon') {
+              const p = PET_MAP[cat.petId];
+              const lv = state.unlockedPets[cat.petId] ? getDragonRecord(cat.petId).level : 1;
+              const img = p ? (lv >= 30 ? p.adultCardImg : lv >= 15 ? p.youngCardImg : p.cardImg) : REWARD_ART.summon;
+              return `<img src="${img}" alt="" referrerpolicy="no-referrer" />`;
+            }
+            if (cat.kind === 'hero') {
+              const h = HEROES[cat.heroId];
+              return `<img src="${h ? h.cardImg : REWARD_ART.questGold}" alt="" referrerpolicy="no-referrer" />`;
+            }
+            if (BADGE_ART[cat.id]) {
+              return `<img src="${BADGE_ART[cat.id]}" alt="" referrerpolicy="no-referrer" />`;
+            }
+            return `<img src="${REWARD_ART.questGold}" alt="" referrerpolicy="no-referrer" />`;
+          };
+
+          const badgesHtml = BADGE_CATEGORIES.map((cat) => {
+            const claimedCount = Math.max(0, Math.min(5, Math.floor(Number(state.badgeTiers[cat.id]) || 0)));
+            totalClaimedTiers += claimedCount;
+            const mastered = claimedCount >= 5;
+            const activeTierIdx = mastered ? 4 : claimedCount;
+            const tierKey = BADGE_TIER_KEYS[activeTierIdx] || 'bronze';
+            const goal = cat.goals[activeTierIdx];
+            const val = getBadgeProgressValue(cat);
+            const done = !mastered && val >= goal;
+            const reward = cat.rewards[activeTierIdx];
+            const prevGoal = activeTierIdx === 0 ? 0 : cat.goals[activeTierIdx - 1];
+            const tierSpan = Math.max(1, goal - prevGoal);
+            const pct = mastered
+              ? 100
+              : Math.max(0, Math.min(100, Math.round(((Math.max(0, Math.min(val, goal) - (val > prevGoal ? prevGoal : 0))) / tierSpan) * 100)));
+            const dispPct = val >= goal ? 100 : (val <= 0 ? 0 : Math.max(2, pct));
+
+            const numLocale = state.lang === 'tr' ? 'tr-TR' : state.lang === 'de' ? 'de-DE' : state.lang === 'fr' ? 'fr-FR' : 'en-US';
+            const title = (t.badgeCatNames && t.badgeCatNames[cat.id]) || cat.id;
+            const tierLbl = (t.badgeTierLabels && t.badgeTierLabels[activeTierIdx]) || tierKey.toUpperCase();
+            const descFn = t.badgeCatDesc && t.badgeCatDesc[cat.id];
+            const desc = mastered ? '' : (typeof descFn === 'function' ? descFn(goal) : `${val}/${goal}`);
+
+            let pips = '';
+            for (let i = 0; i < 5; i++) {
+              pips += `<span class="bt-pip ${i < claimedCount ? `done t${i}` : ''}"></span>`;
+            }
+
+            const sparkles = activeTierIdx === 4
+              ? `<span class="badge-sparkle s1">✦</span><span class="badge-sparkle s2">✧</span><span class="badge-sparkle s3">✦</span>`
+              : '';
+
+            const rowCls = `quest-row badge-card tier-${tierKey} ${mastered ? 'mastered claimed' : done ? 'ready' : ''}`;
+            const btnCls = `quest-btn ${mastered ? 'claimed' : done ? 'ready' : ''}`;
+            const btnTxt = mastered ? (t.badgeMasterBtn || 'MAX ★') : done ? t.badgeClaimBtn : t.badgeLockedBtn;
+
+            return `
+              <div class="${rowCls}">
+                ${sparkles}
+                <div class="quest-ico">${getBadgeIconHtml(cat)}</div>
+                <div class="quest-body">
+                  <div class="quest-name">${title}<span class="badge-tier-pips">${pips}</span></div>
+                  <div class="quest-rew-line">
+                    ${mastered ? '' : `<span class="quest-rew-chip">${desc}</span>`}
+                    ${mastered ? '' : `<span class="quest-rew-chip">${qfSvg('gold', 12)} +${reward}G</span>`}
+                  </div>
+                  <div class="quest-prog-wrap">
+                    <div class="quest-prog-track"><div class="quest-prog-fill" style="width:${mastered ? 100 : dispPct}%"></div></div>
+                    <span class="quest-prog-txt">${Math.min(val, goal).toLocaleString(numLocale)}/${goal.toLocaleString(numLocale)}</span>
+                  </div>
+                </div>
+                <button class="${btnCls}" type="button" data-bcat="${cat.id}" ${done ? '' : 'disabled'}>${btnTxt}</button>
+              </div>
+            `;
+          }).join('');
+
+          dom.qBadgesPane.innerHTML = `
+            <div class="q-section q-section-badges">
+              <div class="badges-sanctum-bg" aria-hidden="true">
+                <span class="badges-ember e1"></span>
+                <span class="badges-ember e2"></span>
+                <span class="badges-ember e3"></span>
+                <span class="badges-ember e4"></span>
+                <span class="badges-ember e5"></span>
+              </div>
+              <div class="q-sec-head">
+                <span class="q-sec-title">${qfSvg('badge', 16)} ${t.badgesTitle}</span>
+                <span class="q-sec-pill">${totalClaimedTiers} / ${totalPossibleTiers}</span>
+              </div>
+              ${state.adminUnlocked ? `
+                <div class="admin-quest-bar" style="margin-bottom:10px;">
+                  <span class="aq-tag">ADMIN</span>
+                  <button id="admBlocks500Btn" type="button">+500 BLOK</button>
+                  <button id="admBlocks5kBtn" type="button">+5000 BLOK</button>
+                  <button id="admResetBadgesBtn" type="button">ROZET SIFIRLA</button>
+                </div>
+              ` : ''}
+              <div class="quest-list">${badgesHtml}</div>
+            </div>
+          `;
+
+          dom.qBadgesPane.querySelectorAll('button[data-bcat]').forEach((btn) => {
+            btn.addEventListener('click', () => claimBadge(btn.getAttribute('data-bcat')));
+          });
+
+          if (state.adminUnlocked) {
+            const b500 = document.getElementById('admBlocks500Btn');
+            if (b500) b500.addEventListener('click', () => {
+              state.stats.totalBlocks = (state.stats.totalBlocks || 0) + 500;
+              saveProgress();
+              sound.playPickup();
+              renderQuestsOverlay();
+            });
+            const b5k = document.getElementById('admBlocks5kBtn');
+            if (b5k) b5k.addEventListener('click', () => {
+              state.stats.totalBlocks = (state.stats.totalBlocks || 0) + 5000;
+              saveProgress();
+              sound.playAchievement();
+              renderQuestsOverlay();
+            });
+            const bReset = document.getElementById('admResetBadgesBtn');
+            if (bReset) bReset.addEventListener('click', () => {
+              state.badgeTiers = {};
+              saveProgress();
+              sound.playPickup();
+              renderQuestsOverlay();
+            });
+          }
+        }
+
+        // Restore scroll positions when re-rendering the same active tab (e.g. claiming rewards)
+        if (qPanelEl) {
+          if (sameTab) {
+            const newPassListEl = dom.qSeasonPane ? dom.qSeasonPane.querySelector('.pass-tier-list') : null;
+            qPanelEl.scrollTop = savedPanelScroll;
+            if (newPassListEl) newPassListEl.scrollTop = savedPassListScroll;
+            requestAnimationFrame(() => {
+              if (renderQuestsOverlay._lastTab !== curTab) return;
+              qPanelEl.scrollTop = savedPanelScroll;
+              if (newPassListEl && newPassListEl.isConnected) {
+                newPassListEl.scrollTop = savedPassListScroll;
+              }
+            });
+          } else {
+            qPanelEl.scrollTop = 0;
+          }
+        }
+      }
+
+      function openQuestsOverlay() {
+        sound.unlock();
+        sound.playPickup();
+        markOverlayOpened();
+        ensureDailyMeta();
+        state.modal = 'QUESTS';
+        state.bombMode = false;
+        renderQuestsOverlay();
+        if (dom.questsOverlay) dom.questsOverlay.classList.add('active');
+      }
+
+      function closeQuestsOverlay() {
+        if (dom.questsOverlay) dom.questsOverlay.classList.remove('active');
+        if (state.modal === 'QUESTS') state.modal = 'NONE';
+        sound.playPickup();
+      }
+
+      function handleBackAction() {
+        if (state.introMandatoryAuth && state.screen === 'AUTH') return true;
+        if (state.screen === 'PLAYING' && state.introPhase !== 'NONE') return true;
+        if (state.modal === 'PRIVACY') { closePrivacyOverlay(); return true; }
+        if (state.modal === 'PROMO') { closePromoOverlay(); return true; }
+        if (state.modal === 'SHOP') { closeShopOverlay(); return true; }
+        if (state.modal === 'QUESTS') { closeQuestsOverlay(); return true; }
+        if (state.modal === 'HERO') { closeHeroOverlay(); return true; }
+        if (state.modal === 'ALBUM') { closeAlbumOverlay(); return true; }
+        if (state.modal === 'DELETE_ACCOUNT') { closeDeleteAccountOverlay(); return true; }
+        if (state.modal === 'SETTINGS') { closeSettingsOverlay(); return true; }
+        if (state.modal === 'ADMIN') { state.modal = 'NONE'; sound.playPickup(); return true; }
+        if (state.bombMode) { state.bombMode = false; state.bombHover = null; return true; }
+        return false;
+      }
+
+      function startLoadingSequence() {
+        if (loadingIntervalTimer) return;
+        setScreen('LOADING');
+
+        // Warm up audio, images, and hero-select voices silently in the background
+        try { sound.unlock(); } catch (_) {}
+
+        const preloadImgs = [
+          './assets/aistudio/image_7b53d465_799dc321.jpg',
+          './assets/aistudio/image_76bca4_42b6dc27.jpg',
+          './assets/game/helaine_holding_egg.webp',
+          './assets/game/ban_holding_egg.webp',
+        ];
+        let doneAssets = 0;
+        const totalAssets = preloadImgs.length + 1;
+        let assetsFinished = false;
+        const markOneDone = () => {
+          doneAssets++;
+          if (doneAssets >= totalAssets) assetsFinished = true;
+        };
+        preloadImgs.forEach((src) => {
+          const im = new Image();
+          im.onload = markOneDone;
+          im.onerror = markOneDone;
+          im.src = src;
+        });
+        try {
+          const vp = sound.preloadHeroSelectVoices(state.lang);
+          if (vp && typeof vp.finally === 'function') vp.finally(markOneDone);
+          else markOneDone();
+        } catch (_) {
+          markOneDone();
+        }
+
+        const videoEl = document.getElementById('loadingIntroVideo');
+        let videoDone = !videoEl;
+        let finished = false;
+        const onEnded = () => { videoDone = true; };
+        const onError = () => { videoDone = true; };
+
+        if (videoEl) {
+          try {
+            videoEl.addEventListener('ended', onEnded, { once: true });
+            videoEl.addEventListener('error', onError, { once: true });
+            videoEl.currentTime = 0;
+            const sfxMuted = Boolean(sound && sound.muted);
+            videoEl.muted = sfxMuted;
+            const playPromise = videoEl.play();
+            if (playPromise && typeof playPromise.catch === 'function') {
+              playPromise.catch(() => {
+                try {
+                  videoEl.muted = true;
+                  const retry = videoEl.play();
+                  if (retry && typeof retry.catch === 'function') {
+                    retry.catch(() => { videoDone = true; });
+                  }
+                } catch (_) {
+                  videoDone = true;
+                }
+              });
+            }
+          } catch (_) {
+            videoDone = true;
+          }
+        }
+
+        const start = performance.now();
+        const minMs = 3000;
+        const maxMs = 8200;
+        const completeLoading = () => {
+          if (finished) return;
+          finished = true;
+          if (loadingIntervalTimer) {
+            clearInterval(loadingIntervalTimer);
+            loadingIntervalTimer = null;
+          }
+
+          const loadingScreenEl = dom.loadingScreen;
+          const flashEl = document.getElementById('loadingCinematicFlash');
+
+          // Phase 1: Surge camera into the 100% golden clash + launch shockwave bloom
+          if (loadingScreenEl) {
+            loadingScreenEl.classList.remove('loading-cinematic-enter');
+            loadingScreenEl.classList.add('is-surging');
+          }
+          if (videoEl) {
+            videoEl.removeEventListener('ended', onEnded);
+            videoEl.removeEventListener('error', onError);
+            videoEl.classList.add('is-surging');
+          }
+          if (flashEl) {
+            flashEl.classList.remove('phase-out');
+            flashEl.classList.add('is-active', 'phase-in');
+          }
+          try { sound.playCinematicBurst(); } catch (_) {}
+
+          // Phase 2: At peak golden light, swap screen seamlessly & melt bloom away
+          setTimeout(() => {
+            if (videoEl) {
+              try {
+                videoEl.pause();
+                videoEl.classList.remove('is-surging');
+              } catch (_) {}
+            }
+            if (loadingScreenEl) loadingScreenEl.classList.remove('is-surging');
+
+            const authUser = window.DragonsAuth && typeof window.DragonsAuth.getUser === 'function'
+              ? window.DragonsAuth.getUser()
+              : null;
+            if (!authUser && !state.introDone) {
+              // First-launch onboarding: jump directly to the 8x8 board (no Hero Select / Auth / Block Picker)
+              setScreen('PLAYING');
+              startGuidedIntro();
+            } else if (!authUser && state.introDone && !state.introPostAuthDone) {
+              // Guest completed intro earlier: resume play cleanly (mandatory auth fires on first Game Over)
+              if (state.selectedHero !== 'helaine' && state.selectedHero !== 'ban') {
+                state.selectedHero = Math.random() < 0.5 ? 'helaine' : 'ban';
+              }
+              setScreen('PLAYING');
+            } else if (!authUser && state.introDone && state.introPostAuthDone) {
+              if (!state.selectedHero) state.selectedHero = 'helaine';
+              setScreen('PLAYING');
+            } else if (authUser && !authUser.nickname && state.selectedHero) {
+              nickVerifiedValue = '';
+              if (dom.nickInput) dom.nickInput.value = '';
+              setNickStatus('', '');
+              const targetEl = dom.nicknameScreen || document.getElementById('nicknameScreen');
+              if (targetEl) targetEl.classList.add('cinematic-reveal');
+              setScreen('NICKNAME');
+            } else if (authUser && state.selectedHero && state.heroConfirmedV6) {
+              setScreen('PLAYING');
+            } else {
+              state.heroSelectOrigin = 'ONBOARDING';
+              state.heroDraftId = state.selectedHero || null;
+              dom.heroQuoteBox.classList.remove('show');
+              if (dom.heroSelectScreen) dom.heroSelectScreen.classList.add('cinematic-reveal');
+              setScreen('HERO_SELECT');
+            }
+
+            if (flashEl) {
+              flashEl.classList.remove('phase-in');
+              flashEl.classList.add('phase-out');
+              setTimeout(() => {
+                flashEl.classList.remove('is-active', 'phase-out');
+              }, 760);
+            }
+          }, 360);
+        };
+
+        loadingIntervalTimer = setInterval(() => {
+          const elapsed = performance.now() - start;
+          const nearEnd = Boolean(videoEl && !videoEl.paused && Number.isFinite(videoEl.duration) && videoEl.duration > 1 && videoEl.currentTime >= Math.max(4.85, videoEl.duration - 0.16));
+          if (((videoDone || nearEnd) && assetsFinished && elapsed >= minMs) || elapsed >= maxMs) {
+            completeLoading();
+          }
+        }, 45);
+      }
+
+      // Wire DOM Events
+      let titlePlayTransitioning = false;
+      dom.titlePlayBtn.addEventListener('click', () => {
+        if (titlePlayTransitioning || loadingIntervalTimer) return;
+        titlePlayTransitioning = true;
+        sound.unlock();
+        sound.playPickup();
+        haptic(18);
+        // Prime the intro <video> inside the user gesture so mobile Safari/Chrome
+        // allow playback (with audio if unmuted) after the fade-out delay.
+        const introVideoEl = document.getElementById('loadingIntroVideo');
+        if (introVideoEl) {
+          try {
+            introVideoEl.muted = true;
+            const primePromise = introVideoEl.play();
+            if (primePromise && typeof primePromise.then === 'function') {
+              primePromise.then(() => {
+                if (!loadingIntervalTimer) {
+                  introVideoEl.pause();
+                  introVideoEl.currentTime = 0;
+                }
+              }).catch(() => {});
+            } else {
+              introVideoEl.pause();
+              introVideoEl.currentTime = 0;
+            }
+          } catch (_) {}
+        }
+        dom.titleScreen.classList.add('title-leaving');
+        setTimeout(() => {
+          titlePlayTransitioning = false;
+          if (dom.loadingScreen) dom.loadingScreen.classList.add('loading-cinematic-enter');
+          startLoadingSequence();
+        }, 560);
+      });
+
+      if (dom.privacyOpenBtn) dom.privacyOpenBtn.addEventListener('click', openPrivacyOverlay);
+      if (dom.privacyCloseBtn) dom.privacyCloseBtn.addEventListener('click', closePrivacyOverlay);
+      if (dom.privacyOverlay) {
+        dom.privacyOverlay.addEventListener('click', (e) => {
+          if (e.target === dom.privacyOverlay && canBackdropCloseOverlay()) closePrivacyOverlay();
+        });
+      }
+
+      // Android hardware Back button (Capacitor App plugin) + Keyboard Escape + Browser popstate
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') handleBackAction();
+      });
+      window.addEventListener('popstate', () => {
+        if (handleBackAction()) {
+          try { history.pushState({ app: '8x8dragons' }, ''); } catch (_) {}
+        }
+      });
+      try { history.pushState({ app: '8x8dragons' }, ''); } catch (_) {}
+      try {
+        const capApp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+        if (capApp && typeof capApp.addListener === 'function') {
+          capApp.addListener('backButton', () => {
+            const handled = handleBackAction();
+            if (!handled && state.screen === 'PLAYING') {
+              openSettingsOverlay();
+            }
+          });
+        }
+      } catch (_) {}
+
+      dom.pickHelaineBtn.addEventListener('click', () => selectHero('helaine'));
+      dom.pickBanBtn.addEventListener('click', () => selectHero('ban'));
+      dom.heroEnterBtn.addEventListener('click', () => {
+        confirmSelectedHero();
+      });
+      if (dom.heroBackBtn) {
+        dom.heroBackBtn.addEventListener('click', () => {
+          if (state.heroSelectOrigin === 'POST_INTRO') return;
+          sound.playPickup();
+          if (state.heroSelectOrigin === 'SETTINGS') {
+            state.heroSelectOrigin = 'ONBOARDING';
+            setScreen('PLAYING');
+          } else {
+            try { sound.stopNickVoice(); } catch (_) {}
+            setScreen('TITLE');
+          }
+        });
+      }
+
+      // Keyboard navigation on Hero Select (ArrowLeft/Right switches Helaine/Ban, Enter confirms)
+      window.addEventListener('keydown', (e) => {
+        if (state.screen !== 'HERO_SELECT') return;
+        if (e.key === 'ArrowLeft') { e.preventDefault(); selectHero('helaine'); }
+        else if (e.key === 'ArrowRight') { e.preventDefault(); selectHero('ban'); }
+        else if (e.key === 'Enter' && (state.heroDraftId === 'helaine' || state.heroDraftId === 'ban')) {
+          const active = document.activeElement;
+          if (!active || active.tagName !== 'BUTTON') {
+            e.preventDefault();
+            confirmSelectedHero();
+          }
+        }
+      });
+
+      function mapAuthErrorMessage(err) {
+        const t = tr();
+        const code = err && typeof err === 'object' && 'code' in err ? String(err.code) : '';
+        if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return t.authErrPopupClosed;
+        if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') return t.authErrInvalidCreds;
+        if (code === 'auth/email-already-in-use') return t.authErrEmailInUse;
+        if (code === 'auth/weak-password') return t.authErrWeakPassword;
+        if (code === 'auth/invalid-email') return t.authErrInvalidEmail;
+        if (code === 'auth/operation-not-allowed') return t.authErrEmailDisabled;
+        if (code === 'auth/too-many-requests') return t.authErrTooMany;
+        return t.authErrGeneric;
+      }
+
+      let hydratedAuthUid = null;
+      async function completePostAuthNavigation(user, origin) {
+        const t = tr();
+        const authApi = window.DragonsAuth;
+        hydratedAuthUid = user.uid;
+
+        // Capture onboarding hero choice + guest snapshot ONLY while signed out
+        const wasMandatoryAuth = Boolean(state.introMandatoryAuth);
+        const guestSnapshot = (typeof getGuestSave === 'function') ? getGuestSave() : null;
+        const onboardingDraftHero = (state.selectedHero === 'ban' || state.selectedHero === 'helaine')
+          ? state.selectedHero
+          : (guestSnapshot && (guestSnapshot.selectedHero === 'ban' || guestSnapshot.selectedHero === 'helaine') ? guestSnapshot.selectedHero : null);
+
+        // Isolate state strictly for this account, then hydrate its own per-UID local backup first
+        let hasLocalSave = false;
+        try {
+          hasLocalSave = Boolean(localStorage.getItem(`${SAVE_KEY}_${user.uid}`));
+        } catch (_) {}
+        resetLocalProgressForAccountSwitch();
+        state.introMandatoryAuth = false;
+        if (hasLocalSave) {
+          loadProgress();
+        } else if (origin !== 'switch' && onboardingDraftHero) {
+          state.selectedHero = onboardingDraftHero;
+        }
+
+        let cloud = null;
+        let cloudLoadFailed = false;
+        try {
+          cloud = await authApi.loadCloudSave(user.uid);
+        } catch (loadErr) {
+          cloudLoadFailed = true;
+          console.warn('Could not load cloud save:', loadErr);
+        }
+
+        if (cloud) {
+          // Existing account: apply cloud save, then non-destructively merge any unsynced guest progress!
+          applyCloudSaveToState(cloud);
+          if (origin !== 'switch' && guestSnapshot && typeof mergeGuestProgressIntoCurrentState === 'function') {
+            const merged = mergeGuestProgressIntoCurrentState(guestSnapshot);
+            if (merged && typeof authApi.saveCloudSaveNow === 'function') {
+              try { await authApi.saveCloudSaveNow(user.uid, buildCloudSavePayload()); } catch (_) {}
+            }
+          }
+          state.introDone = true;
+          state.introPostAuthDone = true;
+          state.introGuestMode = false;
+          if (typeof restoreMatchOrReset === 'function') restoreMatchOrReset();
+          else if (typeof resetGame === 'function') resetGame();
+          saveProgress();
+          if (origin !== 'switch' && typeof clearGuestSave === 'function') clearGuestSave();
+          closeSettingsOverlay();
+          if (origin === 'switch') {
+            showToast(t.switchedAccountToast, user.nickname || user.email || user.displayName);
+          }
+          if (wasMandatoryAuth) {
+            applyLocalization();
+            state.heroSelectOrigin = 'POST_INTRO';
+            state.heroDraftId = state.selectedHero || onboardingDraftHero || 'helaine';
+            setScreen('HERO_SELECT');
+            return;
+          }
+          if (!user.nickname) {
+            if (!state.selectedHero) state.selectedHero = 'helaine';
+            nickVerifiedValue = '';
+            if (dom.nickInput) dom.nickInput.value = '';
+            setNickStatus('', '');
+            setScreen('NICKNAME');
+            return;
+          }
+          applyLocalization();
+          if (state.selectedHero && state.heroConfirmedV6) {
+            setScreen('PLAYING');
+          } else {
+            state.heroSelectOrigin = 'ONBOARDING';
+            state.heroDraftId = state.selectedHero || null;
+            setScreen('HERO_SELECT');
+          }
+          return;
+        }
+
+        // CRITICAL: Never overwrite Firestore with empty state if loading the cloud save failed!
+        if (cloudLoadFailed) {
+          if (typeof restoreMatchOrReset === 'function') restoreMatchOrReset();
+          else if (typeof resetGame === 'function') resetGame();
+          closeSettingsOverlay();
+          applyLocalization();
+          if (origin === 'switch') {
+            showToast(t.switchedAccountToast, user.nickname || user.email || user.displayName);
+          }
+          if (hasLocalSave) {
+            if (!user.nickname) {
+              if (!state.selectedHero) state.selectedHero = 'helaine';
+              setScreen('NICKNAME');
+            } else if (state.selectedHero && state.heroConfirmedV6) {
+              setScreen('PLAYING');
+            } else {
+              state.heroSelectOrigin = 'ONBOARDING';
+              state.heroDraftId = state.selectedHero || null;
+              setScreen('HERO_SELECT');
+            }
+          } else {
+            state.heroSelectOrigin = 'ONBOARDING';
+            state.heroDraftId = state.selectedHero || null;
+            setScreen('HERO_SELECT');
+          }
+          return;
+        }
+
+        // Cloud save truly does not exist yet
+        if (hasLocalSave) {
+          // Non-destructively merge unsynced guest progress when signing in (never on account switch)
+          if (origin !== 'switch' && guestSnapshot && typeof mergeGuestProgressIntoCurrentState === 'function') {
+            mergeGuestProgressIntoCurrentState(guestSnapshot);
+          }
+          if (typeof restoreMatchOrReset === 'function') restoreMatchOrReset();
+          else if (typeof resetGame === 'function') resetGame();
+          saveProgress();
+          if (origin !== 'switch' && typeof clearGuestSave === 'function') clearGuestSave();
+          // Recover this UID's existing local progress back to Firestore
+          try {
+            await authApi.saveCloudSaveNow(user.uid, buildCloudSavePayload());
+          } catch (saveErr) {
+            console.warn('Local-to-cloud recovery save failed:', saveErr);
+          }
+          closeSettingsOverlay();
+          applyLocalization();
+          if (origin === 'switch') {
+            showToast(t.switchedAccountToast, user.nickname || user.email || user.displayName);
+          }
+          if (!user.nickname) {
+            if (!state.selectedHero) state.selectedHero = 'helaine';
+            setScreen('NICKNAME');
+          } else if (state.selectedHero && state.heroConfirmedV6) {
+            setScreen('PLAYING');
+          } else {
+            state.heroSelectOrigin = 'ONBOARDING';
+            state.heroDraftId = state.selectedHero || null;
+            setScreen('HERO_SELECT');
+          }
+          return;
+        }
+
+        // Brand-new account with neither cloud nor local save yet:
+        // Migrate guest progress (bestScore, gold, selectedHero, introDone, blockStyle) into this new account!
+        if (origin === 'switch') {
+          if (typeof resetGame === 'function') resetGame();
+          closeSettingsOverlay();
+          applyLocalization();
+          showToast(t.switchedAccountToast, user.email || user.displayName);
+          state.heroSelectOrigin = 'ONBOARDING';
+          state.heroDraftId = null;
+          dom.heroQuoteBox.classList.remove('show');
+          setScreen('HERO_SELECT');
+          return;
+        }
+        if (guestSnapshot) {
+          if (typeof mergeGuestProgressIntoCurrentState === 'function') {
+            mergeGuestProgressIntoCurrentState(guestSnapshot);
+          } else {
+            state.bestScore = Math.max(state.bestScore, Math.max(0, Math.floor(Number(guestSnapshot.bestScore) || 0)));
+            state.gold = Math.max(state.gold, Math.max(0, Math.floor(Number(guestSnapshot.gold) || 0)));
+            state.displayGold = state.gold;
+          }
+          if (typeof restoreMatchOrReset === 'function') restoreMatchOrReset();
+          state.introDone = true;
+          state.introPostAuthDone = true;
+          state.introGuestMode = false;
+        }
+        if (wasMandatoryAuth) {
+          saveProgress();
+          if (guestSnapshot && typeof clearGuestSave === 'function') clearGuestSave();
+          try {
+            await authApi.saveCloudSaveNow(user.uid, buildCloudSavePayload());
+          } catch (saveErr) {
+            console.warn('Initial migrated cloud save failed:', saveErr);
+          }
+          applyLocalization();
+          state.heroSelectOrigin = 'POST_INTRO';
+          state.heroDraftId = state.selectedHero || onboardingDraftHero || 'helaine';
+          setScreen('HERO_SELECT');
+          return;
+        }
+        state.heroConfirmedV6 = true;
+        saveProgress();
+        if (guestSnapshot && typeof clearGuestSave === 'function') clearGuestSave();
+        try {
+          await authApi.saveCloudSaveNow(user.uid, buildCloudSavePayload());
+        } catch (saveErr) {
+          console.warn('Initial cloud save failed:', saveErr);
+        }
+        if (!user.nickname) {
+          nickVerifiedValue = '';
+          if (dom.nickInput) dom.nickInput.value = '';
+          setNickStatus('', '');
+          setScreen('NICKNAME');
+        } else {
+          setScreen('PLAYING');
+        }
+      }
+
+      let authRetryInjected = false;
+      function waitForDragonsAuth(timeoutMs = 6000) {
+        if (window.DragonsAuth) return Promise.resolve(window.DragonsAuth);
+        return new Promise((resolve) => {
+          let settled = false;
+          const finish = (api) => {
+            if (settled) return;
+            settled = true;
+            window.removeEventListener('dragons-auth-ready', onReady);
+            clearTimeout(retryTimer);
+            clearTimeout(timer);
+            resolve(api || window.DragonsAuth || null);
+          };
+          const onReady = () => finish(window.DragonsAuth || null);
+          window.addEventListener('dragons-auth-ready', onReady, { once: true });
+          const retryTimer = setTimeout(() => {
+            if (!window.DragonsAuth && !authRetryInjected) {
+              authRetryInjected = true;
+              const s = document.createElement('script');
+              s.type = 'module';
+              s.src = `/src/firebaseBridge.ts?retry=${Date.now()}`;
+              s.onerror = () => finish(null);
+              document.body.appendChild(s);
+            }
+          }, 1200);
+          const timer = setTimeout(() => finish(null), timeoutMs);
+        });
+      }
+
+      async function runGoogleAuthFlow(origin) {
+        if (state.authBusy) return;
+        state.authBusy = true;
+        setAuthError('');
+        syncAuthScreenUI();
+        syncSettingsUI();
+        try {
+          const authApi = await waitForDragonsAuth(6000);
+          if (!authApi) {
+            setAuthError(state.lang === 'tr'
+              ? 'Giriş servisi henüz hazır değil. Sayfayı yenileyip tekrar dene.'
+              : 'Sign-in service is not ready yet. Please refresh and try again.');
+            return;
+          }
+          const prevUser = authApi.getUser();
+          if (origin === 'switch' && prevUser) {
+            try { await authApi.flushCloudSave(buildCloudSavePayload()); } catch (_) {}
+          }
+          const user = await authApi.signInWithGoogle(true);
+          await completePostAuthNavigation(user, origin);
+        } catch (err) {
+          setAuthError(mapAuthErrorMessage(err));
+        } finally {
+          state.authBusy = false;
+          syncAuthScreenUI();
+          syncSettingsUI();
+        }
+      }
+
+      function formatNickError(reason) {
+        const t = tr();
+        if (reason === 'empty') return t.nickErrEmpty;
+        if (reason === 'chars') return t.nickErrChars;
+        if (reason === 'length') return t.nickErrLength;
+        if (reason === 'reserved') return t.nickErrReserved;
+        if (reason === 'taken') return t.nickErrTaken;
+        return t.nickErrChars;
+      }
+
+      function validateNicknameLocal(raw) {
+        if (!raw || raw.length === 0) return { ok: false, normalized: '', reason: 'empty' };
+        const upper = String(raw).toUpperCase();
+        if (/[^A-Z0-9]/.test(upper)) return { ok: false, normalized: upper, reason: 'chars' };
+        if (upper.length < 3 || upper.length > 15) return { ok: false, normalized: upper, reason: 'length' };
+        if (upper === 'BAN' || upper === 'HELAINE') return { ok: false, normalized: upper, reason: 'reserved' };
+        return { ok: true, normalized: upper, reason: null };
+      }
+
+      async function evaluateNicknameInput(val) {
+        const t = tr();
+        const authApi = window.DragonsAuth;
+        const v = (authApi && typeof authApi.validateNicknameFormat === 'function')
+          ? authApi.validateNicknameFormat(val)
+          : validateNicknameLocal(val);
+        nickVerifiedValue = '';
+        if (!v.ok) {
+          if (v.reason === 'reserved') {
+            // Do NOT show an error while typing BAN or HELAINE — only scold with Air Dragon voice on Confirm!
+            setNickStatus('', '');
+          } else {
+            setNickStatus(val ? formatNickError(v.reason) : '', val ? 'err' : '');
+          }
+          syncNicknameScreenUI();
+          return;
+        }
+        const curUser = (authApi && typeof authApi.getUser === 'function') ? authApi.getUser() : null;
+        if (!authApi || !curUser || typeof authApi.checkNicknameAvailable !== 'function') {
+          nickVerifiedValue = v.normalized;
+          setNickStatus(t.nickAvailable, 'ok');
+          syncNicknameScreenUI();
+          return;
+        }
+        setNickStatus(t.nickChecking, 'checking');
+        syncNicknameScreenUI();
+        try {
+          const res = await authApi.checkNicknameAvailable(v.normalized);
+          if ((dom.nickInput ? dom.nickInput.value : '').trim() !== v.normalized) return;
+          if (res.available) {
+            nickVerifiedValue = v.normalized;
+            setNickStatus(t.nickAvailable, 'ok');
+          } else {
+            nickVerifiedValue = '';
+            setNickStatus(formatNickError(res.reason || 'taken'), 'err');
+          }
+        } catch (_) {
+          setNickStatus(t.nickErrSave, 'err');
+        }
+        syncNicknameScreenUI();
+      }
+
+      const NICK_PREFIXES = ['DRAKE', 'PYRO', 'FROST', 'VOLT', 'AETHER', 'STORM', 'NOVA', 'ONYX', 'BLAZE', 'ASTRAL', 'TITAN', 'FLAME', 'IRON', 'SOLAR', 'VOID', 'CRYSTAL', 'SHADOW', 'APEX', 'RUNE', 'MYTH'];
+      const NICK_SUFFIXES = ['CLAW', 'WING', 'FANG', 'FURY', 'SOUL', 'BANE', 'KING', 'HERO', 'BORN', 'FIRE', 'STAR', 'BOLT', 'CORE', 'SAGE', 'EDGE', 'LORD'];
+
+      async function generateRandomAvailableNickname() {
+        const authApi = window.DragonsAuth;
+        if (nickBusy) return;
+        nickBusy = true;
+        setNickStatus(tr().nickChecking, 'checking');
+        syncNicknameScreenUI();
+        try {
+          const curUser = (authApi && typeof authApi.getUser === 'function') ? authApi.getUser() : null;
+          for (let attempt = 0; attempt < 8; attempt++) {
+            const p = NICK_PREFIXES[Math.floor(Math.random() * NICK_PREFIXES.length)];
+            const s = NICK_SUFFIXES[Math.floor(Math.random() * NICK_SUFFIXES.length)];
+            const num = Math.floor(Math.random() * 90 + 10);
+            const candidate = (p + s + num).replace(/[^A-Z0-9]/g, '').slice(0, 15);
+            const v = (authApi && typeof authApi.validateNicknameFormat === 'function')
+              ? authApi.validateNicknameFormat(candidate)
+              : validateNicknameLocal(candidate);
+            if (!v.ok) continue;
+            const res = (authApi && curUser && typeof authApi.checkNicknameAvailable === 'function')
+              ? await authApi.checkNicknameAvailable(v.normalized)
+              : { available: true };
+            if (res.available) {
+              if (dom.nickInput) dom.nickInput.value = v.normalized;
+              nickVerifiedValue = v.normalized;
+              setNickStatus(tr().nickAvailable, 'ok');
+              break;
+            }
+          }
+        } catch (_) {
+          setNickStatus(tr().nickErrSave, 'err');
+        } finally {
+          nickBusy = false;
+          syncNicknameScreenUI();
+        }
+      }
+
+      const titleFxState = {
+        offX: 0, offY: 0, rw: 864, rh: 1152, scale: 1, fw: 0, fh: 0, dpr: 1,
+        rafId: 0, lastTs: 0, t: 0,
+        boltTimer: 0, bolts: [],
+        waterDrops: [], swordSparks: []
+      };
+
+      function titleArtToPx(ax, ay) {
+        return {
+          x: titleFxState.offX + (ax / 864) * titleFxState.rw,
+          y: titleFxState.offY + (ay / 1152) * titleFxState.rh
+        };
+      }
+
+      function titleBuildBolt(x1, y1, x2, y2, segs, jitter) {
+        const pts = [{ x: x1, y: y1 }];
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const len = Math.max(1, Math.hypot(dx, dy));
+        const nx = -dy / len;
+        const ny = dx / len;
+        for (let i = 1; i < segs; i++) {
+          const u = i / segs;
+          const off = (Math.random() - 0.5) * 2 * jitter * Math.sin(u * Math.PI);
+          pts.push({ x: x1 + dx * u + nx * off, y: y1 + dy * u + ny * off });
+        }
+        pts.push({ x: x2, y: y2 });
+        return pts;
+      }
+
+      function layoutTitlePlayHotspot() {
+        const frame = document.querySelector('#titleScreen .title-frame');
+        const img = document.querySelector('#titleScreen .title-art');
+        const btn = dom.titlePlayBtn;
+        if (!frame || !img || !btn) return;
+        const fw = frame.clientWidth;
+        const fh = frame.clientHeight;
+        if (!fw || !fh) return;
+        const natW = img.naturalWidth || 864;
+        const natH = img.naturalHeight || 1152;
+        const scale = Math.max(fw / natW, fh / natH);
+        const rw = natW * scale;
+        const rh = natH * scale;
+        const offX = (fw - rw) * 0.5;
+        const offY = (fh - rh) * 0.5;
+        // Exact emerald crystal coordinates measured on 864x1152 title art
+        const left = offX + 0.3565 * rw;
+        const top = offY + 0.8725 * rh;
+        const width = 0.2870 * rw;
+        const height = 0.0650 * rh;
+        btn.style.left = `${left.toFixed(1)}px`;
+        btn.style.top = `${top.toFixed(1)}px`;
+        btn.style.width = `${width.toFixed(1)}px`;
+        btn.style.height = `${height.toFixed(1)}px`;
+
+        // Sync DPR-aware living FX canvas
+        const fxCanvas = document.getElementById('titleFxCanvas');
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        titleFxState.offX = offX;
+        titleFxState.offY = offY;
+        titleFxState.rw = rw;
+        titleFxState.rh = rh;
+        titleFxState.scale = scale;
+        titleFxState.fw = fw;
+        titleFxState.fh = fh;
+        titleFxState.dpr = dpr;
+        if (fxCanvas) {
+          const tw = Math.max(1, Math.round(fw * dpr));
+          const th = Math.max(1, Math.round(fh * dpr));
+          if (fxCanvas.width !== tw || fxCanvas.height !== th) {
+            fxCanvas.width = tw;
+            fxCanvas.height = th;
+          }
+        }
+        ensureTitleFxLoop();
+      }
+
+      function renderTitleFxFrame(now) {
+        titleFxState.rafId = 0;
+        const tsEl = dom.titleScreen;
+        const fxCanvas = document.getElementById('titleFxCanvas');
+        if (!tsEl || !tsEl.classList.contains('active') || !fxCanvas || REDUCED_MOTION) {
+          if (fxCanvas) {
+            const c0 = fxCanvas.getContext('2d');
+            if (c0) c0.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+          }
+          return;
+        }
+        const dt = Math.min(0.05, Math.max(0.001, (now - (titleFxState.lastTs || now)) / 1000));
+        titleFxState.lastTs = now;
+        titleFxState.t += dt;
+        const t = titleFxState.t;
+        const s = titleFxState.scale;
+        const dpr = titleFxState.dpr;
+
+        const ctx = fxCanvas.getContext('2d');
+        if (!ctx) return;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, titleFxState.fw, titleFxState.fh);
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+
+        // 1. HELAINE'S WATER STAFF — pulsing sapphire core, swirling liquid water ribbons & rising droplets
+        const orb = titleArtToPx(408, 496);
+        const orbR = 18.5 * s;
+        const orbPulse = 0.78 + 0.22 * Math.sin(t * 3.1);
+
+        // Luminous sapphire/aqua breathing aura on the crystal sphere
+        const orbGrad = ctx.createRadialGradient(orb.x, orb.y, orbR * 0.12, orb.x, orb.y, orbR * 2.35);
+        orbGrad.addColorStop(0, `rgba(215, 252, 255, ${(0.42 * orbPulse).toFixed(3)})`);
+        orbGrad.addColorStop(0.35, `rgba(56, 204, 255, ${(0.34 * orbPulse).toFixed(3)})`);
+        orbGrad.addColorStop(0.7, `rgba(14, 128, 255, ${(0.12 * orbPulse).toFixed(3)})`);
+        orbGrad.addColorStop(1, 'rgba(14, 128, 255, 0)');
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = orbGrad;
+        ctx.beginPath();
+        ctx.arc(orb.x, orb.y, orbR * 2.35, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Delicate expanding water ripple rings
+        for (let ri = 0; ri < 2; ri++) {
+          const phase = ((t * 0.48 + ri * 0.5) % 1);
+          const rr = orbR * (0.85 + phase * 1.65);
+          ctx.globalAlpha = (1 - phase) * (1 - phase) * 0.42;
+          ctx.strokeStyle = '#9ef0ff';
+          ctx.lineWidth = Math.max(1, (1.8 - phase * 1.1) * s);
+          ctx.beginPath();
+          ctx.arc(orb.x, orb.y, rr, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Two counter-swirling liquid water ribbons wrapping the orb in 3D tilted ellipses
+        for (let w = 0; w < 2; w++) {
+          const tilt = w === 0 ? -0.46 : 0.62;
+          const dir = w === 0 ? 1 : -1;
+          const startAng = t * (w === 0 ? 2.15 : 1.72) * dir + w * 2.3;
+          const arcLen = Math.PI * 1.08;
+          const rx = orbR * (w === 0 ? 1.62 : 1.44);
+          const ry = orbR * (w === 0 ? 0.68 : 0.92);
+          const segs = 22;
+          for (let i = 0; i < segs; i++) {
+            const f0 = i / segs;
+            const f1 = (i + 1) / segs;
+            const a0 = startAng + f0 * arcLen * dir;
+            const a1 = startAng + f1 * arcLen * dir;
+            const x0 = Math.cos(a0) * rx, y0 = Math.sin(a0) * ry;
+            const x1 = Math.cos(a1) * rx, y1 = Math.sin(a1) * ry;
+            const cosT = Math.cos(tilt), sinT = Math.sin(tilt);
+            const sx0 = orb.x + x0 * cosT - y0 * sinT;
+            const sy0 = orb.y + x0 * sinT + y0 * cosT;
+            const sx1 = orb.x + x1 * cosT - y1 * sinT;
+            const sy1 = orb.y + x1 * sinT + y1 * cosT;
+            const taper = Math.sin(f1 * Math.PI);
+            ctx.globalAlpha = taper * 0.72;
+            ctx.strokeStyle = f1 > 0.75 ? '#e8fcff' : '#4ad6ff';
+            ctx.lineWidth = Math.max(1, (1.0 + f1 * 2.6) * s);
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(sx0, sy0);
+            ctx.lineTo(sx1, sy1);
+            ctx.stroke();
+          }
+          // Bright water droplet pearl leading each ribbon tip
+          const tipA = startAng + arcLen * dir;
+          const tx0 = Math.cos(tipA) * rx, ty0 = Math.sin(tipA) * ry;
+          const tipX = orb.x + tx0 * Math.cos(tilt) - ty0 * Math.sin(tilt);
+          const tipY = orb.y + tx0 * Math.sin(tilt) + ty0 * Math.cos(tilt);
+          ctx.globalAlpha = 0.92;
+          ctx.fillStyle = '#e8fbff';
+          ctx.beginPath();
+          ctx.arc(tipX, tipY, Math.max(1.4, 2.5 * s), 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Rising crystal mist droplets floating up from the orb
+        if (titleFxState.waterDrops.length < 18 && Math.random() < 0.45) {
+          const ang = Math.random() * Math.PI * 2;
+          const rad = orbR * (0.45 + Math.random() * 1.15);
+          titleFxState.waterDrops.push({
+            x: orb.x + Math.cos(ang) * rad,
+            y: orb.y + Math.sin(ang) * rad * 0.65,
+            vx: (Math.random() - 0.5) * 14 * s,
+            vy: (-20 - Math.random() * 28) * s,
+            phase: Math.random() * 6.28,
+            sz: (1.2 + Math.random() * 2.1) * s,
+            life: 0, max: 0.95 + Math.random() * 0.9
+          });
+        }
+        for (let i = titleFxState.waterDrops.length - 1; i >= 0; i--) {
+          const d = titleFxState.waterDrops[i];
+          d.life += dt;
+          if (d.life >= d.max) { titleFxState.waterDrops.splice(i, 1); continue; }
+          d.x += (d.vx + Math.sin(t * 4.5 + d.phase) * 10 * s) * dt;
+          d.y += d.vy * dt;
+          const k = d.life / d.max;
+          const a = Math.sin(k * Math.PI);
+          ctx.globalAlpha = a * 0.55;
+          ctx.fillStyle = '#38d2ff';
+          ctx.beginPath();
+          ctx.arc(d.x, d.y, d.sz * 2.0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = a * 0.95;
+          ctx.fillStyle = '#e8fbff';
+          ctx.beginPath();
+          ctx.arc(d.x, d.y, d.sz * 0.78, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 3. BAN'S LIGHTNING SWORD — golden aura, jagged crackling lightning arcs, sweeping glint & tip sparks
+        const hilt = titleArtToPx(652, 778);
+        const tip = titleArtToPx(720, 872);
+        const bdx = tip.x - hilt.x;
+        const bdy = tip.y - hilt.y;
+        const bLen = Math.max(1, Math.hypot(bdx, bdy));
+        const bnx = -bdy / bLen;
+        const bny = bdx / bLen;
+        const bladePulse = 0.72 + 0.28 * Math.sin(t * 4.6) * Math.sin(t * 1.9 + 0.6);
+
+        // Breathing electric-gold aura hugging the exact blade silhouette
+        ctx.lineCap = 'round';
+        ctx.globalAlpha = 0.24 * bladePulse;
+        ctx.strokeStyle = '#ffbf24';
+        ctx.lineWidth = Math.max(6, 28 * s);
+        ctx.beginPath();
+        ctx.moveTo(hilt.x, hilt.y);
+        ctx.lineTo(tip.x, tip.y);
+        ctx.stroke();
+
+        ctx.globalAlpha = 0.34 * bladePulse;
+        ctx.strokeStyle = '#fff080';
+        ctx.lineWidth = Math.max(3, 12 * s);
+        ctx.beginPath();
+        ctx.moveTo(hilt.x, hilt.y);
+        ctx.lineTo(tip.x, tip.y);
+        ctx.stroke();
+
+        // Sweeping golden plasma glint racing from crossguard to tip
+        const sweepCycle = (t * 0.46) % 1;
+        if (sweepCycle < 0.42) {
+          const u = sweepCycle / 0.42;
+          const easeU = u * u * (3 - 2 * u);
+          const gx = hilt.x + bdx * easeU;
+          const gy = hilt.y + bdy * easeU;
+          const gGrad = ctx.createRadialGradient(gx, gy, 1, gx, gy, 18 * s);
+          gGrad.addColorStop(0, `rgba(255, 255, 235, ${(0.88 * Math.sin(u * Math.PI)).toFixed(3)})`);
+          gGrad.addColorStop(0.45, `rgba(255, 224, 72, ${(0.55 * Math.sin(u * Math.PI)).toFixed(3)})`);
+          gGrad.addColorStop(1, 'rgba(255, 190, 20, 0)');
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = gGrad;
+          ctx.beginPath();
+          ctx.arc(gx, gy, 18 * s, 0, Math.PI * 2);
+          ctx.fill();
+          // Sharp 4-point star glint
+          const glR = (10 + 6 * Math.sin(u * Math.PI)) * s;
+          ctx.globalAlpha = 0.85 * Math.sin(u * Math.PI);
+          ctx.fillStyle = '#fffde6';
+          ctx.beginPath();
+          ctx.moveTo(gx, gy - glR);
+          ctx.lineTo(gx + glR * 0.16, gy - glR * 0.16);
+          ctx.lineTo(gx + glR, gy);
+          ctx.lineTo(gx + glR * 0.16, gy + glR * 0.16);
+          ctx.lineTo(gx, gy + glR);
+          ctx.lineTo(gx - glR * 0.16, gy + glR * 0.16);
+          ctx.lineTo(gx - glR, gy);
+          ctx.lineTo(gx - glR * 0.16, gy - glR * 0.16);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Regenerate crackling lightning arcs along the blade
+        titleFxState.boltTimer -= dt;
+        if (titleFxState.boltTimer <= 0) {
+          titleFxState.boltTimer = 0.085 + Math.random() * 0.095;
+          titleFxState.bolts = [];
+          const count = Math.random() < 0.45 ? 3 : 2;
+          for (let bi = 0; bi < count; bi++) {
+            const u0 = bi === 0 ? 0.02 : Math.random() * 0.42;
+            const u1 = bi === 0 ? 0.98 + Math.random() * 0.06 : Math.min(1.08, u0 + 0.35 + Math.random() * 0.4);
+            const side = (Math.random() < 0.5 ? -1 : 1) * (2 + Math.random() * 9) * s;
+            const x1 = hilt.x + bdx * u0 + bnx * side * 0.5;
+            const y1 = hilt.y + bdy * u0 + bny * side * 0.5;
+            const x2 = hilt.x + bdx * u1 + bnx * (Math.random() - 0.5) * 16 * s;
+            const y2 = hilt.y + bdy * u1 + bny * (Math.random() - 0.5) * 16 * s;
+            titleFxState.bolts.push({
+              pts: titleBuildBolt(x1, y1, x2, y2, 6 + Math.floor(Math.random() * 3), (7 + Math.random() * 8) * s),
+              alpha: 0.72 + Math.random() * 0.28,
+              w: (bi === 0 ? 1.7 : 1.15) * s
+            });
+          }
+          // Occasional sharp fork leaping out from the blade edge
+          if (Math.random() < 0.58) {
+            const uf = 0.3 + Math.random() * 0.6;
+            const dirF = Math.random() < 0.5 ? -1 : 1;
+            const fx0 = hilt.x + bdx * uf;
+            const fy0 = hilt.y + bdy * uf;
+            const reach = (18 + Math.random() * 20) * s;
+            const fx1 = fx0 + (bnx * dirF + (bdx / bLen) * 0.45) * reach;
+            const fy1 = fy0 + (bny * dirF + (bdy / bLen) * 0.45) * reach;
+            titleFxState.bolts.push({
+              pts: titleBuildBolt(fx0, fy0, fx1, fy1, 4, 6.5 * s),
+              alpha: 0.65,
+              w: 1.0 * s
+            });
+          }
+        }
+        for (const bolt of titleFxState.bolts) {
+          const pts = bolt.pts;
+          if (pts.length < 2) continue;
+          ctx.lineJoin = 'round';
+          // Outer electric gold glow
+          ctx.globalAlpha = bolt.alpha * 0.55;
+          ctx.strokeStyle = '#ffd229';
+          ctx.lineWidth = Math.max(2, bolt.w * 3.1);
+          ctx.beginPath();
+          ctx.moveTo(pts[0].x, pts[0].y);
+          for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+          ctx.stroke();
+          // Hot white-canary lightning core
+          ctx.globalAlpha = bolt.alpha;
+          ctx.strokeStyle = '#fffbe0';
+          ctx.lineWidth = Math.max(0.9, bolt.w * 0.95);
+          ctx.beginPath();
+          ctx.moveTo(pts[0].x, pts[0].y);
+          for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+          ctx.stroke();
+        }
+
+        // Electric sparks bursting off the blade & glowing tip
+        if (titleFxState.swordSparks.length < 18 && Math.random() < 0.6) {
+          const us = Math.random() < 0.35 ? 0.96 : 0.1 + Math.random() * 0.88;
+          const sx = hilt.x + bdx * us + (Math.random() - 0.5) * 8 * s;
+          const sy = hilt.y + bdy * us + (Math.random() - 0.5) * 8 * s;
+          const side = Math.random() < 0.5 ? -1 : 1;
+          const sp = (26 + Math.random() * 44) * s;
+          titleFxState.swordSparks.push({
+            x: sx, y: sy,
+            vx: (bnx * side * 0.85 + (Math.random() - 0.5) * 0.8) * sp,
+            vy: (bny * side * 0.65 - 0.55 + Math.random() * 0.4) * sp,
+            life: 0, max: 0.28 + Math.random() * 0.34,
+            sz: (1.1 + Math.random() * 1.6) * s
+          });
+        }
+        for (let i = titleFxState.swordSparks.length - 1; i >= 0; i--) {
+          const p = titleFxState.swordSparks[i];
+          p.life += dt;
+          if (p.life >= p.max) { titleFxState.swordSparks.splice(i, 1); continue; }
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vx *= 0.94;
+          p.vy *= 0.94;
+          const a = 1 - p.life / p.max;
+          ctx.globalAlpha = a * 0.85;
+          ctx.strokeStyle = '#ffdf4d';
+          ctx.lineWidth = Math.max(1, p.sz);
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(p.x - p.vx * 0.045, p.y - p.vy * 0.045);
+          ctx.stroke();
+          ctx.globalAlpha = a;
+          ctx.fillStyle = '#fffef0';
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.sz * 0.65, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+        titleFxState.rafId = requestAnimationFrame(renderTitleFxFrame);
+      }
+
+      function ensureTitleFxLoop() {
+        if (REDUCED_MOTION) return;
+        const tsEl = dom.titleScreen;
+        if (!tsEl || !tsEl.classList.contains('active')) return;
+        if (!titleFxState.rafId) {
+          titleFxState.lastTs = performance.now();
+          titleFxState.rafId = requestAnimationFrame(renderTitleFxFrame);
+        }
+      }
+
+      window.addEventListener('resize', layoutTitlePlayHotspot);
+      const titleArtEl = document.querySelector('#titleScreen .title-art');
+      if (titleArtEl) titleArtEl.addEventListener('load', layoutTitlePlayHotspot);
+      layoutTitlePlayHotspot();
+      requestAnimationFrame(layoutTitlePlayHotspot);
+
+      const titleLangWrap = document.getElementById('titleLangWrap');
+      const titleLangBtn = document.getElementById('titleLangBtn');
+      if (titleLangBtn && titleLangWrap) {
+        titleLangBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const willOpen = !titleLangWrap.classList.contains('open');
+          titleLangWrap.classList.toggle('open', willOpen);
+          titleLangBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        });
+        document.addEventListener('click', (e) => {
+          if (titleLangWrap.classList.contains('open') && !titleLangWrap.contains(e.target)) {
+            titleLangWrap.classList.remove('open');
+            titleLangBtn.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
+      document.querySelectorAll('[data-title-lang]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const code = btn.getAttribute('data-title-lang');
+          if (code && I18N[code]) {
+            state.lang = code;
+            try { localStorage.setItem('blok8x8_lang_pref', code); } catch (_) {}
+            sound.playPickup();
+            applyLocalization();
+          }
+          if (titleLangWrap && titleLangBtn) {
+            titleLangWrap.classList.remove('open');
+            titleLangBtn.setAttribute('aria-expanded', 'false');
+          }
+        });
+      });
+
+      const heroLangWrap = document.getElementById('heroLangWrap');
+      const heroLangBtn = document.getElementById('heroLangBtn');
+      if (heroLangBtn && heroLangWrap) {
+        heroLangBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const willOpen = !heroLangWrap.classList.contains('open');
+          heroLangWrap.classList.toggle('open', willOpen);
+          heroLangBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        });
+        document.addEventListener('click', (e) => {
+          if (heroLangWrap.classList.contains('open') && !heroLangWrap.contains(e.target)) {
+            heroLangWrap.classList.remove('open');
+            heroLangBtn.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
+      document.querySelectorAll('[data-hero-lang]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const code = btn.getAttribute('data-hero-lang');
+          if (code && I18N[code]) {
+            state.lang = code;
+            try { localStorage.setItem('blok8x8_lang_pref', code); } catch (_) {}
+            sound.playPickup();
+            applyLocalization();
+            try { sound.preloadHeroSelectVoices(code); } catch (_) {}
+            if (state.heroDraftId === 'helaine' || state.heroDraftId === 'ban') {
+              const t = tr();
+              const qList = state.heroDraftId === 'ban' ? t.heroBanQuotes : t.heroHelaineQuotes;
+              const qIdx = Math.max(1, Math.min(3, lastHeroQuoteIdx[state.heroDraftId] || 1));
+              if (dom.heroQuoteBox && Array.isArray(qList) && qList[qIdx - 1]) {
+                dom.heroQuoteBox.textContent = `"${qList[qIdx - 1]}"`;
+              }
+            }
+          }
+          if (heroLangWrap && heroLangBtn) {
+            heroLangWrap.classList.remove('open');
+            heroLangBtn.setAttribute('aria-expanded', 'false');
+          }
+        });
+      });
+
+      document.querySelectorAll('.auth-lang-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const code = btn.getAttribute('data-auth-lang');
+          if (code && I18N[code]) {
+            state.lang = code;
+            try { localStorage.setItem('blok8x8_lang_pref', code); } catch (_) {}
+            sound.playPickup();
+            applyLocalization();
+          }
+        });
+      });
+
+      if (dom.authTabSignIn) {
+        dom.authTabSignIn.addEventListener('click', () => {
+          sound.playPickup();
+          state.authMode = 'signin';
+          setAuthError('');
+          syncAuthScreenUI();
+        });
+      }
+      if (dom.authTabSignUp) {
+        dom.authTabSignUp.addEventListener('click', () => {
+          sound.playPickup();
+          state.authMode = 'signup';
+          setAuthError('');
+          syncAuthScreenUI();
+        });
+      }
+      if (dom.authEmailForm) {
+        dom.authEmailForm.addEventListener('submit', async (ev) => {
+          ev.preventDefault();
+          try {
+            sound.unlock();
+            sound.preloadNickVoices(state.selectedHero === 'ban' ? 'ban' : 'helaine', state.lang);
+          } catch (_) {}
+          if (state.authBusy) return;
+          const email = (dom.authEmailInput ? dom.authEmailInput.value : '').trim();
+          const password = dom.authPasswordInput ? dom.authPasswordInput.value : '';
+          if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            setAuthError(tr().authErrInvalidEmail);
+            if (dom.authEmailInput) dom.authEmailInput.focus();
+            return;
+          }
+          if (password.length < 6) {
+            setAuthError(tr().authErrWeakPassword);
+            if (dom.authPasswordInput) dom.authPasswordInput.focus();
+            return;
+          }
+          state.authBusy = true;
+          setAuthError('');
+          syncAuthScreenUI();
+          try {
+            const authApi = await waitForDragonsAuth(6000);
+            if (!authApi) {
+              setAuthError(state.lang === 'tr'
+                ? 'Giriş servisi henüz hazır değil. Sayfayı yenileyip tekrar dene.'
+                : 'Sign-in service is not ready yet. Please refresh and try again.');
+              return;
+            }
+            if (state.authMode === 'signup') {
+              const user = await authApi.signUpWithEmail(email, password);
+              await completePostAuthNavigation(user, 'auth');
+            } else {
+              const user = await authApi.signInWithEmail(email, password);
+              await completePostAuthNavigation(user, 'auth');
+            }
+          } catch (err) {
+            setAuthError(mapAuthErrorMessage(err));
+          } finally {
+            state.authBusy = false;
+            syncAuthScreenUI();
+            syncSettingsUI();
+          }
+        });
+      }
+      if (dom.authPasswordToggleBtn && dom.authPasswordInput) {
+        dom.authPasswordToggleBtn.addEventListener('click', () => {
+          const isHidden = dom.authPasswordInput.type === 'password';
+          dom.authPasswordInput.type = isHidden ? 'text' : 'password';
+          dom.authPasswordToggleBtn.classList.toggle('shown', isHidden);
+          dom.authPasswordToggleBtn.setAttribute('aria-pressed', String(isHidden));
+          dom.authPasswordToggleBtn.setAttribute('aria-label', isHidden ? tr().authHidePassword : tr().authShowPassword);
+        });
+      }
+      if (dom.authForgotBtn) {
+        dom.authForgotBtn.addEventListener('click', async () => {
+          if (state.authBusy) return;
+          const email = (dom.authEmailInput ? dom.authEmailInput.value : '').trim();
+          if (!email) {
+            setAuthError(tr().authForgotNeedEmail);
+            if (dom.authEmailInput) dom.authEmailInput.focus();
+            return;
+          }
+          sound.playPickup();
+          state.authBusy = true;
+          setAuthError('');
+          syncAuthScreenUI();
+          try {
+            const authApi = await waitForDragonsAuth(6000);
+            if (!authApi) {
+              setAuthError(state.lang === 'tr'
+                ? 'Giriş servisi henüz hazır değil. Sayfayı yenileyip tekrar dene.'
+                : 'Sign-in service is not ready yet. Please refresh and try again.');
+              return;
+            }
+            await authApi.sendPasswordReset(email, state.lang);
+            setAuthInfo(tr().authForgotSent);
+          } catch (err) {
+            setAuthError(mapAuthErrorMessage(err));
+          } finally {
+            state.authBusy = false;
+            syncAuthScreenUI();
+          }
+        });
+      }
+      if (dom.authGoogleBtn) {
+        dom.authGoogleBtn.addEventListener('click', () => {
+          try {
+            sound.unlock();
+            sound.preloadNickVoices(state.selectedHero === 'ban' ? 'ban' : 'helaine', state.lang);
+            sound.playPickup();
+          } catch (_) {}
+          void runGoogleAuthFlow('auth');
+        });
+      }
+      if (dom.authGuestBtn) {
+        dom.authGuestBtn.addEventListener('click', () => {
+          if (state.authBusy) return;
+          sound.unlock();
+          sound.playPickup();
+          state.introMandatoryAuth = false;
+          state.introPostAuthDone = true;
+          state.introGuestMode = true;
+          if (state.selectedHero !== 'helaine' && state.selectedHero !== 'ban') {
+            state.selectedHero = Math.random() < 0.5 ? 'helaine' : 'ban';
+          }
+          saveProgress();
+          state.heroSelectOrigin = 'POST_INTRO';
+          state.heroDraftId = state.selectedHero;
+          setScreen('HERO_SELECT');
+        });
+      }
+      if (dom.introSkipBtn) {
+        dom.introSkipBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          skipGuidedIntro();
+        });
+      }
+      if (dom.introSummonBtn) {
+        dom.introSummonBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (state.introPhase !== 'SUMMON_PROMPT') return;
+          sound.unlock();
+          sound.playPickup();
+          state.introPhase = 'SUMMON_CINE';
+          state.introGiftCine = true;
+          syncIntroOverlayUI();
+          // Exact free Adult Air Dragon board-clear cinematic (no ads, no gold, zero progression mutation)
+          startDragonPowerCinematic(PET_MAP.air_dragon, false, 2, false);
+        });
+      }
+      if (dom.titleSignInBtn) {
+        dom.titleSignInBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          sound.unlock();
+          sound.playPickup();
+          setAuthError('');
+          setAuthInfo('');
+          state.introMandatoryAuth = false;
+          state.authMode = 'signin';
+          state.authReturnTo = 'TITLE';
+          setScreen('AUTH');
+        });
+      }
+      if (dom.authBackToHeroBtn) {
+        dom.authBackToHeroBtn.addEventListener('click', () => {
+          if (state.introMandatoryAuth) return;
+          sound.playPickup();
+          if (state.authReturnTo === 'TITLE') {
+            state.authReturnTo = '';
+            setScreen('TITLE');
+            return;
+          }
+          state.heroSelectOrigin = 'ONBOARDING';
+          state.heroDraftId = state.selectedHero || null;
+          setScreen('HERO_SELECT');
+        });
+      }
+      if (dom.nickBackToHeroBtn) {
+        dom.nickBackToHeroBtn.addEventListener('click', () => {
+          sound.playPickup();
+          try { sound.stopNickVoice(); } catch (_) {}
+          state.heroSelectOrigin = state.nickOrigin === 'POST_INTRO' ? 'POST_INTRO' : 'ONBOARDING';
+          state.heroDraftId = state.selectedHero || null;
+          renderHeroSelectCards();
+          setScreen('HERO_SELECT');
+        });
+      }
+      if (dom.nickInput) {
+        dom.nickInput.addEventListener('input', () => {
+          const raw = dom.nickInput.value;
+          const upper = raw.toUpperCase();
+          if (dom.nickInput.value !== upper) {
+            dom.nickInput.value = upper;
+          }
+          if (nickCheckTimer) clearTimeout(nickCheckTimer);
+          nickVerifiedValue = '';
+          if (dom.nickCount) dom.nickCount.textContent = `${upper.length}/15`;
+          if (/[^A-Z0-9]/.test(upper)) {
+            setNickStatus(tr().nickErrChars, 'err');
+            syncNicknameScreenUI();
+            return;
+          }
+          syncNicknameScreenUI();
+          nickCheckTimer = setTimeout(() => {
+            void evaluateNicknameInput(upper);
+          }, 320);
+        });
+        dom.nickInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' && dom.nickConfirmBtn && !dom.nickConfirmBtn.disabled) {
+            e.preventDefault();
+            dom.nickConfirmBtn.click();
+          }
+        });
+      }
+      if (dom.nickReplayBtn) {
+        dom.nickReplayBtn.addEventListener('click', () => {
+          setNickLangMenuOpen(false);
+          const hId = state.selectedHero === 'ban' ? 'ban' : 'helaine';
+          pickAndPlayNickLine(hId, true);
+        });
+      }
+      if (dom.nickLangBtn) {
+        dom.nickLangBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          sound.playPickup();
+          const willOpen = dom.nickLangWrap && !dom.nickLangWrap.classList.contains('open');
+          setNickLangMenuOpen(willOpen);
+        });
+      }
+      document.querySelectorAll('.nick-lang-option').forEach((opt) => {
+        opt.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const code = opt.getAttribute('data-nick-lang');
+          setNickLangMenuOpen(false);
+          if (!code || !I18N[code] || code === state.lang) return;
+          state.lang = code;
+          try { localStorage.setItem('blok8x8_lang_pref', code); } catch (_) {}
+          sound.playPickup();
+          applyLocalization();
+          const curVal = dom.nickInput ? dom.nickInput.value.trim().toUpperCase() : '';
+          if (dom.nickStatusBox && dom.nickStatusBox.textContent) {
+            if (!curVal) {
+              setNickStatus('', '');
+            } else if (curVal === 'BAN' || curVal === 'HELAINE') {
+              setNickStatus(tr().nickErrReserved, 'err');
+            } else {
+              void evaluateNicknameInput(curVal);
+            }
+          }
+          const hId = state.selectedHero === 'ban' ? 'ban' : 'helaine';
+          pickAndPlayNickLine(hId, false);
+        });
+      });
+      document.addEventListener('click', (e) => {
+        if (dom.nickLangWrap && dom.nickLangWrap.classList.contains('open') && !dom.nickLangWrap.contains(e.target)) {
+          setNickLangMenuOpen(false);
+        }
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && dom.nickLangWrap && dom.nickLangWrap.classList.contains('open')) {
+          setNickLangMenuOpen(false);
+        }
+      });
+      if (dom.nickRandomBtn) {
+        dom.nickRandomBtn.addEventListener('click', () => {
+          sound.playPickup();
+          void generateRandomAvailableNickname();
+        });
+      }
+      if (dom.nickConfirmBtn) {
+        dom.nickConfirmBtn.addEventListener('click', async () => {
+          const authApi = window.DragonsAuth;
+          if (nickBusy) return;
+          const val = (dom.nickInput ? dom.nickInput.value : '').trim().toUpperCase();
+          const v = (authApi && typeof authApi.validateNicknameFormat === 'function')
+            ? authApi.validateNicknameFormat(val)
+            : validateNicknameLocal(val);
+          if (!v.ok) {
+            setNickStatus(formatNickError(v.reason), 'err');
+            if (v.reason === 'reserved') {
+              try { sound.playAirReservedVoice(state.lang); } catch (_) {}
+              haptic([40, 30, 60]);
+              if (dom.nickInput) {
+                dom.nickInput.classList.remove('air-shake');
+                void dom.nickInput.offsetWidth;
+                dom.nickInput.classList.add('air-shake');
+              }
+            }
+            syncNicknameScreenUI();
+            return;
+          }
+          const curUser = (authApi && typeof authApi.getUser === 'function') ? authApi.getUser() : null;
+          if (!curUser || !authApi || typeof authApi.claimNickname !== 'function') {
+            // Guest mode: save nickname locally and proceed to block picker / game!
+            state.guestNickname = v.normalized;
+            state.nickOrigin = '';
+            saveProgress();
+            syncSettingsUI();
+            showToast(v.normalized, HEROES[state.selectedHero === 'ban' ? 'ban' : 'helaine'].name);
+            sound.playCoin();
+            setScreen('PLAYING');
+            if (state.introPendingBlockPicker) {
+              setTimeout(() => {
+                if (state.screen === 'PLAYING' && state.introPendingBlockPicker) {
+                  openBlockStylePicker();
+                }
+              }, 80);
+            }
+            return;
+          }
+          nickBusy = true;
+          syncNicknameScreenUI();
+          try {
+            const claimed = await authApi.claimNickname(v.normalized);
+            const cur = authApi.getUser();
+            if (cur) {
+              try {
+                await authApi.saveCloudSaveNow(cur.uid, buildCloudSavePayload());
+              } catch (_) {}
+            }
+            state.guestNickname = '';
+            state.nickOrigin = '';
+            saveProgress();
+            syncSettingsUI();
+            showToast(claimed, HEROES[state.selectedHero === 'ban' ? 'ban' : 'helaine'].name);
+            sound.playCoin();
+            setScreen('PLAYING');
+            if (state.introPendingBlockPicker) {
+              setTimeout(() => {
+                if (state.screen === 'PLAYING' && state.introPendingBlockPicker) {
+                  openBlockStylePicker();
+                }
+              }, 80);
+            }
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : String(err);
+            if (msg.includes('NICKNAME_TAKEN')) {
+              nickVerifiedValue = '';
+              setNickStatus(tr().nickErrTaken, 'err');
+            } else if (msg.includes('NICKNAME_ALREADY_SET')) {
+              setNickStatus(tr().nickErrAlreadySet, 'err');
+            } else {
+              setNickStatus(tr().nickErrSave, 'err');
+            }
+          } finally {
+            nickBusy = false;
+            syncNicknameScreenUI();
+          }
+        });
+      }
+      if (dom.switchAccountBtn) {
+        dom.switchAccountBtn.addEventListener('click', () => {
+          sound.playPickup();
+          void runGoogleAuthFlow('switch');
+        });
+      }
+      if (dom.logoutBtn) {
+        dom.logoutBtn.addEventListener('click', async () => {
+          const authApi = window.DragonsAuth;
+          if (!authApi || state.authBusy) return;
+          state.authBusy = true;
+          syncSettingsUI();
+          try {
+            const cur = authApi.getUser();
+            if (cur && cur.uid) {
+              // Persist latest full progress locally under this user's UID key before signing out
+              saveProgress();
+              try { await authApi.flushCloudSave(buildCloudSavePayload()); } catch (_) {}
+            }
+            // Do NOT delete `${SAVE_KEY}_${cur.uid}` on logout — only Account Delete should erase it!
+            try { localStorage.removeItem(SAVE_KEY); } catch (_) {}
+            hydratedAuthUid = null;
+            await authApi.signOutUser();
+            resetLocalProgressForAccountSwitch();
+            nickVerifiedValue = '';
+            if (dom.nickInput) dom.nickInput.value = '';
+            setNickStatus('', '');
+            setAuthError('');
+            setAuthInfo('');
+            if (typeof resetGame === 'function') resetGame();
+            closeSettingsOverlay();
+            applyLocalization();
+            state.introMandatoryAuth = false;
+            state.authReturnTo = '';
+            state.heroSelectOrigin = 'ONBOARDING';
+            state.heroDraftId = null;
+            if (dom.heroQuoteBox) dom.heroQuoteBox.classList.remove('show');
+            showToast(tr().loggedOutToast, '');
+            // Log out returns directly to the start (TITLE) screen where Sign In is readily available
+            setScreen('TITLE');
+          } finally {
+            state.authBusy = false;
+            syncSettingsUI();
+            syncAuthScreenUI();
+          }
+        });
+      }
+
+      // Delete Account Modal + Simple Math Captcha
+      let delCaptchaA = 2;
+      let delCaptchaB = 2;
+      let delBusy = false;
+
+      function generateDeleteCaptcha() {
+        delCaptchaA = Math.floor(Math.random() * 9) + 1;
+        delCaptchaB = Math.floor(Math.random() * 9) + 1;
+        if (dom.delCaptchaExpr) dom.delCaptchaExpr.textContent = `${delCaptchaA} + ${delCaptchaB} = ?`;
+        if (dom.delCaptchaInput) dom.delCaptchaInput.value = '';
+        if (dom.delErrorText) dom.delErrorText.textContent = '';
+        if (dom.delConfirmBtn) dom.delConfirmBtn.disabled = true;
+      }
+
+      function syncDeleteConfirmState() {
+        if (!dom.delConfirmBtn || !dom.delCaptchaInput) return;
+        const val = dom.delCaptchaInput.value.trim();
+        const ans = delCaptchaA + delCaptchaB;
+        dom.delConfirmBtn.disabled = delBusy || val === '' || Number(val) !== ans;
+        dom.delConfirmBtn.textContent = delBusy ? tr().delDeleting : tr().delConfirmBtn;
+      }
+
+      function openDeleteAccountOverlay() {
+        const authApi = window.DragonsAuth;
+        if (!authApi || !authApi.getUser()) return;
+        sound.playPickup();
+        markOverlayOpened();
+        generateDeleteCaptcha();
+        state.modal = 'DELETE_ACCOUNT';
+        if (dom.deleteAccountOverlay) dom.deleteAccountOverlay.classList.add('active');
+        setTimeout(() => {
+          try { if (dom.delCaptchaInput) dom.delCaptchaInput.focus(); } catch (_) {}
+        }, 60);
+      }
+
+      function closeDeleteAccountOverlay() {
+        if (delBusy) return;
+        if (dom.deleteAccountOverlay) dom.deleteAccountOverlay.classList.remove('active');
+        if (state.modal === 'DELETE_ACCOUNT') {
+          state.modal = dom.settingsOverlay && dom.settingsOverlay.classList.contains('active') ? 'SETTINGS' : 'NONE';
+        }
+      }
+
+      if (dom.deleteAccountBtn) {
+        dom.deleteAccountBtn.addEventListener('click', openDeleteAccountOverlay);
+      }
+      if (dom.delCloseBtn) dom.delCloseBtn.addEventListener('click', closeDeleteAccountOverlay);
+      if (dom.delCancelBtn) dom.delCancelBtn.addEventListener('click', closeDeleteAccountOverlay);
+      if (dom.deleteAccountOverlay) {
+        dom.deleteAccountOverlay.addEventListener('click', (e) => {
+          if (e.target === dom.deleteAccountOverlay && canBackdropCloseOverlay()) closeDeleteAccountOverlay();
+        });
+      }
+      if (dom.delCaptchaRefreshBtn) {
+        dom.delCaptchaRefreshBtn.addEventListener('click', () => {
+          sound.playPickup();
+          generateDeleteCaptcha();
+        });
+      }
+      if (dom.delCaptchaInput) {
+        dom.delCaptchaInput.addEventListener('input', () => {
+          dom.delCaptchaInput.value = dom.delCaptchaInput.value.replace(/[^0-9]/g, '');
+          if (dom.delErrorText) dom.delErrorText.textContent = '';
+          syncDeleteConfirmState();
+        });
+        dom.delCaptchaInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' && dom.delConfirmBtn && !dom.delConfirmBtn.disabled) {
+            e.preventDefault();
+            dom.delConfirmBtn.click();
+          }
+        });
+      }
+      if (dom.delConfirmBtn) {
+        dom.delConfirmBtn.addEventListener('click', async () => {
+          const authApi = window.DragonsAuth;
+          if (!authApi || delBusy) return;
+          const val = (dom.delCaptchaInput ? dom.delCaptchaInput.value : '').trim();
+          if (val === '' || Number(val) !== delCaptchaA + delCaptchaB) {
+            if (dom.delErrorText) dom.delErrorText.textContent = tr().delWrongCaptcha;
+            return;
+          }
+          delBusy = true;
+          syncDeleteConfirmState();
+          syncSettingsUI();
+          try {
+            const cur = authApi.getUser();
+            const uidToClear = cur ? cur.uid : '';
+            await authApi.deleteAccountAndData();
+            if (uidToClear) {
+              try { localStorage.removeItem(`${SAVE_KEY}_${uidToClear}`); } catch (_) {}
+            }
+            try { localStorage.removeItem(SAVE_KEY); } catch (_) {}
+            resetLocalProgressForAccountSwitch();
+            nickVerifiedValue = '';
+            if (dom.nickInput) dom.nickInput.value = '';
+            setNickStatus('', '');
+            setAuthError('');
+            setAuthInfo('');
+            if (typeof resetGame === 'function') resetGame();
+            delBusy = false;
+            closeDeleteAccountOverlay();
+            closeSettingsOverlay();
+            applyLocalization();
+            state.heroSelectOrigin = 'ONBOARDING';
+            state.heroDraftId = null;
+            if (dom.heroQuoteBox) dom.heroQuoteBox.classList.remove('show');
+            showToast(tr().delSuccessToast, '');
+            renderHeroSelectCards();
+            setScreen('HERO_SELECT');
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : String(err);
+            if (dom.delErrorText) {
+              dom.delErrorText.textContent = msg.includes('REQUIRES_RECENT_LOGIN')
+                ? tr().delRequiresRecentLogin
+                : tr().delErrorGeneric;
+            }
+          } finally {
+            delBusy = false;
+            syncDeleteConfirmState();
+            syncSettingsUI();
+            syncAuthScreenUI();
+          }
+        });
+      }
+
+      // Sync UI whenever Firebase auth state finishes initializing
+      function bindAuthListener() {
+        const authApi = window.DragonsAuth;
+        if (!authApi || typeof authApi.onAuthChange !== 'function') return false;
+        authApi.onAuthChange(async (user) => {
+          syncSettingsUI();
+          syncAuthScreenUI();
+          if (user && state.screen === 'TITLE' && hydratedAuthUid !== user.uid) {
+            hydratedAuthUid = user.uid;
+            // Hydrate per-UID local backup first (preserves items, badges, quests, stats, promo codes, streak)
+            let hasLocalSave = false;
+            try {
+              hasLocalSave = Boolean(localStorage.getItem(`${SAVE_KEY}_${user.uid}`));
+            } catch (_) {}
+            resetLocalProgressForAccountSwitch();
+            if (hasLocalSave) {
+              loadProgress();
+            }
+            try {
+              const cloud = await authApi.loadCloudSave(user.uid);
+              if (authApi.getUser()?.uid !== user.uid) return;
+              if (cloud) {
+                applyCloudSaveToState(cloud);
+                applyLocalization();
+              } else if (hasLocalSave) {
+                applyLocalization();
+              }
+            } catch (_) {
+              if (hasLocalSave) applyLocalization();
+            }
+          } else if (!user) {
+            hydratedAuthUid = null;
+          }
+        });
+        return true;
+      }
+      if (!bindAuthListener()) {
+        window.addEventListener('dragons-auth-ready', bindAuthListener, { once: true });
+      }
+
+      dom.albumCloseBtn.addEventListener('click', closeAlbumOverlay);
+      if (dom.tabDragonsBtn) dom.tabDragonsBtn.addEventListener('click', () => { sound.playPickup(); setSanctumTab('dragons'); });
+      if (dom.tabTeamBtn) dom.tabTeamBtn.addEventListener('click', () => { sound.playPickup(); setSanctumTab('team'); });
+      if (dom.heroCloseBtn) dom.heroCloseBtn.addEventListener('click', closeHeroOverlay);
+      if (dom.heroOverlay) dom.heroOverlay.addEventListener('click', (e) => {
+        if (e.target === dom.heroOverlay && canBackdropCloseOverlay()) closeHeroOverlay();
+      });
+      dom.albumOverlay.addEventListener('click', (e) => {
+        if (e.target === dom.albumOverlay && canBackdropCloseOverlay()) closeAlbumOverlay();
+      });
+
+      dom.settingsCloseBtn.addEventListener('click', closeSettingsOverlay);
+      dom.settingsOverlay.addEventListener('click', (e) => {
+        if (dom.settingsStyleWrap && !dom.settingsStyleWrap.contains(e.target)) {
+          setSettingsStyleMenuOpen(false);
+        }
+        if (e.target === dom.settingsOverlay && canBackdropCloseOverlay()) closeSettingsOverlay();
+      });
+      if (dom.settingsStyleBtn) {
+        dom.settingsStyleBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          sound.unlock();
+          sound.playPickup();
+          const willOpen = !dom.settingsStyleWrap.classList.contains('open');
+          setSettingsStyleMenuOpen(willOpen);
+        });
+      }
+      if (dom.bspConfirmBtn) {
+        dom.bspConfirmBtn.addEventListener('click', confirmBlockStylePicker);
+      }
+      syncBlockStyleUI();
+
+      dom.promoCloseBtn.addEventListener('click', closePromoOverlay);
+      dom.promoOverlay.addEventListener('click', (e) => {
+        if (e.target === dom.promoOverlay && canBackdropCloseOverlay()) closePromoOverlay();
+      });
+      dom.promoRedeemBtn.addEventListener('click', redeemPromoCode);
+      dom.promoInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') redeemPromoCode();
+      });
+
+      dom.shopCloseBtn.addEventListener('click', closeShopOverlay);
+      dom.shopOverlay.addEventListener('click', (e) => {
+        if (e.target === dom.shopOverlay && canBackdropCloseOverlay()) closeShopOverlay();
+      });
+      if (dom.shopPromoBtn) {
+        dom.shopPromoBtn.addEventListener('click', () => {
+          openPromoOverlay(true);
+        });
+      }
+
+      if (dom.questsCloseBtn) dom.questsCloseBtn.addEventListener('click', closeQuestsOverlay);
+      if (dom.questsOverlay) {
+        dom.questsOverlay.addEventListener('click', (e) => {
+          if (e.target === dom.questsOverlay && canBackdropCloseOverlay()) closeQuestsOverlay();
+        });
+      }
+      if (dom.qTabDailyBtn) {
+        dom.qTabDailyBtn.addEventListener('click', () => {
+          state.questsTab = 'DAILY';
+          sound.playPickup();
+          renderQuestsOverlay();
+        });
+      }
+      if (dom.qTabSeasonBtn) {
+        dom.qTabSeasonBtn.addEventListener('click', () => {
+          state.questsTab = 'SEASON';
+          sound.playPickup();
+          renderQuestsOverlay();
+        });
+      }
+      if (dom.qTabBadgesBtn) {
+        dom.qTabBadgesBtn.addEventListener('click', () => {
+          state.questsTab = 'BADGES';
+          sound.playPickup();
+          renderQuestsOverlay();
+        });
+      }
+
+      dom.changeHeroBtn.addEventListener('click', () => {
+        // Open Character Select in inspection mode showing both heroes' full live stats & levels!
+        // Gold is ONLY deducted when confirming a switch to a different hero.
+        closeSettingsOverlay();
+        state.heroSelectOrigin = 'SETTINGS';
+        state.heroDraftId = state.selectedHero || 'helaine';
+        dom.heroQuoteBox.classList.remove('show');
+        renderHeroSelectCards();
+        setScreen('HERO_SELECT');
+      });
+
+      dom.watchAdGoldBtn.addEventListener('click', () => {
+        startRewardedGoldAd();
+      });
+
+      document.querySelectorAll('.lang-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const code = btn.getAttribute('data-lang');
+          if (I18N[code]) {
+            state.lang = code;
+            saveProgress();
+            applyLocalization();
+            sound.playPickup();
+          }
+        });
+      });
+
+      dom.toggleMusicBtn.addEventListener('click', () => {
+        sound.musicMuted = !sound.musicMuted;
+        saveProgress();
+        syncSettingsUI();
+        sound.playPickup();
+      });
+
+      dom.toggleSfxBtn.addEventListener('click', () => {
+        sound.muted = !sound.muted;
+        saveProgress();
+        syncSettingsUI();
+        if (!sound.muted) sound.playPickup();
+      });
+
+      dom.toggleVibBtn.addEventListener('click', () => {
+        state.vibrationEnabled = !state.vibrationEnabled;
+        saveProgress();
+        syncSettingsUI();
+        haptic(20);
+        sound.playPickup();
+      });
+

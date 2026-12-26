@@ -1,0 +1,6 @@
+{
+  "name": "8x8 Dragons",
+  "description": "8x8 Dragons — Fantasy hybrid block puzzle featuring Helaine and Ban, five evolving elemental dragons, hero buffs, and cinematic dragon powers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

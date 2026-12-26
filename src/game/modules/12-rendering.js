@@ -1,0 +1,4837 @@
+      // =========================================================================
+      // 11. RENDERING (BACKGROUND, HUD, STAGE, BOARD, JOKERS, DOCK, MODALS)
+      // =========================================================================
+      function drawOuterElementalVFX(themePet, w, h, burst) {
+        const bx = layout.boardX;
+        const by = layout.boardY;
+        const bw = layout.boardW;
+        const id = themePet ? themePet.id : 'astral';
+        const time = state.time;
+
+        // 1. Soft atmospheric margin vignettes (glowing outer edges reacting to line clears / combos)
+        ctx.save();
+        const edgeColor =
+          id === 'water_dragon' ? [38, 178, 240] :
+          id === 'earth_dragon' ? [66, 212, 128] :
+          id === 'fire_dragon' ? [255, 108, 38] :
+          id === 'lightning_dragon' ? [255, 214, 72] :
+          id === 'air_dragon' ? [188, 224, 255] :
+          [82, 134, 255];
+        const [cr, cg, cb] = edgeColor;
+        const pulse = 0.78 + 0.22 * Math.sin(time * 1.45);
+        const sideAlpha = (0.14 + burst * 0.24) * pulse;
+        const botAlpha = (0.16 + burst * 0.22) * pulse;
+
+        // Left & right ambient elemental edge washes
+        const leftWash = ctx.createLinearGradient(0, 0, Math.max(44, bx + 48), 0);
+        leftWash.addColorStop(0, `rgba(${cr},${cg},${cb},${sideAlpha})`);
+        leftWash.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
+        ctx.fillStyle = leftWash;
+        ctx.fillRect(0, layout.headerH * 0.6, Math.max(44, bx + 48), h - layout.headerH * 0.6);
+
+        const rightStart = Math.min(w - 44, bx + bw - 48);
+        const rightWash = ctx.createLinearGradient(w, 0, rightStart, 0);
+        rightWash.addColorStop(0, `rgba(${cr},${cg},${cb},${sideAlpha})`);
+        rightWash.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
+        ctx.fillStyle = rightWash;
+        ctx.fillRect(rightStart, layout.headerH * 0.6, w - rightStart, h - layout.headerH * 0.6);
+
+        // Bottom ambient glow rising gently beneath dock
+        const botWash = ctx.createLinearGradient(0, h, 0, Math.max(by + bw * 0.6, h - 260));
+        botWash.addColorStop(0, `rgba(${cr},${cg},${cb},${botAlpha})`);
+        botWash.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
+        ctx.fillStyle = botWash;
+        ctx.fillRect(0, Math.max(by + bw * 0.6, h - 260), w, 260);
+
+        if (!REDUCED_MOTION) {
+          // Helper to map an ambient particle strictly outside the central 8x8 board region
+          const marginWidth = Math.max(26, bx - 4);
+          const getFlankX = (fx) => {
+            if (marginWidth >= 34) {
+              return fx.side === 0
+                ? 4 + fx.band * (marginWidth - 8)
+                : bx + bw + 4 + fx.band * (marginWidth - 8);
+            }
+            // Narrow mobile portrait: hug left/right perimeter strips so board blocks stay untouched
+            return fx.side === 0
+              ? fx.band * Math.max(18, bx + 14)
+              : w - fx.band * Math.max(18, w - (bx + bw) + 14);
+          };
+
+          if (id === 'water_dragon') {
+            // Undulating caustic light ribbons behind outer flanks
+            ctx.globalCompositeOperation = 'lighter';
+            for (let i = 0; i < 4; i++) {
+              const sideX = i % 2 === 0 ? Math.max(10, bx * 0.45) : Math.min(w - 10, bx + bw + (w - bx - bw) * 0.55);
+              const waveY = ((time * 28 + i * 190) % (h + 180)) - 90;
+              ctx.strokeStyle = `rgba(125, 232, 255, ${(0.08 + burst * 0.14) * pulse})`;
+              ctx.lineWidth = 2.4;
+              ctx.beginPath();
+              ctx.moveTo(sideX + Math.sin(time * 1.8 + i) * 14, waveY);
+              ctx.quadraticCurveTo(
+                sideX - Math.cos(time * 1.5 + i) * 18, waveY + 65,
+                sideX + Math.sin(time * 1.6 + i + 1.2) * 14, waveY + 130
+              );
+              ctx.stroke();
+            }
+            // Rising glassy water bubbles
+            ctx.globalCompositeOperation = 'source-over';
+            for (let i = 0; i < 20; i++) {
+              const fx = state.elementalFx[i];
+              const px = getFlankX(fx) + Math.sin(time * 1.8 + fx.sway) * 6;
+              const py = fx.y * h;
+              const r = 1.8 + fx.r * 0.85;
+              const a = (fx.alpha * 0.65 + burst * 0.25) * (0.65 + 0.35 * Math.sin(time * 2.5 + fx.sway));
+              ctx.strokeStyle = `rgba(170, 240, 255, ${a})`;
+              ctx.lineWidth = 1.0;
+              ctx.beginPath();
+              ctx.arc(px, py, r, 0, Math.PI * 2);
+              ctx.stroke();
+              ctx.fillStyle = `rgba(225, 250, 255, ${a * 0.7})`;
+              ctx.beginPath();
+              ctx.arc(px - r * 0.32, py - r * 0.32, r * 0.24, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          } else if (id === 'fire_dragon') {
+            // Rising warm ember sparks & bright golden flare on combo
+            ctx.globalCompositeOperation = 'lighter';
+            for (let i = 0; i < 30; i++) {
+              const fx = state.elementalFx[i];
+              const inBottomZone = fx.y > 0.74;
+              const px = inBottomZone
+                ? fx.x * w + Math.sin(time * 3.1 + fx.sway) * 14
+                : getFlankX(fx) + Math.sin(time * 2.9 + fx.sway) * 10;
+              const py = fx.y * h;
+              const flicker = 0.55 + 0.45 * Math.sin(time * 9 + fx.sway);
+              const a = (fx.alpha * 0.82 + burst * 0.36) * flicker;
+              const r = 1.2 + fx.r * 0.5;
+              ctx.fillStyle = i % 3 === 0 ? `rgba(255, 232, 130, ${a})` : `rgba(255, 118, 42, ${a})`;
+              ctx.beginPath();
+              ctx.ellipse(px, py, r * 0.75, r * 1.45, Math.sin(time * 2 + fx.sway) * 0.3, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          } else if (id === 'earth_dragon') {
+            // Floating emerald pollen motes & tiny curved leaf flecks
+            for (let i = 0; i < 24; i++) {
+              const fx = state.elementalFx[i];
+              const px = getFlankX(fx) + Math.sin(time * 1.4 + fx.sway) * 9;
+              const py = fx.y * h;
+              const a = (fx.alpha * 0.72 + burst * 0.28) * (0.65 + 0.35 * Math.sin(time * 2.1 + fx.sway));
+              if (i % 3 === 0) {
+                ctx.save();
+                ctx.translate(px, py);
+                ctx.rotate(fx.rot);
+                ctx.fillStyle = `rgba(116, 235, 152, ${a * 0.85})`;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 3.6 + fx.r * 0.35, 1.5 + fx.r * 0.14, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+              } else {
+                ctx.fillStyle = `rgba(218, 255, 178, ${a})`;
+                ctx.beginPath();
+                ctx.arc(px, py, 1.2 + fx.r * 0.34, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            }
+          } else if (id === 'lightning_dragon') {
+            // Charged gold sparks + thin crackling outer margin arcs
+            ctx.globalCompositeOperation = 'lighter';
+            for (let i = 0; i < 20; i++) {
+              const fx = state.elementalFx[i];
+              const px = getFlankX(fx) + Math.sin(time * 6 + fx.sway) * 5;
+              const py = fx.y * h;
+              const flicker = 0.35 + 0.65 * Math.abs(Math.sin(time * 14 + fx.sway));
+              ctx.fillStyle = `rgba(255, 234, 128, ${(fx.alpha * 0.65 + burst * 0.35) * flicker})`;
+              ctx.beginPath();
+              ctx.arc(px, py, 1.2 + fx.r * 0.32, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            for (const arc of state.outerArcs) {
+              const u = arc.t / arc.dur;
+              const alpha = (1 - u) * (0.48 + burst * 0.42);
+              ctx.strokeStyle = `rgba(255, 240, 152, ${alpha})`;
+              ctx.lineWidth = 1.9 * (1 - u * 0.4);
+              ctx.beginPath();
+              arc.segs.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+              ctx.stroke();
+              ctx.strokeStyle = `rgba(255, 255, 255, ${alpha * 0.78})`;
+              ctx.lineWidth = 0.8;
+              ctx.stroke();
+            }
+          } else if (id === 'air_dragon') {
+            // Silky diagonal wind streams sweeping across outer canvas
+            ctx.globalCompositeOperation = 'lighter';
+            for (let i = 0; i < 14; i++) {
+              const fx = state.elementalFx[i];
+              const sx = fx.x * w;
+              const sy = fx.y * h;
+              // Skip drawing bright segments directly behind center board to preserve contrast
+              if (sx > bx + 8 && sx < bx + bw - 8 && sy > by + 8 && sy < by + bw - 8) continue;
+              const len = fx.len * (0.9 + burst * 0.55);
+              const g = ctx.createLinearGradient(sx - len, sy - len * 0.22, sx, sy);
+              g.addColorStop(0, 'rgba(220, 240, 255, 0)');
+              g.addColorStop(0.5, `rgba(226, 244, 255, ${(0.12 + burst * 0.20) * (0.7 + 0.3 * Math.sin(time * 3 + fx.sway))})`);
+              g.addColorStop(1, 'rgba(255, 255, 255, 0)');
+              ctx.strokeStyle = g;
+              ctx.lineWidth = 1.6;
+              ctx.beginPath();
+              ctx.moveTo(sx - len, sy - len * 0.22);
+              ctx.lineTo(sx, sy);
+              ctx.stroke();
+            }
+          } else {
+            // Astral sapphire-gold default stardust ribbons framing the sanctuary before first summon
+            ctx.globalCompositeOperation = 'lighter';
+            for (let i = 0; i < 18; i++) {
+              const fx = state.elementalFx[i];
+              const px = getFlankX(fx) + Math.sin(time * 1.1 + fx.sway) * 7;
+              const py = fx.y * h;
+              const twinkle = 0.4 + 0.6 * Math.sin(time * 2.8 + fx.sway * 2);
+              const a = (fx.alpha * 0.48 + burst * 0.28) * twinkle;
+              ctx.fillStyle = i % 3 === 0 ? `rgba(255, 230, 152, ${a})` : `rgba(162, 212, 255, ${a})`;
+              ctx.beginPath();
+              ctx.arc(px, py, 1.0 + fx.r * 0.3, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+        ctx.restore();
+      }
+
+      function drawBackground() {
+        const w = layout.w;
+        const h = layout.h;
+        // Entire sanctuary background shifts to the last summoned (or currently active) dragon's elemental theme!
+        const themePet = state.dragonCine ? state.dragonCine.pet : (state.lastDragonId ? PET_MAP[state.lastDragonId] : null);
+        const bg = ctx.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, themePet ? themePet.bgTop : '#1A2054');
+        bg.addColorStop(0.32, themePet ? themePet.bgMid : '#131842');
+        bg.addColorStop(0.7, themePet ? themePet.bgBot : '#0B0F28');
+        bg.addColorStop(1, '#060812');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        const aura = themePet ? themePet.aura : 'rgba(24, 227, 142, 0.42)';
+        const spot = ctx.createRadialGradient(layout.eggX, layout.eggY, 8, layout.eggX, layout.eggY, w * 0.62);
+        spot.addColorStop(0, aura);
+        spot.addColorStop(0.5, themePet ? themePet.aura.replace(/[\d.]+\)$/, '0.16)') : 'rgba(65, 92, 198, 0.15)');
+        spot.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = spot;
+        ctx.fillRect(0, 0, w, h * 0.68);
+
+        // Soft behind-board aura ring pulsing on combos & dragon summons
+        const burst = state.auraBurst || 0;
+        if (burst > 0.01) {
+          const bcx = layout.boardX + layout.boardW / 2;
+          const bcy = layout.boardY + layout.boardW / 2;
+          const halo = ctx.createRadialGradient(bcx, bcy, layout.boardW * 0.34, bcx, bcy, layout.boardW * (0.72 + burst * 0.18));
+          halo.addColorStop(0, themePet ? themePet.aura.replace(/[\d.]+\)$/, `${(0.32 * burst).toFixed(3)})`) : `rgba(110, 178, 255, ${(0.28 * burst).toFixed(3)})`);
+          halo.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = halo;
+          ctx.fillRect(0, Math.max(0, layout.boardY - 120), w, layout.boardW + 240);
+        }
+
+        // Outer elemental ambient VFX (water caustics/bubbles, fire embers, earth leaves, lightning arcs, air streams)
+        drawOuterElementalVFX(themePet, w, h, burst);
+
+        for (const m of state.ambientMotes) {
+          const mx = m.x * w + Math.sin(state.time * 1.1 + m.drift) * 7;
+          const my = m.y * h;
+          // Keep motes very faint if passing directly behind board area
+          const inBoard = mx > layout.boardX && mx < layout.boardX + layout.boardW && my > layout.boardY && my < layout.boardY + layout.boardW;
+          const pulse = (0.55 + 0.45 * Math.sin(state.time * 2.4 + m.drift * 2)) * (inBoard ? 0.25 : 1);
+          ctx.fillStyle = themePet ? themePet.core : `rgba(218, 236, 255, ${m.alpha * pulse})`;
+          ctx.globalAlpha = themePet ? m.alpha * pulse : 1;
+          ctx.beginPath();
+          ctx.arc(mx, my, m.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function drawHudCircleButton(x, y, r, badgeDot, drawIcon) {
+        const g = ctx.createLinearGradient(x, y - r, x, y + r);
+        g.addColorStop(0, 'rgba(34, 42, 78, 0.9)');
+        g.addColorStop(1, 'rgba(12, 16, 36, 0.94)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(232, 196, 108, 0.48)';
+        ctx.lineWidth = 1.25;
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(255, 244, 196, 0.16)';
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.arc(x, y, r - 1.8, Math.PI * 1.1, Math.PI * 1.9);
+        ctx.stroke();
+        drawIcon();
+        if (badgeDot) {
+          ctx.fillStyle = '#FF4D6D';
+          ctx.beginPath();
+          ctx.arc(x + r * 0.68, y - r * 0.68, 5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+        }
+      }
+
+      function drawHeaderHUD() {
+        const y = layout.headerCenterY;
+        const leftX = 14 + layout.safeLeft;
+        const t = tr();
+        ctx.save();
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+
+        // Sculpted fantasy SCORE label & beveled silver metallic value
+        const hudRightLimit = layout.albumBtn ? (layout.albumBtn.x - layout.albumBtn.r - 10) : (layout.w - 130);
+        const availHudW = Math.max(120, hudRightLimit - leftX);
+        const isNarrowHud = layout.w <= 380 || availHudW < 195;
+        const scoreFontPx = isNarrowHud ? 15.5 : 18.5;
+        const bestFontPx = isNarrowHud ? 14 : 16;
+        const labelFontPx = isNarrowHud ? 8 : 8.5;
+
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
+        ctx.shadowBlur = 4;
+        ctx.shadowOffsetY = 1.2;
+        ctx.fillStyle = 'rgba(196, 218, 255, 0.88)';
+        ctx.font = `800 ${labelFontPx}px "Cinzel", Georgia, serif`;
+        ctx.fillText(t.score, leftX, y - 9.5);
+        const scoreStr = Math.round(state.displayScore).toLocaleString();
+        ctx.font = `900 ${scoreFontPx}px "Cinzel", Georgia, serif`;
+        const measuredScoreW = ctx.measureText(scoreStr).width;
+        const scoreGrad = ctx.createLinearGradient(0, y - 2, 0, y + 17);
+        scoreGrad.addColorStop(0, '#FFFFFF');
+        scoreGrad.addColorStop(0.55, '#E4EEFF');
+        scoreGrad.addColorStop(1, '#9EB8E6');
+        ctx.lineWidth = 2.6;
+        ctx.strokeStyle = 'rgba(8, 12, 30, 0.9)';
+        ctx.strokeText(scoreStr, leftX, y + 7.5);
+        ctx.fillStyle = scoreGrad;
+        ctx.fillText(scoreStr, leftX, y + 7.5);
+
+        // Sculpted fantasy BEST label & legendary inner-shimmering royal-gold numerals
+        const minScoreGap = isNarrowHud ? 12 : 18;
+        const scoreAdv = Math.min(availHudW * 0.54, Math.max(isNarrowHud ? 58 : 72, measuredScoreW + minScoreGap));
+        const bestX = leftX + scoreAdv;
+        const maxBestW = Math.max(44, hudRightLimit - bestX);
+        ctx.fillStyle = 'rgba(255, 224, 134, 0.92)';
+        ctx.font = `800 ${labelFontPx}px "Cinzel", Georgia, serif`;
+        ctx.fillText(t.best, bestX, y - 9.5);
+        const bestStr = state.bestScore.toLocaleString();
+        ctx.font = `900 ${bestFontPx}px "Cinzel", Georgia, serif`;
+        let effectiveBestPx = bestFontPx;
+        let bestW = Math.ceil(ctx.measureText(bestStr).width);
+        if (bestW > maxBestW && bestW > 0) {
+          effectiveBestPx = Math.max(10.5, bestFontPx * (maxBestW / bestW));
+          ctx.font = `900 ${effectiveBestPx.toFixed(1)}px "Cinzel", Georgia, serif`;
+          bestW = Math.ceil(ctx.measureText(bestStr).width);
+        }
+        const bestGrad = ctx.createLinearGradient(0, y - 1, 0, y + 16);
+        bestGrad.addColorStop(0, '#FFFDF0');
+        bestGrad.addColorStop(0.38, '#FFE37A');
+        bestGrad.addColorStop(0.72, '#E0A32A');
+        bestGrad.addColorStop(1, '#9E620A');
+        ctx.lineWidth = 2.6;
+        ctx.strokeStyle = 'rgba(28, 15, 2, 0.94)';
+        ctx.strokeText(bestStr, bestX, y + 7.5);
+        ctx.fillStyle = bestGrad;
+        ctx.fillText(bestStr, bestX, y + 7.5);
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetY = 0;
+
+        // Legendary card foil shimmer strictly INSIDE the BEST digits only
+        if (bestW > 2 && !REDUCED_MOTION) {
+          const padB = 4;
+          const offW = bestW + padB * 2;
+          const offH = 26;
+          if (!drawHeaderHUD._bestOff) {
+            drawHeaderHUD._bestOff = document.createElement('canvas');
+          }
+          const bOff = drawHeaderHUD._bestOff;
+          const bScale = Math.min(2, layout.dpr || 2);
+          const targetW = Math.ceil(offW * bScale);
+          const targetH = Math.ceil(offH * bScale);
+          if (bOff.width !== targetW || bOff.height !== targetH) {
+            bOff.width = targetW;
+            bOff.height = targetH;
+          }
+          const bxCtx = bOff.getContext('2d');
+          bxCtx.setTransform(bScale, 0, 0, bScale, 0, 0);
+          bxCtx.clearRect(0, 0, offW, offH);
+          bxCtx.globalCompositeOperation = 'source-over';
+          bxCtx.font = `900 ${effectiveBestPx.toFixed(1)}px "Cinzel", Georgia, serif`;
+          bxCtx.textAlign = 'left';
+          bxCtx.textBaseline = 'middle';
+          bxCtx.fillStyle = '#FFFFFF';
+          bxCtx.fillText(bestStr, padB, offH / 2);
+
+          // Moving diagonal platinum-gold glint + gentle inner sparkle pulse
+          bxCtx.globalCompositeOperation = 'source-atop';
+          const cycle = (state.time % 3.2) / 3.2;
+          const sweepX = -offW * 0.65 + Math.min(1, cycle / 0.58) * (offW * 2.3);
+          if (cycle <= 0.58) {
+            const sg = bxCtx.createLinearGradient(sweepX - 18, 0, sweepX + 18, offH);
+            sg.addColorStop(0, 'rgba(255, 240, 170, 0)');
+            sg.addColorStop(0.35, 'rgba(255, 248, 200, 0.55)');
+            sg.addColorStop(0.5, 'rgba(255, 255, 255, 0.96)');
+            sg.addColorStop(0.65, 'rgba(255, 224, 120, 0.55)');
+            sg.addColorStop(1, 'rgba(255, 210, 80, 0)');
+            bxCtx.fillStyle = sg;
+            bxCtx.fillRect(0, 0, offW, offH);
+          }
+          // Subtle constant warm-gold inner luster so digits always read as legendary
+          const luster = 0.14 + Math.sin(state.time * 3.1) * 0.08;
+          const lg = bxCtx.createLinearGradient(0, 2, 0, offH - 2);
+          lg.addColorStop(0, `rgba(255, 255, 240, ${luster.toFixed(3)})`);
+          lg.addColorStop(0.5, 'rgba(255, 232, 130, 0)');
+          lg.addColorStop(1, `rgba(255, 220, 96, ${(luster * 0.65).toFixed(3)})`);
+          bxCtx.fillStyle = lg;
+          bxCtx.fillRect(0, 0, offW, offH);
+          bxCtx.globalCompositeOperation = 'source-over';
+
+          ctx.drawImage(bOff, 0, 0, targetW, targetH, bestX - padB, y + 7.5 - offH / 2, offW, offH);
+        }
+
+        // Ornate Beveled Treasury Gold Plaque directly BELOW SCORE
+        const pillX = 12 + layout.safeLeft;
+        const pillY = layout.headerH + 8;
+        const pillH = 26;
+        const goldTxt = state.unlimitedGold
+          ? '∞'
+          : state.displayGold >= 100000
+            ? `${(state.displayGold / 1000).toFixed(0)}K`
+            : Math.round(state.displayGold).toLocaleString();
+        ctx.font = state.unlimitedGold ? '900 16px Georgia, serif' : '900 13.5px "Cinzel", Georgia, serif';
+        const pillW = Math.max(78, ctx.measureText(goldTxt).width + 38);
+
+        ctx.save();
+        const pg = ctx.createLinearGradient(pillX, pillY, pillX, pillY + pillH);
+        pg.addColorStop(0, 'rgba(54, 38, 14, 0.94)');
+        pg.addColorStop(0.5, 'rgba(26, 18, 8, 0.95)');
+        pg.addColorStop(1, 'rgba(14, 10, 5, 0.98)');
+        ctx.fillStyle = pg;
+        roundRectPath(ctx, pillX, pillY, pillW, pillH, 7);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 218, 108, 0.8)';
+        ctx.lineWidth = 1.3;
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(255, 245, 198, 0.25)';
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.moveTo(pillX + 8, pillY + 1.8);
+        ctx.lineTo(pillX + pillW - 8, pillY + 1.8);
+        ctx.stroke();
+
+        const coinX = pillX + 14;
+        const coinY = pillY + pillH / 2;
+        const coinScale = 1 + state.goldBump * 0.16;
+        const coinR = 11.4;
+        ctx.save();
+        ctx.translate(coinX, coinY);
+        ctx.scale(coinScale, coinScale);
+        if (dragonCoinImg && dragonCoinImg.complete && dragonCoinImg.naturalWidth > 0) {
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
+          ctx.shadowBlur = 5;
+          ctx.shadowOffsetY = 1.6;
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(dragonCoinImg, -coinR, -coinR, coinR * 2, coinR * 2);
+          ctx.shadowBlur = 0;
+          ctx.shadowOffsetY = 0;
+          // Subtle diagonal golden glint sweep on the forged Dragon Coin
+          const coinCycle = (state.time % 4.6) / 4.6;
+          if (coinCycle < 0.24) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(0, 0, coinR - 0.5, 0, Math.PI * 2);
+            ctx.clip();
+            const gxC = -coinR * 1.4 + (coinCycle / 0.24) * coinR * 2.8;
+            const glintG = ctx.createLinearGradient(gxC - 6, -coinR, gxC + 6, coinR);
+            glintG.addColorStop(0, 'rgba(255,255,255,0)');
+            glintG.addColorStop(0.5, 'rgba(255,248,204,0.46)');
+            glintG.addColorStop(1, 'rgba(255,255,255,0)');
+            ctx.fillStyle = glintG;
+            ctx.fillRect(-coinR, -coinR, coinR * 2, coinR * 2);
+            ctx.restore();
+          }
+        } else {
+          const cg = ctx.createRadialGradient(-2.5, -2.5, 1, 0, 0, 9.2);
+          cg.addColorStop(0, '#FFFBE0');
+          cg.addColorStop(0.55, '#FFD240');
+          cg.addColorStop(1, '#B86E08');
+          ctx.fillStyle = cg;
+          ctx.beginPath(); ctx.arc(0, 0, 9.2, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = 'rgba(255, 244, 190, 0.85)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        ctx.textAlign = 'left';
+        const gTextGrad = ctx.createLinearGradient(0, pillY + 4, 0, pillY + pillH - 4);
+        gTextGrad.addColorStop(0, '#FFFAD4');
+        gTextGrad.addColorStop(0.55, '#FFE074');
+        gTextGrad.addColorStop(1, '#D8961C');
+        ctx.fillStyle = gTextGrad;
+        ctx.font = state.unlimitedGold ? '900 16px Georgia, serif' : '900 13.5px "Cinzel", Georgia, serif';
+        ctx.shadowColor = 'rgba(0,0,0,0.85)';
+        ctx.shadowBlur = 3;
+        ctx.fillText(goldTxt, pillX + 30, pillY + pillH / 2 + 0.8);
+        ctx.restore();
+        ctx.restore();
+
+        // Ornate dark-fantasy plaques beneath Gold counter: PROMO, SHOP, and conditional ADMIN
+        const drawLeftPlaque = (rect, label, topBg, botBg, stroke, gemColor, fg) => {
+          ctx.save();
+          const lg = ctx.createLinearGradient(rect.x, rect.y, rect.x, rect.y + rect.h);
+          lg.addColorStop(0, topBg);
+          lg.addColorStop(1, botBg);
+          ctx.fillStyle = lg;
+          roundRectPath(ctx, rect.x, rect.y, rect.w, rect.h, 5.5);
+          ctx.fill();
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = 1.15;
+          ctx.stroke();
+          // Subtle inner top bevel sheen
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+          ctx.lineWidth = 0.75;
+          ctx.beginPath();
+          ctx.moveTo(rect.x + 6, rect.y + 1.5);
+          ctx.lineTo(rect.x + rect.w - 6, rect.y + 1.5);
+          ctx.stroke();
+          // Tiny faceted diamond jewel marker on the left
+          const dx = rect.x + 9.5;
+          const dy = rect.y + rect.h / 2;
+          ctx.fillStyle = gemColor;
+          ctx.shadowColor = gemColor;
+          ctx.shadowBlur = 5;
+          ctx.beginPath();
+          ctx.moveTo(dx, dy - 3.6);
+          ctx.lineTo(dx + 3.2, dy);
+          ctx.lineTo(dx, dy + 3.6);
+          ctx.lineTo(dx - 3.2, dy);
+          ctx.closePath();
+          ctx.fill();
+          ctx.shadowBlur = 0;
+          // Crisp Cinzel label
+          ctx.fillStyle = fg;
+          ctx.font = '800 8px "Cinzel", Georgia, serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+          ctx.shadowBlur = 2.5;
+          ctx.fillText(label, rect.x + rect.w / 2 + 4, rect.y + rect.h / 2 + 0.6);
+          ctx.restore();
+        };
+        const tHud = tr();
+        drawLeftPlaque(layout.shopBtn, tHud.shopBtn, 'rgba(78, 54, 18, 0.94)', 'rgba(26, 17, 7, 0.96)', 'rgba(255, 218, 102, 0.78)', '#FFE169', '#FFF0B0');
+        drawLeftPlaque(layout.questsBtn, tHud.questsBtn, 'rgba(22, 68, 58, 0.95)', 'rgba(9, 26, 24, 0.97)', 'rgba(96, 240, 186, 0.78)', '#5BFFB8', '#DCFFF0');
+        if (hasClaimableMeta()) {
+          const qb = layout.questsBtn;
+          const pulse = 0.72 + Math.sin(state.time * 6) * 0.28;
+          ctx.save();
+          ctx.fillStyle = '#FF5252';
+          ctx.shadowColor = '#FF5252';
+          ctx.shadowBlur = 7 * pulse;
+          ctx.beginPath();
+          ctx.arc(qb.x + qb.w - 1, qb.y + 1, 4.3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#FFF0D6';
+          ctx.lineWidth = 1.1;
+          ctx.stroke();
+          ctx.restore();
+        }
+        if (state.adminUnlocked) {
+          drawLeftPlaque(layout.adminBtn, 'ADMIN', 'rgba(84, 26, 40, 0.94)', 'rgba(30, 10, 16, 0.96)', 'rgba(255, 143, 163, 0.78)', '#FF758F', '#FFE0E6');
+        }
+
+        // Album / Collection button (with new pet dot!)
+        drawHudCircleButton(layout.albumBtn.x, layout.albumBtn.y, layout.albumBtn.r, state.hasNewPet, () => {
+          const ax = layout.albumBtn.x;
+          const ay = layout.albumBtn.y;
+          ctx.fillStyle = '#FFE07A';
+          roundRectPath(ctx, ax - 7, ay - 7.5, 14, 15, 2.5);
+          ctx.fill();
+          ctx.fillStyle = '#1D2259';
+          ctx.fillRect(ax - 4, ay - 5, 2, 10);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath();
+          ctx.arc(ax + 2, ay, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Settings gear button (Language, Change Hero, Music, SFX, Vibration)
+        drawHudCircleButton(layout.soundBtn.x, layout.soundBtn.y, layout.soundBtn.r, false, () => {
+          const sx = layout.soundBtn.x;
+          const sy = layout.soundBtn.y;
+          ctx.save();
+          ctx.translate(sx, sy);
+          ctx.fillStyle = '#FFFFFF';
+          for (let i = 0; i < 8; i++) {
+            const ang = (i / 8) * Math.PI * 2;
+            ctx.save();
+            ctx.rotate(ang);
+            roundRectPath(ctx, -1.8, -8.8, 3.6, 4.2, 1);
+            ctx.fill();
+            ctx.restore();
+          }
+          ctx.beginPath();
+          ctx.arc(0, 0, 5.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#1C2452';
+          ctx.beginPath();
+          ctx.arc(0, 0, 2.7, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+
+        // Restart button
+        drawHudCircleButton(layout.restartBtn.x, layout.restartBtn.y, layout.restartBtn.r, false, () => {
+          const rx = layout.restartBtn.x;
+          const ry = layout.restartBtn.y;
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = 2;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.arc(rx, ry, 6.2, 0.35, Math.PI * 1.9);
+          ctx.stroke();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath();
+          ctx.moveTo(rx + 3.5, ry - 6.5);
+          ctx.lineTo(rx + 7.5, ry - 2);
+          ctx.lineTo(rx + 1.5, ry - 1.5);
+          ctx.closePath();
+          ctx.fill();
+        });
+      }
+
+      function drawEggShape(cx, cy, r, wobbleRad, crackLevel, flash) {
+        const tier = state.hatchAnim
+          ? state.hatchAnim.hatchedPet
+          : { shellTop: '#96FFD1', shellMid: '#18C97F', shellBot: '#085E45', trim: '#FFD86B', ring: '#45FFA8' };
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(wobbleRad);
+
+        const traceEgg = () => {
+          ctx.beginPath();
+          ctx.moveTo(0, -r * 1.12);
+          ctx.bezierCurveTo(r * 0.68, -r * 1.04, r * 0.96, -r * 0.18, r * 0.86, r * 0.44);
+          ctx.bezierCurveTo(r * 0.78, r * 0.96, r * 0.38, r * 1.05, 0, r * 1.05);
+          ctx.bezierCurveTo(-r * 0.38, r * 1.05, -r * 0.78, r * 0.96, -r * 0.86, r * 0.44);
+          ctx.bezierCurveTo(-r * 0.96, -r * 0.18, -r * 0.68, -r * 1.04, 0, -r * 1.12);
+          ctx.closePath();
+        };
+
+        const sg = ctx.createLinearGradient(-r * 0.7, -r, r * 0.8, r);
+        sg.addColorStop(0, tier.shellTop);
+        sg.addColorStop(0.45, tier.shellMid);
+        sg.addColorStop(1, tier.shellBot);
+        ctx.fillStyle = sg;
+        traceEgg();
+        ctx.fill();
+
+        ctx.save();
+        traceEgg();
+        ctx.clip();
+
+        // Filigree band
+        ctx.strokeStyle = tier.trim || '#FFD86B';
+        ctx.globalAlpha = 0.75;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.95, r * 0.25);
+        ctx.lineTo(-r * 0.4, r * 0.04);
+        ctx.lineTo(0, r * 0.3);
+        ctx.lineTo(r * 0.4, r * 0.04);
+        ctx.lineTo(r * 0.95, r * 0.25);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+
+        // Glossy specular oval
+        const spec = ctx.createLinearGradient(-r * 0.5, -r * 0.85, 0, -r * 0.1);
+        spec.addColorStop(0, 'rgba(255, 255, 255, 0.78)');
+        spec.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = spec;
+        ctx.beginPath();
+        ctx.ellipse(-r * 0.28, -r * 0.42, r * 0.19, r * 0.4, 0.34, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Glowing crack lines during egg hatch animation!
+        if (crackLevel > 0) {
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.shadowColor = '#FFE678';
+          ctx.shadowBlur = 12;
+          ctx.lineWidth = 2.6;
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo(0, -r * 0.7);
+          ctx.lineTo(-r * 0.16, -r * 0.35);
+          ctx.lineTo(r * 0.14, -r * 0.05);
+          ctx.lineTo(-r * 0.18, r * 0.25);
+          if (crackLevel >= 2) {
+            ctx.lineTo(r * 0.2, r * 0.58);
+            ctx.moveTo(-r * 0.16, -r * 0.35);
+            ctx.lineTo(-r * 0.58, -r * 0.12);
+            ctx.moveTo(r * 0.14, -r * 0.05);
+            ctx.lineTo(r * 0.62, -r * 0.2);
+          }
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+        }
+
+        if (flash > 0.01) {
+          ctx.fillStyle = `rgba(255,255,255,${flash * 0.85})`;
+          ctx.fillRect(-r, -r * 1.2, r * 2, r * 2.4);
+        }
+        ctx.restore();
+
+        ctx.strokeStyle = 'rgba(255,255,255,0.52)';
+        ctx.lineWidth = 1.6;
+        traceEgg();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawPerchedShoulderDragon(pet, x, y, portraitSize, time, stage) {
+        if (!pet) return;
+        const meta = dragonPerchMeta[pet.id] || dragonPerchMeta.water_dragon;
+        const img = dragonPerchImages[pet.id];
+        if (!img || !img.complete || img.naturalWidth <= 0) return;
+
+        // Subtle breathing float so the exact painted dragon feels alive on the hero's shoulder
+        const bob = Math.sin(time * 2.8) * (portraitSize * 0.008);
+        const stageScale = stage >= 2 ? 1.08 : stage === 1 ? 1.04 : 1.0;
+        const drawH = portraitSize * 0.285 * meta.scaleMul * stageScale;
+        const aspect = img.naturalWidth / img.naturalHeight;
+        const drawW = drawH * aspect;
+
+        ctx.save();
+        ctx.translate(x, y + bob);
+
+        // Soft elemental aura behind evolved (Young/Adult) perched dragons (no frame or circle!)
+        if (stage >= 1) {
+          const glow = ctx.createRadialGradient(0, -drawH * 0.45, drawW * 0.12, 0, -drawH * 0.45, drawW * 0.72);
+          glow.addColorStop(0, pet.aura);
+          glow.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(0, -drawH * 0.45, drawW * 0.72, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Grounded dark contact shadow directly onto the armor pauldron beneath the dragon's feet
+        ctx.fillStyle = 'rgba(6, 10, 24, 0.46)';
+        ctx.beginPath();
+        ctx.ellipse(0, 2, drawW * 0.26, drawH * 0.045, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Draw the EXACT transparent cutout sprite matching the user's dragon card art!
+        ctx.save();
+        if (meta.flip) ctx.scale(-1, 1);
+        ctx.drawImage(img, -drawW / 2, -drawH * meta.footRatio, drawW, drawH);
+        ctx.restore();
+
+        // Gentle floating sparkles for Young/Adult forms
+        if (stage >= 1) {
+          const sparkCol = stage >= 2 ? '#FFE678' : pet.ring;
+          for (let i = 0; i < (stage >= 2 ? 3 : 2); i++) {
+            const a = time * 2.0 + i * 2.1;
+            const sx = Math.cos(a) * drawW * 0.44;
+            const sy = -drawH * 0.52 + Math.sin(a * 1.4) * drawH * 0.34;
+            ctx.fillStyle = sparkCol;
+            ctx.globalAlpha = 0.65 + 0.35 * Math.sin(time * 5 + i);
+            ctx.beginPath();
+            ctx.arc(sx, sy, stage >= 2 ? 2.2 : 1.6, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+        }
+        ctx.restore();
+      }
+
+      // Live elemental aura orbiting the guardian portrait (matches last hatched / active dragon!)
+      function drawAvatarElementalAura(cx, cy, rx, ry, pet, t, flash, fallbackColor) {
+        const id = pet ? pet.id : 'default';
+        ctx.save();
+        ctx.translate(cx, cy);
+
+        // Soft glowing base rim
+        ctx.strokeStyle = pet ? pet.ring : fallbackColor;
+        ctx.globalAlpha = 0.62 + flash * 0.35;
+        ctx.lineWidth = 2.2;
+        ctx.shadowColor = pet ? pet.ring : fallbackColor;
+        ctx.shadowBlur = 10 + flash * 10;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        const ptOnRim = (ang, pad = 0) => ({
+          x: Math.cos(ang) * (rx + pad),
+          y: Math.sin(ang) * (ry + pad)
+        });
+
+        if (id === 'fire_dragon') {
+          // Animated dancing molten flame tongues & rising ember sparks
+          ctx.globalCompositeOperation = 'lighter';
+          const tongues = 20;
+          for (let i = 0; i < tongues; i++) {
+            const ang = (i / tongues) * Math.PI * 2 + t * 0.55;
+            const flick = 0.55 + 0.45 * Math.sin(t * 9.5 + i * 2.13);
+            const len = 5 + flick * 9 + flash * 6;
+            const base = ptOnRim(ang, -1);
+            const left = ptOnRim(ang - 0.11, -1);
+            const right = ptOnRim(ang + 0.11, -1);
+            const tip = ptOnRim(ang + Math.sin(t * 7 + i) * 0.05, len);
+            const fg = ctx.createLinearGradient(base.x, base.y, tip.x, tip.y);
+            fg.addColorStop(0, 'rgba(255, 240, 150, 0.78)');
+            fg.addColorStop(0.45, 'rgba(255, 118, 22, 0.64)');
+            fg.addColorStop(1, 'rgba(180, 28, 6, 0)');
+            ctx.fillStyle = fg;
+            ctx.beginPath();
+            ctx.moveTo(left.x, left.y);
+            ctx.quadraticCurveTo(tip.x, tip.y, right.x, right.y);
+            ctx.closePath();
+            ctx.fill();
+          }
+          // Rising embers
+          for (let i = 0; i < 8; i++) {
+            const cycle = (t * 0.85 + i * 0.17) % 1;
+            const ang = (i / 8) * Math.PI * 2 + 0.3;
+            const p = ptOnRim(ang, 2 + cycle * 11);
+            ctx.globalAlpha = (1 - cycle) * 0.9;
+            ctx.fillStyle = i % 2 === 0 ? '#FFE88A' : '#FF7824';
+            ctx.beginPath();
+            ctx.arc(p.x, p.y - cycle * 12, 1.4 + (1 - cycle) * 1.4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (id === 'lightning_dragon') {
+          // Crackling jagged electric arcs snapping around the rim
+          ctx.globalCompositeOperation = 'lighter';
+          const bucket = Math.floor(t * 11); // crisp electric frame step (~90ms)
+          const arcs = 4;
+          for (let i = 0; i < arcs; i++) {
+            const seed = Math.sin(bucket * 12.9898 + i * 78.233) * 43758.5453;
+            const frac = seed - Math.floor(seed);
+            const startAng = frac * Math.PI * 2 + t * 1.1;
+            const span = 0.55 + (i % 2) * 0.3;
+            const segs = 7;
+            ctx.beginPath();
+            for (let s = 0; s <= segs; s++) {
+              const a = startAng + (s / segs) * span;
+              const jSeed = Math.sin(bucket * 4.1 + i * 19.3 + s * 31.7);
+              const jitter = (s === 0 || s === segs) ? 0 : jSeed * 6.5;
+              const p = ptOnRim(a, 2 + jitter);
+              if (s === 0) ctx.moveTo(p.x, p.y);
+              else ctx.lineTo(p.x, p.y);
+            }
+            ctx.strokeStyle = 'rgba(255, 206, 48, 0.72)';
+            ctx.lineWidth = 3.2;
+            ctx.stroke();
+            ctx.strokeStyle = '#FFFCE0';
+            ctx.lineWidth = 1.25;
+            ctx.stroke();
+          }
+          // Bright electric sparks
+          for (let i = 0; i < 6; i++) {
+            const a = t * 2.4 + (i / 6) * Math.PI * 2;
+            const p = ptOnRim(a, 3 + Math.sin(t * 15 + i) * 2.5);
+            ctx.globalAlpha = 0.65 + 0.35 * Math.sin(t * 22 + i * 3);
+            ctx.fillStyle = '#FFFAD0';
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 1.8, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (id === 'water_dragon') {
+          // Flowing counter-rotating aqua tidal arcs & luminous droplets
+          ctx.globalCompositeOperation = 'lighter';
+          for (let k = 0; k < 3; k++) {
+            const start = t * (0.95 + k * 0.25) * (k % 2 === 0 ? 1 : -1) + k * 2.1;
+            const pad = 2.5 + k * 2.2;
+            ctx.strokeStyle = k === 1 ? 'rgba(210, 252, 255, 0.72)' : 'rgba(54, 204, 255, 0.62)';
+            ctx.lineWidth = k === 1 ? 1.8 : 2.6;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.ellipse(0, 0, rx + pad, ry + pad, 0, start, start + 1.45);
+            ctx.stroke();
+          }
+          for (let i = 0; i < 9; i++) {
+            const a = t * 0.72 + (i / 9) * Math.PI * 2;
+            const p = ptOnRim(a, 4 + Math.sin(t * 3.8 + i * 1.4) * 3.2);
+            ctx.globalAlpha = 0.62 + 0.3 * Math.sin(t * 4.5 + i);
+            ctx.fillStyle = i % 3 === 0 ? '#FFFFFF' : '#7CE8FF';
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, i % 3 === 0 ? 2.1 : 1.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (id === 'earth_dragon') {
+          // Floating jade crystal/stone shards & emerald spore motes
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.strokeStyle = 'rgba(110, 240, 152, 0.38)';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, rx + 2.5, ry + 2.5, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          for (let i = 0; i < 6; i++) {
+            const a = t * 0.48 + (i / 6) * Math.PI * 2;
+            const p = ptOnRim(a, 5.5 + Math.sin(t * 2.5 + i * 1.8) * 2.2);
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(t * 1.4 + i);
+            ctx.fillStyle = i % 2 === 0 ? '#6EF5A2' : '#E0B962';
+            ctx.strokeStyle = '#0D2618';
+            ctx.lineWidth = 0.8;
+            ctx.beginPath();
+            ctx.moveTo(0, -4);
+            ctx.lineTo(3, 0);
+            ctx.lineTo(0, 4);
+            ctx.lineTo(-3, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+          }
+          ctx.globalCompositeOperation = 'lighter';
+          for (let i = 0; i < 6; i++) {
+            const a = -t * 0.35 + (i / 6) * Math.PI * 2 + 0.5;
+            const p = ptOnRim(a, 3 + Math.cos(t * 3 + i) * 3);
+            ctx.globalAlpha = 0.55 + 0.4 * Math.sin(t * 4 + i * 2);
+            ctx.fillStyle = '#B8FFD2';
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 1.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (id === 'air_dragon') {
+          // Mythic silver-cyan sweeping wind ribbons & starlight sparkles
+          ctx.globalCompositeOperation = 'lighter';
+          for (let k = 0; k < 4; k++) {
+            const start = t * (1.25 + k * 0.18) + (k * Math.PI) / 2;
+            const pad = 2 + (k % 2) * 3.8;
+            ctx.strokeStyle = k % 2 === 0 ? 'rgba(232, 248, 255, 0.78)' : 'rgba(136, 206, 255, 0.55)';
+            ctx.lineWidth = k % 2 === 0 ? 1.9 : 1.3;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.ellipse(0, 0, rx + pad, ry + pad, 0, start, start + 1.05);
+            ctx.stroke();
+          }
+          for (let i = 0; i < 7; i++) {
+            const a = t * 0.6 + (i / 7) * Math.PI * 2;
+            const p = ptOnRim(a, 6 + Math.sin(t * 3.2 + i * 1.9) * 3);
+            const sz = 1.6 + 1.4 * Math.abs(Math.sin(t * 4.2 + i * 2.3));
+            ctx.globalAlpha = 0.6 + 0.4 * Math.sin(t * 5 + i);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y - sz);
+            ctx.lineTo(p.x + sz * 0.4, p.y - sz * 0.4);
+            ctx.lineTo(p.x + sz, p.y);
+            ctx.lineTo(p.x + sz * 0.4, p.y + sz * 0.4);
+            ctx.lineTo(p.x, p.y + sz);
+            ctx.lineTo(p.x - sz * 0.4, p.y + sz * 0.4);
+            ctx.lineTo(p.x - sz, p.y);
+            ctx.lineTo(p.x - sz * 0.4, p.y - sz * 0.4);
+            ctx.closePath();
+            ctx.fill();
+          }
+        } else {
+          // Refined default celestial shimmer arcs before first dragon hatches
+          ctx.globalCompositeOperation = 'lighter';
+          for (let k = 0; k < 2; k++) {
+            const start = t * 0.65 + k * Math.PI;
+            ctx.strokeStyle = 'rgba(255, 228, 138, 0.55)';
+            ctx.lineWidth = 1.6;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.ellipse(0, 0, rx + 3, ry + 3, 0, start, start + 1.15);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+
+      function drawUpperStage() {
+        const cx = layout.eggX;
+        const cy = layout.eggY;
+        const r = layout.eggRadius;
+        const cinePet = state.dragonCine ? state.dragonCine.pet : null;
+        const heroId = state.selectedHero === 'ban' ? 'ban' : 'helaine';
+        const hero = HEROES[heroId];
+        const ringColor = cinePet ? cinePet.ring : hero.ring;
+        const t = tr();
+        const themePet = cinePet || (state.lastDragonId ? PET_MAP[state.lastDragonId] : null);
+        const eggTintColor = themePet ? themePet.ring : hero.ring;
+
+        // Determine whether to show the hero's default baby shoulder dragon OR swap to clean empty-shoulder + perched dragon
+        const defaultShoulderId = heroId === 'ban' ? 'lightning_dragon' : 'water_dragon';
+        const lastRec = themePet ? getDragonRecord(themePet.id) : null;
+        const lastStage = lastRec ? getDragonFormStage(lastRec.level) : 0;
+        const swapShoulderDragon = Boolean(themePet && (themePet.id !== defaultShoulderId || lastStage > 0));
+        const emptyImg = heroId === 'ban' ? heroEggImages.banEmpty : heroEggImages.helaineEmpty;
+        const useEmptyImg = swapShoulderDragon && emptyImg && emptyImg.complete && emptyImg.naturalWidth > 0;
+        const heroImg = useEmptyImg ? emptyImg : heroEggImages[heroId];
+
+        // Draw selected Hero holding the unbroken glowing crystal egg seamlessly in the sanctuary
+        if (heroImg && heroImg.complete && heroImg.naturalWidth > 0) {
+          const stageBodyH = Math.max(122, layout.stageH - layout.headerH);
+          const portraitSize = Math.min(layout.w * 0.62, stageBodyH * 1.18);
+          const launchShake = (state.dragonCine && state.dragonCine.t / state.dragonCine.dur < 0.18) ? Math.sin(state.time * 58) * 3.5 : 0;
+          const wobbleX = launchShake || (state.hatchAnim ? Math.sin(state.hatchAnim.t * 40) * (2.5 + (state.hatchAnim.t / state.hatchAnim.dur) * 4) : 0);
+          const breathY = Math.sin(state.time * 2.1) * 1.8;
+          const px = cx - portraitSize / 2 + wobbleX;
+          const py = cy - portraitSize * 0.5 + breathY - 6;
+
+          ctx.save();
+          // Soft arched medallion frame blended into sanctuary sky
+          ctx.beginPath();
+          ctx.ellipse(cx + wobbleX, cy - 2 + breathY, portraitSize * 0.44, portraitSize * 0.46, 0, 0, Math.PI * 2);
+          ctx.clip();
+          ctx.drawImage(heroImg, px, py, portraitSize, portraitSize);
+
+          // Physically recolor the hero's held crystal egg to permanently stay the last summoned dragon's color!
+          const eggCx = px + portraitSize * 0.50;
+          const eggCy = py + portraitSize * (useEmptyImg ? 0.675 : 0.69);
+          const eggRx = portraitSize * 0.094;
+          const eggRy = portraitSize * 0.132;
+          if (themePet) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.ellipse(eggCx, eggCy, eggRx, eggRy, 0, 0, Math.PI * 2);
+            ctx.clip();
+            ctx.globalCompositeOperation = 'color';
+            ctx.fillStyle = themePet.ring;
+            ctx.globalAlpha = 0.88;
+            ctx.fillRect(eggCx - eggRx - 4, eggCy - eggRy - 4, eggRx * 2 + 8, eggRy * 2 + 8);
+            ctx.globalCompositeOperation = 'screen';
+            const egShell = ctx.createRadialGradient(eggCx - eggRx * 0.25, eggCy - eggRy * 0.2, 2, eggCx, eggCy, eggRy * 1.15);
+            egShell.addColorStop(0, '#FFFFFF');
+            egShell.addColorStop(0.38, themePet.ring);
+            egShell.addColorStop(1, themePet.shellBot);
+            ctx.globalAlpha = 0.56;
+            ctx.fillStyle = egShell;
+            ctx.fillRect(eggCx - eggRx - 4, eggCy - eggRy - 4, eggRx * 2 + 8, eggRy * 2 + 8);
+            ctx.restore();
+          }
+
+          // Subtle flash & warm radiance inside the hero sanctuary during hatch/charge
+          if (state.eggFlash > 0.02) {
+            ctx.fillStyle = `rgba(255, 250, 220, ${state.eggFlash * 0.34})`;
+            ctx.fillRect(px, py, portraitSize, portraitSize);
+          }
+
+          // Feathered edge vignette so portrait melts seamlessly into dragon-tinted background
+          const bgHex = themePet ? themePet.bgTop : '#12163A';
+          const edge = ctx.createRadialGradient(cx + wobbleX, cy - 2 + breathY, portraitSize * 0.28, cx + wobbleX, cy - 2 + breathY, portraitSize * 0.47);
+          edge.addColorStop(0, 'rgba(0,0,0,0)');
+          edge.addColorStop(0.76, 'rgba(10, 12, 24, 0.24)');
+          edge.addColorStop(1, bgHex);
+          ctx.fillStyle = edge;
+          ctx.fillRect(px, py, portraitSize, portraitSize);
+          ctx.restore();
+
+          // Tinted glowing egg aura right over the unbroken crystal egg held in the hero's hands!
+          const eggHandY = eggCy;
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          const egTint = ctx.createRadialGradient(eggCx, eggHandY, 2, eggCx, eggHandY, portraitSize * 0.22);
+          egTint.addColorStop(0, themePet ? themePet.ring : 'rgba(180,245,255,0.4)');
+          egTint.addColorStop(0.42, themePet ? themePet.aura : 'rgba(92,220,255,0.22)');
+          egTint.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.globalAlpha = cinePet ? 0.92 : (themePet ? 0.62 : 0.34);
+          ctx.fillStyle = egTint;
+          ctx.beginPath();
+          ctx.ellipse(eggCx, eggHandY, portraitSize * 0.17, portraitSize * 0.2, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          // Dynamic Elemental Aura Ring matching the last summoned / active dragon (replaces dashed line!)
+          drawAvatarElementalAura(cx + wobbleX, cy - 2 + breathY, portraitSize * 0.445, portraitSize * 0.465, themePet, state.time, state.eggFlash, eggTintColor);
+
+          // Draw exact painted dragon sprite cutout genuinely PERCHED on the hero's empty shoulder pauldron!
+          if (swapShoulderDragon && useEmptyImg) {
+            const perchX = px + portraitSize * (heroId === 'ban' ? 0.742 : 0.752);
+            const perchY = py + portraitSize * (heroId === 'ban' ? 0.525 : 0.538);
+            drawPerchedShoulderDragon(themePet, perchX, perchY, portraitSize, state.time, lastStage);
+          }
+
+          // Hatch crack fissures right over the hero's egg when hatching OR launching/returning a dragon!
+          const cineU = state.dragonCine ? (state.dragonCine.t / state.dragonCine.dur) : -1;
+          const showCrack = Boolean(state.hatchAnim) || (cineU >= 0 && (cineU < 0.22 || cineU > 0.78));
+          if (showCrack) {
+            const cu = state.hatchAnim
+              ? state.hatchAnim.t / state.hatchAnim.dur
+              : (cineU < 0.22 ? Math.min(1, cineU / 0.18) : Math.max(0, 1 - (cineU - 0.78) / 0.22));
+            const crackLvl = cu > 0.55 ? 2 : cu > 0.15 ? 1 : 0;
+            const eg = ctx.createRadialGradient(eggCx, eggHandY, 2, eggCx, eggHandY, 34 + cu * 28);
+            eg.addColorStop(0, `rgba(255, 255, 240, ${0.42 + cu * 0.48})`);
+            eg.addColorStop(0.5, themePet ? themePet.aura : 'rgba(92,240,200,0.45)');
+            eg.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = eg;
+            ctx.beginPath();
+            ctx.arc(eggCx, eggHandY, 34 + cu * 28, 0, Math.PI * 2);
+            ctx.fill();
+            if (crackLvl > 0) {
+              ctx.save();
+              ctx.strokeStyle = '#FFFFFF';
+              ctx.shadowColor = eggTintColor;
+              ctx.shadowBlur = 14;
+              ctx.lineWidth = 2.4;
+              ctx.beginPath();
+              ctx.moveTo(eggCx, eggHandY - 15);
+              ctx.lineTo(eggCx - 6, eggHandY - 4);
+              ctx.lineTo(eggCx + 5, eggHandY + 4);
+              ctx.lineTo(eggCx - 4, eggHandY + 15);
+              if (crackLvl >= 2) {
+                ctx.moveTo(eggCx - 6, eggHandY - 4);
+                ctx.lineTo(eggCx - 19, eggHandY + 2);
+                ctx.moveTo(eggCx + 5, eggHandY + 4);
+                ctx.lineTo(eggCx + 19, eggHandY - 2);
+              }
+              ctx.stroke();
+              ctx.restore();
+            }
+          }
+        } else {
+          // Fallback animated crystal egg before image finishes loading
+          const breath = Math.sin(state.time * 2.4);
+          drawEggShape(cx, cy + breath * 3.2, r * (1 + state.eggPulse * 0.12), Math.sin(state.time * 1.4) * 0.035, 0, state.eggFlash * 0.72);
+        }
+
+        // AAA Dark-Fantasy Dragon EXP & Evolution Meters (exact right-side position preserved, exact Dragon colors)
+        const dStrip = layout.dragonStrip || {
+          x: layout.w - 112 - 8 - layout.safeRight,
+          y: layout.headerH + 6,
+          w: 112,
+          h: Math.max(17.5, Math.min(20.5, Math.floor((Math.max(102, layout.stageH - layout.headerH - 12) - 2.8 * 4) / 5))),
+          gap: 2.8
+        };
+        const stripW = dStrip.w;
+        const stripGap = dStrip.gap;
+        const stripH = dStrip.h;
+        const stripX = dStrip.x;
+        const stripStartY = dStrip.y;
+        const shortNames = t.shortNames || { water_dragon: 'WATER', earth_dragon: 'EARTH', fire_dragon: 'FIRE', lightning_dragon: 'LIGHTNING', air_dragon: 'AIR' };
+        const ELEM_BAR_THEME = {
+          water_dragon:     { edge: '#32A8FF', dark: '#04225C', mid: '#0C6EE8', bright: '#68CBFF', spec: '#E6F7FF', text: '#D8F2FF' },
+          earth_dragon:     { edge: '#26DF7A', dark: '#023B1F', mid: '#099E52', bright: '#4BF29B', spec: '#E6FFF2', text: '#D9FFEA' },
+          fire_dragon:      { edge: '#FF2A4B', dark: '#4A0410', mid: '#C40C2B', bright: '#FF4769', spec: '#FFE0E6', text: '#FFE2E8' },
+          lightning_dragon: { edge: '#FFE31A', dark: '#4A3C00', mid: '#D4B200', bright: '#FFF04D', spec: '#FFFFE0', text: '#FFF9CC' },
+          air_dragon:       { edge: '#DCEEFF', dark: '#1B2B44', mid: '#7CA3CC', bright: '#D4EBFF', spec: '#FFFFFF', text: '#F2F9FF' }
+        };
+        const chamferRect = (c, x, y, w, h, ch) => {
+          c.beginPath();
+          c.moveTo(x + ch, y);
+          c.lineTo(x + w - ch, y);
+          c.lineTo(x + w, y + ch);
+          c.lineTo(x + w, y + h - ch);
+          c.lineTo(x + w - ch, y + h);
+          c.lineTo(x + ch, y + h);
+          c.lineTo(x, y + h - ch);
+          c.lineTo(x, y + ch);
+          c.closePath();
+        };
+        PETS.forEach((p, i) => {
+          const rec = getDragonRecord(p.id);
+          const isUnlockedBar = Boolean(state.unlockedPets && state.unlockedPets[p.id]);
+          const pendingE = (!isUnlockedBar && state.pendingDragonExp) ? (Number(state.pendingDragonExp[p.id]) || 0) : 0;
+          const displayExp = isUnlockedBar ? rec.exp : pendingE;
+          const tier = getDragonTier(rec.level);
+          const buffed = isDragonBuffed(p.id);
+          const barFlash = (state.dragonBarFlash && state.dragonBarFlash[p.id]) ? state.dragonBarFlash[p.id] : 0;
+          const gainObj = state.dragonBarGain && state.dragonBarGain[p.id];
+          const et = ELEM_BAR_THEME[p.id] || ELEM_BAR_THEME.water_dragon;
+          const nextE = rec.level >= 50 ? 1 : (EXP_TO_NEXT[rec.level] || 1);
+          const ep = rec.level >= 50 ? 1 : Math.min(1, displayExp / nextE);
+          const ry = stripStartY + i * (stripH + stripGap);
+          ctx.save();
+
+          // Forged dark-obsidian chamfered plate with subtle elemental wash
+          const fg = ctx.createLinearGradient(stripX, ry, stripX + stripW, ry + stripH);
+          fg.addColorStop(0, 'rgba(18, 22, 42, 0.94)');
+          fg.addColorStop(0.55, 'rgba(9, 12, 26, 0.96)');
+          fg.addColorStop(1, 'rgba(6, 8, 18, 0.98)');
+          chamferRect(ctx, stripX, ry, stripW, stripH, 4.2);
+          ctx.fillStyle = fg;
+          ctx.fill();
+
+          // Subtle inner elemental edge aura on the left side behind the crest
+          ctx.save();
+          chamferRect(ctx, stripX + 0.6, ry + 0.6, stripW - 1.2, stripH - 1.2, 3.8);
+          ctx.clip();
+          const leftGlow = ctx.createRadialGradient(stripX + 10, ry + stripH / 2, 1, stripX + 10, ry + stripH / 2, 26);
+          leftGlow.addColorStop(0, `${et.bright}42`);
+          leftGlow.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = leftGlow;
+          ctx.fillRect(stripX, ry, 36, stripH);
+          // Crisp top metallic specular bevel line
+          ctx.fillStyle = 'rgba(255, 248, 220, 0.14)';
+          ctx.fillRect(stripX + 5, ry + 0.8, stripW - 10, 0.85);
+          ctx.restore();
+
+          // Outer forged metallic frame (flashes bright elemental white when EXP orb hits!)
+          chamferRect(ctx, stripX, ry, stripW, stripH, 4.2);
+          ctx.strokeStyle = barFlash > 0.08 ? et.spec : tier >= 3 ? '#B4FAFF' : tier === 2 ? '#FFE169' : buffed ? 'rgba(244, 206, 108, 0.62)' : `${et.edge}7A`;
+          ctx.lineWidth = barFlash > 0.08 ? (1.1 + barFlash * 0.9) : (tier >= 2 ? 1.25 : 0.95);
+          ctx.stroke();
+
+          if (barFlash > 0.02) {
+            ctx.save();
+            chamferRect(ctx, stripX + 0.5, ry + 0.5, stripW - 1, stripH - 1, 3.8);
+            ctx.fillStyle = `${et.bright}${Math.round(barFlash * 88).toString(16).padStart(2, '0')}`;
+            ctx.fill();
+            ctx.restore();
+          }
+
+          // Sharp faceted diamond elemental gem emblem (pure exact Dragon color, zero mud)
+          const gx = stripX + 10;
+          const gy = ry + stripH / 2;
+          const gr = Math.min(6.2, stripH * 0.34);
+          ctx.save();
+          // Outer tiny gold socket diamond
+          ctx.beginPath();
+          ctx.moveTo(gx, gy - gr - 1.1);
+          ctx.lineTo(gx + gr + 1.1, gy);
+          ctx.lineTo(gx, gy + gr + 1.1);
+          ctx.lineTo(gx - gr - 1.1, gy);
+          ctx.closePath();
+          ctx.fillStyle = '#0A0D1A';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(248, 214, 118, 0.72)';
+          ctx.lineWidth = 0.7;
+          ctx.stroke();
+          // Inner multi-facet jewel
+          ctx.beginPath();
+          ctx.moveTo(gx, gy - gr);
+          ctx.lineTo(gx + gr, gy);
+          ctx.lineTo(gx, gy + gr);
+          ctx.lineTo(gx - gr, gy);
+          ctx.closePath();
+          const dg = ctx.createLinearGradient(gx - gr, gy - gr, gx + gr, gy + gr);
+          dg.addColorStop(0, et.spec);
+          dg.addColorStop(0.32, et.bright);
+          dg.addColorStop(0.75, et.mid);
+          dg.addColorStop(1, et.dark);
+          ctx.fillStyle = dg;
+          ctx.fill();
+          // Crisp top-left crown facet glint
+          ctx.beginPath();
+          ctx.moveTo(gx, gy - gr * 0.85);
+          ctx.lineTo(gx + gr * 0.45, gy - gr * 0.15);
+          ctx.lineTo(gx, gy + gr * 0.05);
+          ctx.lineTo(gx - gr * 0.45, gy - gr * 0.15);
+          ctx.closePath();
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.46)';
+          ctx.fill();
+          ctx.restore();
+
+          // Top row: crisp Cinzel element name + gleaming metallic LV badge
+          const labelY = ry + stripH * 0.35;
+          ctx.textBaseline = 'middle';
+          ctx.textAlign = 'left';
+          ctx.font = '800 7px "Cinzel", Georgia, serif';
+          ctx.lineWidth = 1.8;
+          ctx.strokeStyle = 'rgba(4, 6, 16, 0.9)';
+          const elName = shortNames[p.id] || 'DRG';
+          ctx.strokeText(elName, stripX + 20.5, labelY, stripW - 50);
+          ctx.fillStyle = et.text;
+          ctx.fillText(elName, stripX + 20.5, labelY, stripW - 50);
+
+          ctx.textAlign = 'right';
+          ctx.font = '900 7.4px "Cinzel", Georgia, serif';
+          const lvTxt = rec.level >= 50 ? '◆50' : `LV.${rec.level}`;
+          const lvGrad = ctx.createLinearGradient(0, ry + 1, 0, ry + stripH * 0.62);
+          if (tier >= 3) {
+            lvGrad.addColorStop(0, '#FFFFFF');
+            lvGrad.addColorStop(1, '#8CF6FF');
+          } else {
+            lvGrad.addColorStop(0, '#FFF8CC');
+            lvGrad.addColorStop(1, '#F2C044');
+          }
+          ctx.strokeText(lvTxt, stripX + stripW - 5.5, labelY);
+          ctx.fillStyle = lvGrad;
+          ctx.fillText(lvTxt, stripX + stripW - 5.5, labelY);
+
+          // Recessed velvet EXP bar track with luminous 3-stop elemental fill & tip glint
+          const bxE = stripX + 20.5;
+          const byE = ry + stripH * 0.62;
+          const bwE = stripW - 26;
+          const bhE = Math.max(4.2, stripH * 0.24);
+          ctx.fillStyle = 'rgba(2, 4, 12, 0.86)';
+          roundRectPath(ctx, bxE, byE, bwE, bhE, bhE / 2);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+          ctx.lineWidth = 0.6;
+          ctx.stroke();
+
+          if (ep > 0.01) {
+            const fillW = Math.max(bhE, bwE * ep);
+            ctx.save();
+            roundRectPath(ctx, bxE + 0.5, byE + 0.5, fillW - 1, bhE - 1, bhE / 2);
+            ctx.clip();
+            const eg = ctx.createLinearGradient(bxE, byE, bxE + bwE, byE);
+            eg.addColorStop(0, et.dark);
+            eg.addColorStop(0.28, et.mid);
+            eg.addColorStop(0.82, et.bright);
+            eg.addColorStop(1, et.spec);
+            ctx.fillStyle = eg;
+            ctx.fillRect(bxE, byE, fillW, bhE);
+            // Crisp upper glass specular strip
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.34)';
+            ctx.fillRect(bxE, byE, fillW, bhE * 0.42);
+            // Gentle travelling sheen
+            const sCycle = ((state.time * 0.42 + i * 0.19) % 1);
+            if (sCycle < 0.45) {
+              const sxG = bxE - 12 + (sCycle / 0.45) * (fillW + 24);
+              const sgB = ctx.createLinearGradient(sxG - 10, byE, sxG + 10, byE);
+              sgB.addColorStop(0, 'rgba(255,255,255,0)');
+              sgB.addColorStop(0.5, 'rgba(255,255,255,0.62)');
+              sgB.addColorStop(1, 'rgba(255,255,255,0)');
+              ctx.fillStyle = sgB;
+              ctx.fillRect(bxE, byE, fillW, bhE);
+            }
+            ctx.restore();
+            // Bright edge bead at progress head
+            if (ep > 0.04 && ep < 0.99) {
+              ctx.fillStyle = et.spec;
+              ctx.beginPath();
+              ctx.arc(bxE + fillW - 1, byE + bhE / 2, bhE * 0.42, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+          // Coalesced real-time +N EXP tick popping right beside the hit bar
+          if (gainObj && gainObj.timer > 0) {
+            const gAlpha = Math.min(1, gainObj.timer / 0.35);
+            const gLift = (1 - Math.min(1, gainObj.timer / 0.92)) * 4;
+            ctx.save();
+            ctx.globalAlpha = gAlpha;
+            ctx.font = '900 9px "Cinzel", Georgia, serif';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+            ctx.lineWidth = 2.4;
+            ctx.strokeStyle = 'rgba(4, 6, 16, 0.95)';
+            const gLabel = `+${gainObj.amount}`;
+            ctx.strokeText(gLabel, stripX - 4, ry + stripH / 2 - gLift);
+            ctx.fillStyle = et.spec;
+            ctx.fillText(gLabel, stripX - 4, ry + stripH / 2 - gLift);
+            ctx.restore();
+          }
+          ctx.restore();
+        });
+
+        // Dedicated Ornate Egg Charge Bar (separated cleanly from Hero Nameplate!)
+        const bx = layout.barX;
+        const by = layout.barY;
+        const bw = layout.barW;
+        const bh = layout.barH;
+        const br = bh / 2;
+
+        // Floating sculpted Hero Nameplate Crest directly above the Egg Bar
+        const npW = Math.min(bw * 0.72, cinePet ? 186 : 114);
+        const npH = 16;
+        const npX = (layout.w - npW) / 2;
+        const npY = by - npH - 3;
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(npX + 8, npY);
+        ctx.lineTo(npX + npW - 8, npY);
+        ctx.lineTo(npX + npW, npY + npH / 2);
+        ctx.lineTo(npX + npW - 8, npY + npH);
+        ctx.lineTo(npX + 8, npY + npH);
+        ctx.lineTo(npX, npY + npH / 2);
+        ctx.closePath();
+        const npGrad = ctx.createLinearGradient(npX, npY, npX, npY + npH);
+        npGrad.addColorStop(0, 'rgba(32, 38, 72, 0.94)');
+        npGrad.addColorStop(1, 'rgba(10, 12, 26, 0.96)');
+        ctx.fillStyle = npGrad;
+        ctx.fill();
+        ctx.strokeStyle = cinePet ? cinePet.ring : 'rgba(238, 198, 102, 0.78)';
+        ctx.lineWidth = 1.15;
+        ctx.stroke();
+        // Tiny side diamonds on nameplate wings
+        ctx.fillStyle = cinePet ? cinePet.core : '#FFE68C';
+        ctx.beginPath();
+        ctx.arc(npX + 7, npY + npH / 2, 1.5, 0, Math.PI * 2);
+        ctx.arc(npX + npW - 7, npY + npH / 2, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.font = '900 9px "Cinzel", Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const npTextGrad = ctx.createLinearGradient(0, npY + 2, 0, npY + npH - 2);
+        npTextGrad.addColorStop(0, '#FFFCE0');
+        npTextGrad.addColorStop(1, cinePet ? cinePet.ring : '#F0C054');
+        ctx.fillStyle = npTextGrad;
+        ctx.shadowColor = 'rgba(0,0,0,0.9)';
+        ctx.shadowBlur = 3;
+        const nameLabel = cinePet
+          ? `${(t.dragonNames[cinePet.id] || cinePet.enName).toUpperCase()} · ${getFormName(state.dragonCine.stage || 0)}`
+          : hero.name.toUpperCase();
+        ctx.fillText(nameLabel, layout.w / 2, npY + npH / 2 + 0.6);
+        ctx.restore();
+
+        // Egg Progress Bar Frame
+        ctx.fillStyle = 'rgba(6, 10, 28, 0.9)';
+        roundRectPath(ctx, bx, by, bw, bh, br);
+        ctx.fill();
+        ctx.strokeStyle = eggTintColor;
+        ctx.globalAlpha = 0.72;
+        ctx.lineWidth = 1.3;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+
+        const pct = Math.max(0, Math.min(1, state.eggDisplayCharge / state.eggMaxCharge));
+        if (pct > 0.01) {
+          const fw = Math.max(bh, bw * pct);
+          ctx.save();
+          roundRectPath(ctx, bx + 1.5, by + 1.5, fw - 3, bh - 3, br);
+          ctx.clip();
+          const fg = ctx.createLinearGradient(bx, by, bx + bw, by);
+          fg.addColorStop(0, themePet ? themePet.shellMid : heroId === 'ban' ? '#C98A00' : '#18A8C9');
+          fg.addColorStop(0.65, eggTintColor);
+          fg.addColorStop(1, '#FFF4BA');
+          ctx.fillStyle = fg;
+          ctx.fillRect(bx, by, fw, bh);
+          ctx.fillStyle = 'rgba(255,255,255,0.34)';
+          ctx.fillRect(bx, by + 1, fw, bh * 0.36);
+          ctx.restore();
+        }
+
+        // Dedicated crisp egg counter inside bar
+        ctx.save();
+        ctx.font = '800 9.5px "Cinzel", Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = 'rgba(5, 8, 22, 0.9)';
+        const eggLabel = `${t.egg}  ${Math.floor(state.eggCharge)} / ${state.eggMaxCharge}`;
+        ctx.strokeText(eggLabel, bx + bw / 2, by + bh / 2 + 0.6);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillText(eggLabel, bx + bw / 2, by + bh / 2 + 0.6);
+        ctx.restore();
+      }
+
+      function drawBoard() {
+        const x = layout.boardX;
+        const y = layout.boardY;
+        const w = layout.boardW;
+        const pad = layout.boardPad;
+        const step = layout.cellSize + layout.cellGap;
+        const cs = layout.cellSize;
+        const themePet = state.dragonCine ? state.dragonCine.pet : (state.lastDragonId ? PET_MAP[state.lastDragonId] : null);
+        const burst = state.auraBurst || 0;
+
+        // Grounded deep shadow beneath board stone tray
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.58)';
+        roundRectPath(ctx, x - 1, y + 7, w + 2, w + 2, 20);
+        ctx.fill();
+
+        // Outer elemental rim glow syncing to dragon theme & line clears
+        if (burst > 0.01 || themePet) {
+          ctx.save();
+          ctx.strokeStyle = themePet
+            ? themePet.aura.replace(/[\d.]+\)$/, `${(0.24 + burst * 0.52).toFixed(3)})`)
+            : `rgba(116, 178, 255, ${(0.22 * burst).toFixed(3)})`;
+          ctx.lineWidth = 4 + burst * 5;
+          roundRectPath(ctx, x - 1.5, y - 1.5, w + 3, w + 3, 20);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Recessed obsidian-slate tray body with subtle bevel
+        const fg = ctx.createLinearGradient(x, y, x, y + w);
+        fg.addColorStop(0, '#273164');
+        fg.addColorStop(0.18, '#181F44');
+        fg.addColorStop(0.84, '#10142F');
+        fg.addColorStop(1, '#0B0E22');
+        ctx.fillStyle = fg;
+        roundRectPath(ctx, x, y, w, w, 18);
+        ctx.fill();
+
+        // Inner recessed basin shadow behind 8x8 sockets
+        const innerPad = Math.max(3, pad - 3);
+        ctx.fillStyle = 'rgba(4, 7, 18, 0.54)';
+        roundRectPath(ctx, x + innerPad, y + innerPad, w - innerPad * 2, w - innerPad * 2, 13);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(182, 208, 255, 0.09)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // Ornate dual-line antique gold fantasy bezel
+        const borderGrad = ctx.createLinearGradient(x, y, x + w, y + w);
+        if (state.bombMode) {
+          borderGrad.addColorStop(0, '#FFD46B');
+          borderGrad.addColorStop(0.5, '#FF6830');
+          borderGrad.addColorStop(1, '#FFB84D');
+        } else {
+          borderGrad.addColorStop(0, 'rgba(242, 210, 128, 0.72)');
+          borderGrad.addColorStop(0.32, themePet ? themePet.ring : 'rgba(148, 182, 240, 0.42)');
+          borderGrad.addColorStop(0.68, 'rgba(218, 178, 92, 0.52)');
+          borderGrad.addColorStop(1, 'rgba(255, 228, 148, 0.76)');
+        }
+        ctx.strokeStyle = borderGrad;
+        ctx.lineWidth = state.bombMode ? 2.6 : 1.9;
+        roundRectPath(ctx, x + 1, y + 1, w - 2, w - 2, 17);
+        ctx.stroke();
+
+        // Crisp top specular edge catchlight along tray rim
+        ctx.strokeStyle = 'rgba(255, 248, 220, 0.24)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x + 22, y + 2);
+        ctx.lineTo(x + w - 22, y + 2);
+        ctx.stroke();
+
+        const drag = state.drag;
+        const clearRows = drag && drag.valid ? drag.clearRows : [];
+        const clearCols = drag && drag.valid ? drag.clearCols : [];
+        let clearRowMask = 0;
+        for (let i = 0; i < clearRows.length; i++) clearRowMask |= (1 << clearRows[i]);
+        let clearColMask = 0;
+        for (let i = 0; i < clearCols.length; i++) clearColMask |= (1 << clearCols[i]);
+        const previewGemColor = drag && drag.valid ? GEMS[drag.piece.color].main : '#FFE46B';
+        const previewLightColor = drag && drag.valid ? GEMS[drag.piece.color].light : '#FFF3B0';
+
+        for (let r = 0; r < GRID_SIZE; r++) {
+          for (let c = 0; c < GRID_SIZE; c++) {
+            const cx = x + pad + c * step;
+            const cy = y + pad + r * step;
+            const rad = Math.max(4.5, cs * 0.19);
+            const isGoldHint = Boolean((clearRowMask & (1 << r)) || (clearColMask & (1 << c)));
+
+            // Sculpted recessed cell socket with inner top depth shadow + lower catchlight
+            ctx.fillStyle = (r + c) % 2 === 0 ? 'rgba(6, 9, 25, 0.78)' : 'rgba(10, 14, 34, 0.78)';
+            roundRectPath(ctx, cx, cy, cs, cs, rad);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+            roundRectPath(ctx, cx + 1, cy + 1, cs - 2, Math.max(4, cs * 0.22), Math.max(2, rad * 0.65));
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(130, 160, 224, 0.12)';
+            ctx.lineWidth = 0.9;
+            roundRectPath(ctx, cx, cy, cs, cs, rad);
+            ctx.stroke();
+
+            if (isGoldHint) {
+              const pulse = 0.58 + 0.36 * Math.sin(state.time * 11);
+              ctx.fillStyle = `rgba(255, 214, 78, ${0.24 * pulse})`;
+              roundRectPath(ctx, cx, cy, cs, cs, rad);
+              ctx.fill();
+              ctx.strokeStyle = previewLightColor;
+              ctx.globalAlpha = 0.78 * pulse;
+              ctx.lineWidth = 1.6;
+              ctx.stroke();
+              ctx.globalAlpha = 1;
+            }
+
+            const val = state.grid[r][c];
+            if (val !== -1) {
+              const b = state.cellBounce[r][c];
+              if (b > 0.01) {
+                // Signature Block Blast elastic squash & stretch snap-lock bounce!
+                const wave = Math.sin(b * Math.PI * 1.45) * b;
+                const sx = 1 + wave * 0.11;
+                const sy = 1 - wave * 0.07;
+                ctx.save();
+                ctx.translate(cx + cs / 2, cy + cs / 2);
+                ctx.scale(sx, sy);
+                drawGem(val, -cs / 2, -cs / 2, cs, 1);
+                // Crisp brief landing lock sheen fading cleanly
+                if (b > 0.58) {
+                  const flashA = ((b - 0.58) / 0.42) * 0.42;
+                  ctx.fillStyle = `rgba(255, 255, 255, ${flashA})`;
+                  roundRectPath(ctx, -cs / 2, -cs / 2, cs, cs, rad);
+                  ctx.fill();
+                }
+                ctx.restore();
+              } else {
+                drawGem(val, cx, cy, cs, 1);
+              }
+              if (isGoldHint) {
+                const pulse = 0.48 + 0.42 * Math.sin(state.time * 12);
+                ctx.fillStyle = `rgba(255, 244, 178, ${0.34 * pulse})`;
+                roundRectPath(ctx, cx, cy, cs, cs, rad);
+                ctx.fill();
+              }
+            }
+
+            // Crystalline Frost Ice overlay for Adventure Levels (hp 2 = thick glacier, hp 1 = cracked frost)
+            const fhp = state.gameMode === 'LEVEL' && state.frost[r] ? state.frost[r][c] : 0;
+            if (fhp > 0) {
+              ctx.save();
+              ctx.fillStyle = fhp === 2 ? 'rgba(130, 224, 255, 0.38)' : 'rgba(182, 238, 255, 0.24)';
+              roundRectPath(ctx, cx + 1, cy + 1, cs - 2, cs - 2, rad);
+              ctx.fill();
+              ctx.strokeStyle = fhp === 2 ? '#D9F8FF' : 'rgba(170, 235, 255, 0.85)';
+              ctx.lineWidth = fhp === 2 ? 2.2 : 1.5;
+              ctx.stroke();
+
+              // Diagonal sheen & crack lines
+              ctx.strokeStyle = 'rgba(255, 255, 255, 0.62)';
+              ctx.lineWidth = 1.1;
+              ctx.beginPath();
+              ctx.moveTo(cx + cs * 0.2, cy + cs * 0.78);
+              ctx.lineTo(cx + cs * 0.75, cy + cs * 0.18);
+              ctx.stroke();
+              if (fhp === 1) {
+                ctx.strokeStyle = 'rgba(12, 42, 74, 0.68)';
+                ctx.lineWidth = 1.3;
+                ctx.beginPath();
+                ctx.moveTo(cx + cs * 0.22, cy + cs * 0.28);
+                ctx.lineTo(cx + cs * 0.52, cy + cs * 0.52);
+                ctx.lineTo(cx + cs * 0.44, cy + cs * 0.8);
+                ctx.moveTo(cx + cs * 0.52, cy + cs * 0.52);
+                ctx.lineTo(cx + cs * 0.82, cy + cs * 0.62);
+                ctx.stroke();
+              }
+              ctx.restore();
+            }
+          }
+        }
+
+        // Signature Block Blast cohesive row/col anticipated clear strip + moving highlight sweep
+        if (clearRows.length > 0 || clearCols.length > 0) {
+          const pulse = 0.58 + 0.42 * Math.sin(state.time * 10);
+          const sweepU = (state.time * 1.65) % 1;
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          for (const rr of clearRows) {
+            const ry = y + pad + rr * step;
+            const innerW = GRID_SIZE * step - layout.cellGap;
+            const sweepX = x + pad + innerW * sweepU;
+            const sg = ctx.createLinearGradient(sweepX - cs * 1.8, ry, sweepX + cs * 1.8, ry);
+            sg.addColorStop(0, 'rgba(255, 255, 255, 0)');
+            sg.addColorStop(0.5, 'rgba(255, 248, 200, 0.42)');
+            sg.addColorStop(1, 'rgba(255, 255, 255, 0)');
+            ctx.fillStyle = sg;
+            roundRectPath(ctx, x + pad, ry, innerW, cs, Math.max(5, cs * 0.19));
+            ctx.fill();
+            ctx.strokeStyle = previewGemColor;
+            ctx.globalAlpha = 0.62 * pulse;
+            ctx.lineWidth = 2.2;
+            roundRectPath(ctx, x + pad - 1, ry - 1, innerW + 2, cs + 2, Math.max(6, cs * 0.2));
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+          }
+          for (const cc of clearCols) {
+            const rx = x + pad + cc * step;
+            const innerH = GRID_SIZE * step - layout.cellGap;
+            const sweepY = y + pad + innerH * sweepU;
+            const sg = ctx.createLinearGradient(rx, sweepY - cs * 1.8, rx, sweepY + cs * 1.8);
+            sg.addColorStop(0, 'rgba(255, 255, 255, 0)');
+            sg.addColorStop(0.5, 'rgba(255, 248, 200, 0.42)');
+            sg.addColorStop(1, 'rgba(255, 255, 255, 0)');
+            ctx.fillStyle = sg;
+            roundRectPath(ctx, rx, y + pad, cs, innerH, Math.max(5, cs * 0.19));
+            ctx.fill();
+            ctx.strokeStyle = previewGemColor;
+            ctx.globalAlpha = 0.62 * pulse;
+            ctx.lineWidth = 2.2;
+            roundRectPath(ctx, rx - 1, y + pad - 1, cs + 2, innerH + 2, Math.max(6, cs * 0.2));
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+          }
+          ctx.restore();
+        }
+
+        // Smart idle hint / Onboarding target dashed golden outline + ghost piece
+        if (state.hintMove && state.modal === 'NONE' && (state.introPhase === 'GUIDED' || !state.drag)) {
+          const hm = state.hintMove;
+          const hPiece = state.tray[hm.slotIndex];
+          if (hPiece && !hPiece.used) {
+            const isGuided = state.introPhase === 'GUIDED';
+            const pulse = 0.55 + 0.45 * Math.sin(state.time * 6.5);
+            ctx.save();
+            if (isGuided) {
+              for (const [dr, dc] of hPiece.cells) {
+                const hx = x + pad + (hm.c + dc) * step;
+                const hy = y + pad + (hm.r + dr) * step;
+                drawGem(hPiece.color, hx, hy, cs, 0.28 + 0.14 * pulse);
+              }
+            }
+            ctx.strokeStyle = isGuided ? `rgba(255, 232, 118, ${0.95 * (0.68 + 0.32 * pulse)})` : `rgba(255, 224, 96, ${0.88 * pulse})`;
+            ctx.fillStyle = isGuided ? `rgba(255, 232, 118, ${0.20 * pulse})` : `rgba(255, 224, 96, ${0.14 * pulse})`;
+            ctx.lineWidth = isGuided ? 2.8 : 2.2;
+            ctx.setLineDash([5, 4]);
+            for (const [dr, dc] of hPiece.cells) {
+              const hx = x + pad + (hm.c + dc) * step;
+              const hy = y + pad + (hm.r + dr) * step;
+              roundRectPath(ctx, hx + 1.5, hy + 1.5, cs - 3, cs - 3, Math.max(4.5, cs * 0.19));
+              ctx.fill();
+              ctx.stroke();
+            }
+            ctx.setLineDash([]);
+            ctx.restore();
+          }
+        }
+
+        // Fading elemental scorch / water sheen / plasma burn decals
+        for (const sc of state.scorchedCells) {
+          const cx = x + pad + sc.c * step;
+          const cy = y + pad + sc.r * step;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, sc.alpha);
+          ctx.fillStyle = sc.color;
+          roundRectPath(ctx, cx, cy, cs, cs, Math.max(4.5, cs * 0.19));
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Bomb 3x3 Target Crosshair Preview
+        if (state.bombMode && state.bombHover) {
+          const hr = state.bombHover.r;
+          const hc = state.bombHover.c;
+          for (let r = hr - 1; r <= hr + 1; r++) {
+            for (let c = hc - 1; c <= hc + 1; c++) {
+              if (r < 0 || r >= GRID_SIZE || c < 0 || c >= GRID_SIZE) continue;
+              const cx = x + pad + c * step;
+              const cy = y + pad + r * step;
+              ctx.fillStyle = 'rgba(255, 92, 48, 0.32)';
+              roundRectPath(ctx, cx, cy, cs, cs, cs * 0.2);
+              ctx.fill();
+              ctx.strokeStyle = '#FFAE42';
+              ctx.lineWidth = 2;
+              ctx.stroke();
+            }
+          }
+        }
+
+        // Crisp Block Blast snapped Ghost Preview
+        if (drag && drag.valid) {
+          const piece = drag.piece;
+          const willClearAny = clearRows.length > 0 || clearCols.length > 0;
+          const frameColor = willClearAny ? '#FFE87A' : GEMS[piece.color].light;
+          const pulse = 0.72 + 0.28 * Math.sin(state.time * 10);
+          for (const [dr, dc] of piece.cells) {
+            const gx = x + pad + (drag.snapC + dc) * step;
+            const gy = y + pad + (drag.snapR + dr) * step;
+            drawGem(piece.color, gx, gy, cs, willClearAny ? 0.48 : 0.40);
+            ctx.save();
+            ctx.strokeStyle = frameColor;
+            ctx.globalAlpha = 0.85 * pulse;
+            ctx.lineWidth = willClearAny ? 2.5 : 1.9;
+            roundRectPath(ctx, gx + 1, gy + 1, cs - 2, cs - 2, Math.max(4.5, cs * 0.19));
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        // Dramatic board-lock warning rim during short pre-GAME_OVER pause
+        if (state.gameOverDelay > 0 && state.modal === 'NONE') {
+          const warnPulse = 0.5 + 0.5 * Math.sin(state.time * 18);
+          const prog = 1 - Math.max(0, Math.min(1, state.gameOverDelay / 0.72));
+          ctx.save();
+          ctx.strokeStyle = `rgba(255, 78, 98, ${0.42 + prog * 0.35 + warnPulse * 0.18})`;
+          ctx.lineWidth = 3.5;
+          roundRectPath(ctx, x + 2, y + 2, w - 4, w - 4, Math.max(12, layout.boardPad * 1.4));
+          ctx.stroke();
+          ctx.fillStyle = `rgba(38, 6, 18, ${0.14 + prog * 0.18})`;
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Line-clear radial light beams expanding outward from placed piece
+        for (const beam of state.beams) {
+          const u = beam.t / beam.dur;
+          const ease = 1 - Math.pow(1 - Math.min(1, u * 1.45), 3);
+          const alpha = (1 - u) * 0.96;
+          const bCol = beam.color || '#FFE888';
+          const innerSpan = GRID_SIZE * step - layout.cellGap;
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          if (beam.kind === 'row') {
+            const by = y + pad + beam.index * step;
+            const origX = x + pad + ((typeof beam.origin === 'number' ? beam.origin : 3.5) + 0.5) * step;
+            const halfSpan = innerSpan * 0.58 * ease + cs * 0.5;
+            const lx0 = Math.max(x + pad, origX - halfSpan);
+            const lx1 = Math.min(x + pad + innerSpan, origX + halfSpan);
+            const g = ctx.createLinearGradient(lx0, by, lx1, by);
+            g.addColorStop(0, 'rgba(255,255,255,0)');
+            g.addColorStop(0.28, bCol);
+            g.addColorStop(0.5, `rgba(255,255,255,${alpha})`);
+            g.addColorStop(0.72, bCol);
+            g.addColorStop(1, 'rgba(255,255,255,0)');
+            ctx.globalAlpha = alpha;
+            ctx.fillStyle = g;
+            roundRectPath(ctx, lx0, by + cs * (0.14 * u), lx1 - lx0, cs * (1 - 0.28 * u), cs * 0.22);
+            ctx.fill();
+            // White razor core flash
+            ctx.fillStyle = `rgba(255,255,255,${alpha * 0.85})`;
+            ctx.fillRect(lx0, by + cs * 0.36, lx1 - lx0, cs * 0.28);
+          } else {
+            const bxCol = x + pad + beam.index * step;
+            const origY = y + pad + ((typeof beam.origin === 'number' ? beam.origin : 3.5) + 0.5) * step;
+            const halfSpan = innerSpan * 0.58 * ease + cs * 0.5;
+            const ly0 = Math.max(y + pad, origY - halfSpan);
+            const ly1 = Math.min(y + pad + innerSpan, origY + halfSpan);
+            const g = ctx.createLinearGradient(bxCol, ly0, bxCol, ly1);
+            g.addColorStop(0, 'rgba(255,255,255,0)');
+            g.addColorStop(0.28, bCol);
+            g.addColorStop(0.5, `rgba(255,255,255,${alpha})`);
+            g.addColorStop(0.72, bCol);
+            g.addColorStop(1, 'rgba(255,255,255,0)');
+            ctx.globalAlpha = alpha;
+            ctx.fillStyle = g;
+            roundRectPath(ctx, bxCol + cs * (0.14 * u), ly0, cs * (1 - 0.28 * u), ly1 - ly0, cs * 0.22);
+            ctx.fill();
+            ctx.fillStyle = `rgba(255,255,255,${alpha * 0.85})`;
+            ctx.fillRect(bxCol + cs * 0.36, ly0, cs * 0.28, ly1 - ly0);
+          }
+          ctx.restore();
+        }
+
+        if (state.boardFlash > 0.01) {
+          ctx.fillStyle = `rgba(255,246,204,${state.boardFlash * 0.20})`;
+          roundRectPath(ctx, x, y, w, w, 18);
+          ctx.fill();
+        }
+
+        // Subtle ornate antique-gold corner filigree brackets with tiny rivets (never overlap cells!)
+        ctx.save();
+        const cl = Math.max(14, Math.min(24, w * 0.056));
+        const cr = 17;
+        const corners = [
+          { sx: 1, sy: 1, ox: x, oy: y },
+          { sx: -1, sy: 1, ox: x + w, oy: y },
+          { sx: 1, sy: -1, ox: x, oy: y + w },
+          { sx: -1, sy: -1, ox: x + w, oy: y + w }
+        ];
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        for (const c of corners) {
+          ctx.save();
+          ctx.translate(c.ox, c.oy);
+          ctx.scale(c.sx, c.sy);
+          // Outer gold L-bracket hugging rounded bezel
+          ctx.strokeStyle = state.bombMode ? '#FFCA68' : 'rgba(244, 212, 126, 0.92)';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(1.5, cl + 8);
+          ctx.lineTo(1.5, cr);
+          ctx.arcTo(1.5, 1.5, cr, 1.5, cr);
+          ctx.lineTo(cl + 8, 1.5);
+          ctx.stroke();
+          // Tiny warm highlight diamond rivet at corner curve
+          ctx.fillStyle = '#FFF1B8';
+          ctx.beginPath();
+          ctx.moveTo(6.5, 4.2);
+          ctx.lineTo(8.8, 6.5);
+          ctx.lineTo(6.5, 8.8);
+          ctx.lineTo(4.2, 6.5);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
+      function drawArenaShieldIcon(ix, iy, s) {
+        ctx.save();
+        ctx.translate(ix, iy);
+        // Radiant warm sunburst behind shield
+        const halo = ctx.createRadialGradient(0, 0, s * 0.1, 0, 0, s * 1.18);
+        halo.addColorStop(0, 'rgba(255, 232, 138, 0.72)');
+        halo.addColorStop(0.55, 'rgba(255, 194, 72, 0.22)');
+        halo.addColorStop(1, 'rgba(255, 194, 72, 0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(0, 0, s * 1.18, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Heater shield body
+        const sg = ctx.createLinearGradient(-s * 0.55, -s * 0.65, s * 0.55, s * 0.78);
+        sg.addColorStop(0, '#FFF0B3');
+        sg.addColorStop(0.32, '#E5AC3D');
+        sg.addColorStop(0.75, '#A96B16');
+        sg.addColorStop(1, '#5D3608');
+        ctx.beginPath();
+        ctx.moveTo(0, -s * 0.68);
+        ctx.lineTo(s * 0.62, -s * 0.44);
+        ctx.quadraticCurveTo(s * 0.64, s * 0.24, 0, s * 0.76);
+        ctx.quadraticCurveTo(-s * 0.64, s * 0.24, -s * 0.62, -s * 0.44);
+        ctx.closePath();
+        ctx.fillStyle = sg;
+        ctx.fill();
+        ctx.lineWidth = 1.3;
+        ctx.strokeStyle = '#FFF7CE';
+        ctx.stroke();
+
+        // Inner bevel shield ridge
+        ctx.beginPath();
+        ctx.moveTo(0, -s * 0.5);
+        ctx.lineTo(s * 0.44, -s * 0.32);
+        ctx.quadraticCurveTo(s * 0.45, s * 0.16, 0, s * 0.56);
+        ctx.quadraticCurveTo(-s * 0.45, s * 0.16, -s * 0.44, -s * 0.32);
+        ctx.closePath();
+        const ig = ctx.createLinearGradient(0, -s * 0.5, 0, s * 0.55);
+        ig.addColorStop(0, '#D49A2E');
+        ig.addColorStop(1, '#7D4E10');
+        ctx.fillStyle = ig;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 240, 178, 0.45)';
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+
+        // Crossed forged-steel broadswords
+        const drawSword = (dir) => {
+          ctx.save();
+          ctx.scale(dir, 1);
+          ctx.rotate(-0.68);
+          // Steel blade
+          const bg = ctx.createLinearGradient(-s * 0.12, -s * 0.9, s * 0.12, s * 0.1);
+          bg.addColorStop(0, '#FFFFFF');
+          bg.addColorStop(0.5, '#C8D8EE');
+          bg.addColorStop(1, '#6C809F');
+          ctx.beginPath();
+          ctx.moveTo(0, -s * 0.98);
+          ctx.lineTo(s * 0.115, -s * 0.68);
+          ctx.lineTo(s * 0.105, s * 0.36);
+          ctx.lineTo(-s * 0.105, s * 0.36);
+          ctx.lineTo(-s * 0.115, -s * 0.68);
+          ctx.closePath();
+          ctx.fillStyle = bg;
+          ctx.fill();
+          ctx.strokeStyle = '#33425E';
+          ctx.lineWidth = 0.9;
+          ctx.stroke();
+          // Blade fuller highlight
+          ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          ctx.moveTo(0, -s * 0.82);
+          ctx.lineTo(0, s * 0.28);
+          ctx.stroke();
+          // Gold crossguard
+          ctx.fillStyle = '#F2C15A';
+          ctx.strokeStyle = '#5E3808';
+          ctx.lineWidth = 0.8;
+          roundRectPath(ctx, -s * 0.24, s * 0.34, s * 0.48, s * 0.13, 2);
+          ctx.fill();
+          ctx.stroke();
+          // Leather grip
+          ctx.fillStyle = '#4B2814';
+          ctx.fillRect(-s * 0.065, s * 0.47, s * 0.13, s * 0.28);
+          // Gold pommel
+          ctx.fillStyle = '#FFE078';
+          ctx.beginPath();
+          ctx.arc(0, s * 0.8, s * 0.09, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        };
+        drawSword(-1);
+        drawSword(1);
+        ctx.restore();
+      }
+
+      function drawMarketChestIcon(ix, iy, s) {
+        ctx.save();
+        ctx.translate(ix, iy + s * 0.06);
+        // Warm golden coin glow from inside open chest
+        const glow = ctx.createRadialGradient(0, -s * 0.16, 1, 0, -s * 0.16, s * 0.95);
+        glow.addColorStop(0, 'rgba(255, 232, 118, 0.72)');
+        glow.addColorStop(0.55, 'rgba(255, 178, 42, 0.24)');
+        glow.addColorStop(1, 'rgba(255, 178, 42, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, -s * 0.16, s * 0.95, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Opened arched lid behind treasure
+        const lidG = ctx.createLinearGradient(-s * 0.62, -s * 0.72, s * 0.55, -s * 0.18);
+        lidG.addColorStop(0, '#A8622A');
+        lidG.addColorStop(1, '#4C240E');
+        ctx.beginPath();
+        ctx.moveTo(-s * 0.62, -s * 0.14);
+        ctx.lineTo(-s * 0.54, -s * 0.58);
+        ctx.quadraticCurveTo(0, -s * 0.84, s * 0.54, -s * 0.58);
+        ctx.lineTo(s * 0.62, -s * 0.14);
+        ctx.closePath();
+        ctx.fillStyle = lidG;
+        ctx.fill();
+        ctx.strokeStyle = '#F2C057';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Pile of glittering gold coins & gems inside chest
+        const coinCoords = [[-0.36, -0.18], [-0.18, -0.26], [0, -0.3], [0.19, -0.25], [0.36, -0.16], [-0.26, -0.1], [0.12, -0.12], [-0.04, -0.14]];
+        for (const [cx, cy] of coinCoords) {
+          ctx.fillStyle = '#FFE36E';
+          ctx.beginPath();
+          ctx.arc(cx * s, cy * s, s * 0.14, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#C48112';
+          ctx.lineWidth = 0.7;
+          ctx.stroke();
+        }
+        // Ruby & sapphire gems
+        ctx.fillStyle = '#4CE3FF';
+        ctx.beginPath();
+        ctx.moveTo(-s * 0.2, -s * 0.34); ctx.lineTo(-s * 0.08, -s * 0.22); ctx.lineTo(-s * 0.2, -s * 0.12); ctx.lineTo(-s * 0.32, -s * 0.22);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#FF5288';
+        ctx.beginPath();
+        ctx.moveTo(s * 0.22, -s * 0.35); ctx.lineTo(s * 0.33, -s * 0.23); ctx.lineTo(s * 0.22, -s * 0.12); ctx.lineTo(s * 0.11, -s * 0.23);
+        ctx.closePath(); ctx.fill();
+
+        // Chest lower wooden body
+        const bodyG = ctx.createLinearGradient(0, -s * 0.1, 0, s * 0.56);
+        bodyG.addColorStop(0, '#9B5624');
+        bodyG.addColorStop(1, '#4A220D');
+        roundRectPath(ctx, -s * 0.62, -s * 0.1, s * 1.24, s * 0.66, s * 0.12);
+        ctx.fillStyle = bodyG;
+        ctx.fill();
+        ctx.strokeStyle = '#F2C057';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        // Gold vertical straps & front lock clasp
+        ctx.fillStyle = '#E8B347';
+        ctx.fillRect(-s * 0.44, -s * 0.1, s * 0.11, s * 0.66);
+        ctx.fillRect(s * 0.33, -s * 0.1, s * 0.11, s * 0.66);
+        ctx.fillStyle = '#FFE480';
+        ctx.strokeStyle = '#6A3F09';
+        ctx.lineWidth = 1;
+        roundRectPath(ctx, -s * 0.15, -s * 0.12, s * 0.3, s * 0.3, 3);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#2B1606';
+        ctx.beginPath(); ctx.arc(0, s * 0.02, s * 0.045, 0, Math.PI * 2); ctx.fill();
+
+        // Spilled foreground coins
+        for (const [scx, scy] of [[0.54, 0.52], [0.34, 0.58]]) {
+          ctx.fillStyle = '#FFE164';
+          ctx.strokeStyle = '#B2720C';
+          ctx.lineWidth = 0.8;
+          ctx.beginPath(); ctx.ellipse(scx * s, scy * s, s * 0.14, s * 0.08, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawSummonMedallionIcon(ix, iy, s, themePet) {
+        ctx.save();
+        ctx.translate(ix, iy);
+        const rot = state.time * 0.9;
+        // Elemental aura halo behind medallion
+        const glow = ctx.createRadialGradient(0, 0, s * 0.15, 0, 0, s * 1.15);
+        glow.addColorStop(0, themePet ? themePet.aura : 'rgba(255, 224, 120, 0.5)');
+        glow.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, 0, s * 1.15, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Dark cosmic medallion interior
+        ctx.beginPath();
+        ctx.arc(0, 0, s * 0.72, 0, Math.PI * 2);
+        ctx.fillStyle = themePet ? themePet.bgBot : '#0B122C';
+        ctx.fill();
+
+        // 4 swirling elemental dragon-crest arcs (Water, Fire, Earth, Lightning)
+        const arcColors = ['#4CE3FF', '#FF4D5E', '#48EA8C', '#FFE24D'];
+        ctx.save();
+        ctx.rotate(rot);
+        for (let k = 0; k < 4; k++) {
+          ctx.save();
+          ctx.rotate((k * Math.PI) / 2);
+          ctx.strokeStyle = arcColors[k];
+          ctx.lineWidth = s * 0.16;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.arc(s * 0.17, 0, s * 0.34, -1.1, 1.05);
+          ctx.stroke();
+          // Tiny bright dragon eye dot at arc head
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath();
+          ctx.arc(s * 0.36, -s * 0.25, s * 0.06, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.restore();
+
+        // Glowing central elemental core
+        const coreCol = themePet ? themePet.ring : '#FFF3B8';
+        ctx.fillStyle = coreCol;
+        ctx.shadowColor = coreCol;
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.arc(0, 0, s * 0.16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        // Ornate studded outer golden bezel ring
+        ctx.strokeStyle = themePet ? themePet.trim : '#F6CC64';
+        ctx.lineWidth = s * 0.14;
+        ctx.beginPath();
+        ctx.arc(0, 0, s * 0.72, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = '#6A3F09';
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.arc(0, 0, s * 0.79, 0, Math.PI * 2);
+        ctx.stroke();
+        // 8 gold studs around ring
+        for (let k = 0; k < 8; k++) {
+          const ang = (k * Math.PI) / 4;
+          ctx.fillStyle = '#FFF5C2';
+          ctx.beginPath();
+          ctx.arc(Math.cos(ang) * s * 0.72, Math.sin(ang) * s * 0.72, s * 0.055, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawPowerStrip() {
+        const t = tr();
+        const themePet = state.dragonCine ? state.dragonCine.pet : (state.lastDragonId ? PET_MAP[state.lastDragonId] : null);
+        const now = state.time;
+
+        for (const btn of layout.powerBtns) {
+          const rad = Math.min(18, btn.h * 0.42);
+          const isSummon = btn.id === 'dragon';
+          const isArena = btn.id === 'arena';
+          const isFree = isSummon && state.freeSummons > 0;
+          const affordable = !isSummon || isFree || state.unlimitedGold || state.gold >= btn.cost;
+          const pulse = 0.5 + 0.5 * Math.sin(now * (isSummon ? 3.4 : 2.2));
+
+          ctx.save();
+
+          // Outer aura glow (dragon-themed frame accent across all 3; full living aura on SUMMON!)
+          if (isSummon) {
+            ctx.shadowColor = themePet ? themePet.ring : 'rgba(246, 204, 102, 0.72)';
+            ctx.shadowBlur = affordable ? (10 + pulse * 10) : 4;
+          } else if (themePet) {
+            ctx.shadowColor = themePet.aura;
+            ctx.shadowBlur = 6 + pulse * 3;
+          } else {
+            ctx.shadowColor = 'rgba(20, 32, 88, 0.55)';
+            ctx.shadowBlur = 6;
+          }
+
+          // Button body fill
+          const bg = ctx.createLinearGradient(btn.x, btn.y, btn.x, btn.y + btn.h);
+          if (isSummon && themePet) {
+            bg.addColorStop(0, themePet.bgTop);
+            bg.addColorStop(0.55, themePet.bgMid);
+            bg.addColorStop(1, themePet.bgBot);
+          } else if (isSummon) {
+            bg.addColorStop(0, '#3B4D96');
+            bg.addColorStop(0.55, '#25326B');
+            bg.addColorStop(1, '#161F46');
+          } else {
+            // Royal sapphire beveled body softly harmonized with last summoned dragon
+            bg.addColorStop(0, '#394D93');
+            bg.addColorStop(0.55, '#27356E');
+            bg.addColorStop(1, '#1A244E');
+          }
+          ctx.fillStyle = bg;
+          roundRectPath(ctx, btn.x, btn.y, btn.w, btn.h, rad);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+
+          // Clipped interior gloss + LIVE elemental dragon VFX on SUMMON!
+          ctx.save();
+          roundRectPath(ctx, btn.x + 1, btn.y + 1, btn.w - 2, btn.h - 2, Math.max(4, rad - 1));
+          ctx.clip();
+
+          // Soft top specular bevel sheen
+          const sheen = ctx.createLinearGradient(btn.x, btn.y, btn.x, btn.y + btn.h * 0.5);
+          sheen.addColorStop(0, 'rgba(255, 255, 255, 0.16)');
+          sheen.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          ctx.fillStyle = sheen;
+          ctx.fillRect(btn.x, btn.y, btn.w, btn.h * 0.5);
+
+          // Subtle themed radial wash on ARENA/MARKET corners so frame ties cleanly to last dragon
+          if (!isSummon && themePet) {
+            const rw = ctx.createRadialGradient(btn.x + btn.w * 0.5, btn.y + btn.h, 2, btn.x + btn.w * 0.5, btn.y + btn.h, btn.w * 0.65);
+            rw.addColorStop(0, themePet.aura);
+            rw.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.globalAlpha = 0.24;
+            ctx.fillStyle = rw;
+            ctx.fillRect(btn.x, btn.y, btn.w, btn.h);
+            ctx.globalAlpha = 1;
+          }
+
+          // Full living elemental VFX inside SUMMON button!
+          if (isSummon && themePet) {
+            const eid = themePet.id;
+            const innerGlow = ctx.createRadialGradient(btn.x + btn.w * 0.28, btn.y + btn.h * 0.5, 4, btn.x + btn.w * 0.5, btn.y + btn.h * 0.5, btn.w * 0.72);
+            innerGlow.addColorStop(0, themePet.aura);
+            innerGlow.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.globalAlpha = 0.42 + pulse * 0.22;
+            ctx.fillStyle = innerGlow;
+            ctx.fillRect(btn.x, btn.y, btn.w, btn.h);
+            ctx.globalAlpha = 1;
+
+            if (eid === 'fire_dragon') {
+              for (let k = 0; k < 8; k++) {
+                const ph = ((now * (0.9 + (k % 3) * 0.25) + k * 0.37) % 1);
+                const ex = btn.x + 8 + ((k * 23 + Math.sin(now * 4 + k) * 6) % (btn.w - 16));
+                const ey = btn.y + btn.h - ph * (btn.h + 4);
+                ctx.fillStyle = k % 2 === 0 ? '#FFD966' : '#FF5A36';
+                ctx.globalAlpha = Math.sin(ph * Math.PI) * 0.85;
+                ctx.beginPath();
+                ctx.arc(ex, ey, 1.3 + (k % 2) * 0.9, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            } else if (eid === 'water_dragon') {
+              ctx.strokeStyle = 'rgba(130, 234, 255, 0.34)';
+              ctx.lineWidth = 1.4;
+              ctx.beginPath();
+              for (let px = 0; px <= btn.w; px += 8) {
+                const wy = btn.y + btn.h * 0.68 + Math.sin(px * 0.1 + now * 3.8) * 3.5;
+                if (px === 0) ctx.moveTo(btn.x + px, wy); else ctx.lineTo(btn.x + px, wy);
+              }
+              ctx.stroke();
+              for (let k = 0; k < 6; k++) {
+                const ph = ((now * 0.55 + k * 0.29) % 1);
+                const bx = btn.x + 12 + ((k * 27) % (btn.w - 24)) + Math.sin(now * 2.5 + k) * 3;
+                const by = btn.y + btn.h - ph * btn.h;
+                ctx.strokeStyle = 'rgba(216, 248, 255, 0.7)';
+                ctx.lineWidth = 0.9;
+                ctx.globalAlpha = Math.sin(ph * Math.PI) * 0.8;
+                ctx.beginPath();
+                ctx.arc(bx, by, 1.8 + (k % 2) * 0.8, 0, Math.PI * 2);
+                ctx.stroke();
+              }
+            } else if (eid === 'earth_dragon') {
+              for (let k = 0; k < 7; k++) {
+                const ph = ((now * 0.42 + k * 0.41) % 1);
+                const ex = btn.x + 10 + ((k * 25 + Math.sin(now * 2 + k) * 5) % (btn.w - 20));
+                const ey = btn.y + btn.h - ph * btn.h;
+                ctx.fillStyle = k % 2 === 0 ? '#7DFFB2' : '#FFE074';
+                ctx.globalAlpha = Math.sin(ph * Math.PI) * 0.78;
+                ctx.beginPath();
+                ctx.moveTo(ex, ey - 2.3); ctx.lineTo(ex + 2.3, ey); ctx.lineTo(ex, ey + 2.3); ctx.lineTo(ex - 2.3, ey);
+                ctx.closePath();
+                ctx.fill();
+              }
+            } else if (eid === 'lightning_dragon') {
+              const arcOn = Math.sin(now * 19) > 0.45 || Math.sin(now * 7.3) > 0.78;
+              if (arcOn) {
+                ctx.strokeStyle = '#FFFCE0';
+                ctx.shadowColor = '#FFE31A';
+                ctx.shadowBlur = 7;
+                ctx.lineWidth = 1.3;
+                ctx.globalAlpha = 0.9;
+                ctx.beginPath();
+                const sy = btn.y + (Math.sin(now * 11) > 0 ? 5 : btn.h - 5);
+                ctx.moveTo(btn.x + 10, sy);
+                for (let sIdx = 1; sIdx <= 6; sIdx++) {
+                  ctx.lineTo(btn.x + 10 + ((btn.w - 20) * sIdx) / 6, sy + (Math.sin(now * 43 + sIdx * 3.1) * 4.5));
+                }
+                ctx.stroke();
+                ctx.shadowBlur = 0;
+              }
+            } else if (eid === 'air_dragon') {
+              for (let k = 0; k < 4; k++) {
+                const ph = ((now * 1.15 + k * 0.31) % 1);
+                const sx = btn.x - 20 + ph * (btn.w + 40);
+                const sy = btn.y + 8 + k * ((btn.h - 16) / 3);
+                ctx.strokeStyle = 'rgba(242, 250, 255, 0.58)';
+                ctx.lineWidth = 1.2;
+                ctx.globalAlpha = Math.sin(ph * Math.PI) * 0.75;
+                ctx.beginPath();
+                ctx.moveTo(sx - 18, sy);
+                ctx.quadraticCurveTo(sx, sy - 3, sx + 18, sy);
+                ctx.stroke();
+              }
+            }
+            ctx.globalAlpha = 1;
+          }
+
+          // Shimmering metallic sweep glint on SUMMON button
+          if (isSummon && affordable) {
+            const sweepPos = ((now * 0.42) % 1.8) - 0.3;
+            if (sweepPos >= -0.2 && sweepPos <= 1.2) {
+              const sx = btn.x + sweepPos * btn.w;
+              const swg = ctx.createLinearGradient(sx - 20, btn.y, sx + 20, btn.y + btn.h);
+              swg.addColorStop(0, 'rgba(255,255,255,0)');
+              swg.addColorStop(0.5, 'rgba(255,255,255,0.22)');
+              swg.addColorStop(1, 'rgba(255,255,255,0)');
+              ctx.fillStyle = swg;
+              ctx.fillRect(btn.x, btn.y, btn.w, btn.h);
+            }
+          }
+          ctx.restore();
+
+          // Ornate forged frame border tinted to last summoned dragon!
+          const borderCol = isSummon
+            ? (isFree ? '#78FFBE' : themePet ? themePet.ring : '#FFE27A')
+            : (themePet ? themePet.ring : 'rgba(218, 190, 118, 0.56)');
+          ctx.strokeStyle = borderCol;
+          ctx.lineWidth = isSummon ? 2.1 : 1.55;
+          roundRectPath(ctx, btn.x + 0.5, btn.y + 0.5, btn.w - 1, btn.h - 1, rad);
+          ctx.stroke();
+
+          // Subtle inner gold hairline rim
+          ctx.strokeStyle = isSummon && themePet ? themePet.trim : 'rgba(255, 244, 196, 0.28)';
+          ctx.lineWidth = 0.8;
+          roundRectPath(ctx, btn.x + 2.2, btn.y + 2.2, btn.w - 4.4, btn.h - 4.4, Math.max(3, rad - 2));
+          ctx.stroke();
+
+          // Custom illustrated AAA icon on the left
+          const iconS = Math.min(btn.h * 0.34, 16.5);
+          const ix = btn.x + Math.max(18, iconS + 9);
+          const iy = btn.y + btn.h * 0.5;
+          ctx.save();
+          ctx.globalAlpha = affordable ? 1 : 0.62;
+          if (isArena) drawArenaShieldIcon(ix, iy, iconS);
+          else if (!isSummon) drawMarketChestIcon(ix, iy, iconS);
+          else drawSummonMedallionIcon(ix, iy, iconS, themePet);
+          ctx.restore();
+
+          // AAA Engraved Gold Serif Typography ("Cinzel", Georgia, serif)
+          const label = isArena ? 'ARENA' : !isSummon ? (t.shopTitle || 'MARKET') : (t.dragon || 'SUMMON');
+          const textX = ix + iconS + 5;
+          const availTextW = Math.max(32, btn.x + btn.w - textX - 6);
+          const textCx = textX + availTextW * 0.5;
+          const titleFontSize = Math.max(9.5, Math.min(13, Math.floor(btn.w * 0.112)));
+
+          ctx.save();
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.globalAlpha = affordable ? 1 : 0.68;
+          const titleY = isSummon ? btn.y + btn.h * 0.40 : btn.y + btn.h * 0.51;
+          ctx.font = `900 ${titleFontSize}px "Cinzel", Georgia, serif`;
+          ctx.lineJoin = 'round';
+          ctx.lineWidth = 2.8;
+          ctx.strokeStyle = 'rgba(10, 12, 26, 0.92)';
+          ctx.strokeText(label, textCx, titleY, availTextW);
+          const tg = ctx.createLinearGradient(textCx, titleY - titleFontSize * 0.6, textCx, titleY + titleFontSize * 0.6);
+          if (isSummon && themePet) {
+            tg.addColorStop(0, '#FFFFFF');
+            tg.addColorStop(0.52, themePet.core || '#FFF3C4');
+            tg.addColorStop(1, themePet.ring || '#E6A832');
+          } else {
+            tg.addColorStop(0, '#FFFBE0');
+            tg.addColorStop(0.5, '#F2CE6D');
+            tg.addColorStop(1, '#B88424');
+          }
+          ctx.fillStyle = tg;
+          ctx.fillText(label, textCx, titleY, availTextW);
+
+          // Compact clean cost indicator tucked neatly beneath SUMMON
+          if (isSummon) {
+            const subText = isFree ? `${t.free} ×${state.freeSummons}` : `${btn.cost} G`;
+            ctx.font = '800 9px -apple-system, sans-serif';
+            ctx.fillStyle = isFree ? '#A8FFCD' : '#FFE46B';
+            ctx.fillText(subText, textCx, btn.y + btn.h * 0.74, availTextW);
+          }
+          ctx.restore();
+
+          ctx.restore();
+        }
+      }
+
+      function drawPieceAt(piece, cx, cy, cellSize, gap, alpha = 1) {
+        const step = cellSize + gap;
+        const ox = cx - (piece.cols * step - gap) / 2;
+        const oy = cy - (piece.rows * step - gap) / 2;
+        for (const [dr, dc] of piece.cells) {
+          drawGem(piece.color, ox + dc * step, oy + dr * step, cellSize, alpha);
+        }
+      }
+
+      function drawRotateBadge(cx, cy, r, pulse) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        const bg = ctx.createLinearGradient(0, -r, 0, r);
+        bg.addColorStop(0, `rgba(255, 224, 122, ${0.88 + pulse * 0.12})`);
+        bg.addColorStop(1, 'rgba(198, 138, 34, 0.94)');
+        ctx.fillStyle = bg;
+        ctx.fill();
+        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = 'rgba(255, 248, 214, 0.9)';
+        ctx.stroke();
+
+        // Crisp clockwise circular arrow
+        ctx.strokeStyle = '#1E1505';
+        ctx.lineWidth = 1.7;
+        ctx.lineCap = 'round';
+        const ar = r * 0.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, ar, -Math.PI * 0.8, Math.PI * 0.85, false);
+        ctx.stroke();
+        const tipX = Math.cos(Math.PI * 0.85) * ar;
+        const tipY = Math.sin(Math.PI * 0.85) * ar;
+        ctx.beginPath();
+        ctx.moveTo(tipX - 2.6, tipY - 0.6);
+        ctx.lineTo(tipX, tipY);
+        ctx.lineTo(tipX + 0.8, tipY - 2.8);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawDock() {
+        for (let i = 0; i < 3; i++) {
+          const slot = layout.slots[i];
+          const piece = state.tray[i];
+          const isRotatable = Boolean(piece && !piece.used && piece.rotatable);
+          const fitsAny = Boolean(piece && !piece.used && canFitAnywhere(piece));
+          const fitsCurrent = Boolean(piece && !piece.used && canCellsFitAnywhere(piece.cells));
+          const isStuck = Boolean(piece && !piece.used && !fitsAny && !(state.dragonCine && state.dragonCine.isIntroGift));
+          const needsRotate = Boolean(piece && !piece.used && isRotatable && fitsAny && !fitsCurrent);
+          const g = ctx.createLinearGradient(slot.x, slot.y, slot.x, slot.y + slot.h);
+          if (isStuck) {
+            g.addColorStop(0, 'rgba(34, 24, 38, 0.54)');
+            g.addColorStop(1, 'rgba(14, 12, 22, 0.72)');
+          } else if (isRotatable) {
+            g.addColorStop(0, 'rgba(72, 54, 22, 0.62)');
+            g.addColorStop(1, 'rgba(32, 24, 14, 0.78)');
+          } else {
+            g.addColorStop(0, 'rgba(32, 41, 88, 0.56)');
+            g.addColorStop(1, 'rgba(16, 20, 48, 0.74)');
+          }
+          ctx.fillStyle = g;
+          roundRectPath(ctx, slot.x, slot.y, slot.w, slot.h, 15);
+          ctx.fill();
+          const isHinted = state.hintMove && state.hintMove.slotIndex === i && !state.drag && state.modal === 'NONE';
+          const pulse = 0.5 + 0.5 * Math.sin(state.time * (needsRotate ? 9.5 : 4.2) + i);
+          if (isStuck) {
+            ctx.strokeStyle = state.gameOverDelay > 0
+              ? `rgba(255, 86, 108, ${0.42 + 0.3 * Math.sin(state.time * 16)})`
+              : 'rgba(168, 128, 142, 0.22)';
+            ctx.lineWidth = state.gameOverDelay > 0 ? 1.8 : 1.1;
+          } else if (isHinted) {
+            ctx.strokeStyle = `rgba(255, 224, 96, ${0.55 + 0.45 * Math.sin(state.time * 6.5)})`;
+            ctx.lineWidth = 2.4;
+          } else if (isRotatable) {
+            ctx.strokeStyle = `rgba(246, 206, 94, ${0.62 + pulse * 0.34})`;
+            ctx.lineWidth = needsRotate ? 2.5 : 2.1;
+          } else {
+            ctx.strokeStyle = 'rgba(166, 194, 255, 0.16)';
+            ctx.lineWidth = 1.2;
+          }
+          ctx.stroke();
+
+          if (!piece || piece.used) continue;
+
+          if (isRotatable) {
+            drawRotateBadge(slot.x + slot.w - 13, slot.y + 13, needsRotate ? 9.4 : 8.5, pulse);
+          }
+
+          if (state.drag && state.drag.slotIndex === i) continue;
+          if (state.returning && state.returning.slotIndex === i) continue;
+
+          const maxDim = Math.max(piece.rows, piece.cols);
+          const sc = Math.min(layout.cellSize * 0.62, (slot.w - 20) / maxDim, (slot.h - 20) / maxDim);
+          const ease = 1 - Math.pow(1 - piece.spawnAnim, 3);
+          const pieceAlpha = isStuck ? ease * 0.34 : ease;
+          const rEase = piece.rotAnim < 1 ? (1 - Math.pow(1 - piece.rotAnim, 3)) : 1;
+          if (rEase < 1) {
+            ctx.save();
+            ctx.translate(slot.cx, slot.cy);
+            ctx.rotate((rEase - 1) * (Math.PI * 0.5));
+            const pop = 1 + Math.sin(rEase * Math.PI) * 0.14;
+            ctx.scale(pop, pop);
+            drawPieceAt(piece, 0, 0, sc * (0.65 + 0.35 * ease), Math.max(1.5, sc * 0.08), pieceAlpha);
+            ctx.restore();
+          } else {
+            drawPieceAt(piece, slot.cx, slot.cy, sc * (0.65 + 0.35 * ease), Math.max(1.5, sc * 0.08), pieceAlpha);
+          }
+        }
+      }
+
+      // Every dragon emerges from the hero's cracking egg -> performs its elemental attack -> curves BACK into the egg!
+      function getDragonFlightPose(petId, u) {
+        const stageBodyH = Math.max(122, layout.stageH - layout.headerH);
+        const portraitSize = Math.min(layout.w * 0.62, stageBodyH * 1.18);
+        const ex = layout.eggX;
+        const ey = layout.eggY + portraitSize * 0.14;
+        const bx = layout.boardX + layout.boardW / 2;
+        const by = layout.boardY + layout.boardW / 2;
+        const w = layout.w;
+
+        const easeOut = (x) => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
+        const easeInOut = (x) => x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+
+        // 1. Grander emergence out of the cracking crystal egg in the hero's hands (0..0.20)
+        if (u < 0.20) {
+          const p = easeOut(u / 0.20);
+          return {
+            x: ex,
+            y: ey + (by * 0.56 - ey) * p * 0.48,
+            heading: Math.PI * 0.5,
+            scale: 0.16 + p * 0.72,
+            intensity: p * 0.88
+          };
+        }
+
+        // 2. Final phase: fly gracefully BACK into the hero's crystal egg and shrink into light (0.85..1.0)
+        if (u > 0.85) {
+          const rp = easeInOut((u - 0.85) / 0.15);
+          const startPose = getDragonFlightPose(petId, 0.85);
+          const x = startPose.x + (ex - startPose.x) * rp;
+          const y = startPose.y + (ey - startPose.y) * rp - Math.sin(rp * Math.PI) * 32;
+          return {
+            x,
+            y,
+            heading: Math.atan2(ey - startPose.y, ex - startPose.x + 0.01),
+            scale: Math.max(0.12, startPose.scale * (1 - rp * 0.86)),
+            intensity: Math.max(0.1, 1 - rp * 0.75)
+          };
+        }
+
+        // 2b. Brief heroic victory linger before swooping back into the egg (0.76..0.85)
+        if (u > 0.76) {
+          const lp = (u - 0.76) / 0.09;
+          const anchor = getDragonFlightPose(petId, 0.76);
+          return {
+            x: anchor.x,
+            y: anchor.y - Math.sin(lp * Math.PI) * 10,
+            heading: anchor.heading,
+            scale: anchor.scale * (1 + Math.sin(lp * Math.PI) * 0.06),
+            intensity: 0.92
+          };
+        }
+
+        // 3. Smooth active attack flight choreography across the 8x8 board (0.20..0.76)
+        const fu = (u - 0.20) / 0.56;
+
+        if (petId === 'water_dragon') {
+          if (fu < 0.5) {
+            const p = fu / 0.5;
+            return { x: ex + (w * 0.14 - ex) * (1 - p) + p * (w * 0.72), y: layout.boardY + layout.boardW * 0.3, heading: 0.1, scale: 0.82, intensity: 0.95 };
+          }
+          const p = (fu - 0.5) / 0.5;
+          return { x: w * 0.86 - p * (w * 0.72), y: layout.boardY + layout.boardW * 0.64, heading: Math.PI - 0.1, scale: 0.82, intensity: 0.95 };
+        }
+
+        if (petId === 'air_dragon') {
+          const ang = -Math.PI * 0.5 + fu * Math.PI * 3.0;
+          const rad = layout.boardW * (0.24 + Math.sin(fu * Math.PI) * 0.24);
+          return {
+            x: bx + Math.cos(ang) * rad,
+            y: by + Math.sin(ang) * rad * 0.85,
+            heading: ang + Math.PI * 0.5,
+            scale: 0.76 + Math.sin(fu * Math.PI) * 0.16,
+            intensity: 0.9
+          };
+        }
+
+        if (petId === 'earth_dragon') {
+          if (fu < 0.45) {
+            const p = fu / 0.45;
+            return {
+              x: ex + (bx - ex) * p,
+              y: ey + (by - ey) * p * p,
+              heading: Math.atan2(by - ey, bx - ex + 0.01),
+              scale: 0.82 + p * 0.18,
+              intensity: 0.85 + p * 0.15
+            };
+          }
+          const p = (fu - 0.45) / 0.55;
+          return {
+            x: bx + Math.sin(p * Math.PI) * (layout.boardW * 0.26),
+            y: by - p * 48,
+            heading: -0.45,
+            scale: 0.92,
+            intensity: 0.75
+          };
+        }
+
+        if (petId === 'fire_dragon') {
+          const x = w * 0.12 + fu * (w * 0.76);
+          const y = layout.boardY + layout.boardW * (0.76 - fu * 0.54) + Math.sin(fu * Math.PI * 2) * 18;
+          return { x, y, heading: -0.34, scale: 0.86, intensity: 1 };
+        }
+
+        // Lightning dragon: sweeps overhead storm arc raining golden bolts
+        const x = bx + Math.sin(fu * Math.PI * 2.1) * (layout.boardW * 0.34);
+        const y = layout.stageH * 0.8 + Math.cos(fu * Math.PI * 2.1) * 20;
+        const heading = Math.cos(fu * Math.PI * 2.1) > 0 ? 0.12 : Math.PI - 0.12;
+        return { x, y, heading, scale: 0.84, intensity: 1 };
+      }
+
+      function drawDragonCinematic() {
+        // Draw Air dragon vortex blocks even briefly after main timer if finishing
+        if (state.vortexBlocks.length > 0) {
+          for (const vb of state.vortexBlocks) {
+            const u = vb.t / vb.dur;
+            const px = vb.cx + Math.cos(vb.angle) * vb.radius;
+            const py = vb.cy + Math.sin(vb.angle) * vb.radius * 0.72 + vb.yOffset;
+            const s = layout.cellSize * Math.max(0.15, 1 - u * 0.78);
+            ctx.save();
+            ctx.translate(px, py);
+            ctx.rotate(vb.rot);
+            drawGem(vb.color, -s / 2, -s / 2, s, Math.max(0, 1 - u * 0.9));
+            ctx.restore();
+          }
+        }
+
+        const dc = state.dragonCine;
+        if (!dc) return;
+        const pet = dc.pet;
+        const u = Math.min(1, dc.t / dc.dur);
+        const w = layout.w;
+        const h = layout.h;
+        const bx = layout.boardX + layout.boardPad;
+        const by = layout.boardY + layout.boardPad;
+        const step = layout.cellSize + layout.cellGap;
+        const innerW = GRID_SIZE * step - layout.cellGap;
+
+        // Cinematic dark atmospheric vignette (deepens drama & removes childish brightness)
+        const dim = u < 0.14 ? u / 0.14 : u > 0.84 ? (1 - u) / 0.16 : 1;
+        ctx.save();
+        ctx.fillStyle = `rgba(3, 4, 10, ${0.7 * dim})`;
+        ctx.fillRect(0, 0, w, h);
+        ctx.restore();
+
+        // ---------------- WATER DRAGON: VERTICAL COLUMN TSUNAMIS + HELAINE DIAGONALS ----------------
+        if (pet.id === 'water_dragon') {
+          const cols = dc.cols || [];
+          cols.forEach((colIdx, wi) => {
+            const delay = wi * 0.14;
+            const wu = (dc.t - (0.24 + delay)) / 0.85;
+            if (wu < -0.1 || wu > 1.2) return;
+            const dir = wi % 2 === 0 ? 1 : -1;
+            const cxCol = bx + colIdx * step;
+            const cwCol = layout.cellSize;
+            const frontY = dir === 1
+              ? by - 36 + wu * (innerW + 100)
+              : by + innerW + 36 - wu * (innerW + 100);
+            const alpha = wu > 0.92 ? Math.max(0, 1 - (wu - 0.92) / 0.28) : 1;
+
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            const tailLen = 210 + (dc.stage || 0) * 35;
+            const y0 = dir === 1 ? frontY - tailLen : frontY;
+            const wg = ctx.createLinearGradient(cxCol, y0, cxCol, y0 + tailLen);
+            if (dir === 1) {
+              wg.addColorStop(0, 'rgba(3, 20, 44, 0)');
+              wg.addColorStop(0.5, 'rgba(10, 82, 148, 0.86)');
+              wg.addColorStop(0.86, 'rgba(42, 178, 228, 0.94)');
+              wg.addColorStop(1, 'rgba(225, 250, 255, 0.98)');
+            } else {
+              wg.addColorStop(0, 'rgba(225, 250, 255, 0.98)');
+              wg.addColorStop(0.14, 'rgba(42, 178, 228, 0.94)');
+              wg.addColorStop(0.5, 'rgba(10, 82, 148, 0.86)');
+              wg.addColorStop(1, 'rgba(3, 20, 44, 0)');
+            }
+            ctx.fillStyle = wg;
+            roundRectPath(ctx, cxCol - 2, y0, cwCol + 4, tailLen, 10);
+            ctx.fill();
+
+            ctx.strokeStyle = 'rgba(225, 248, 255, 0.72)';
+            ctx.lineWidth = 1.4;
+            for (let k = 0; k < 8; k++) {
+              const sx = cxCol + (k / 7) * cwCol;
+              const sy = frontY - dir * (k * 12 + ((dc.t * 250) % 26));
+              ctx.beginPath();
+              ctx.moveTo(sx, sy);
+              ctx.lineTo(sx + Math.sin(dc.t * 18 + k) * 3, sy - dir * 18);
+              ctx.stroke();
+            }
+            ctx.restore();
+          });
+
+          // Helaine Bonus: Cinematic Hydro-Vortex Diagonal Tidal Ribbon Waves!
+          const diags = dc.diagonals || [];
+          diags.forEach((diag, di) => {
+            const du = (dc.t - (0.52 + di * 0.16)) / 0.72;
+            if (du < 0 || du > 1.24 || diag.length < 2) return;
+            const alpha = du > 0.9 ? Math.max(0, 1 - (du - 0.9) / 0.34) : 1;
+            const p0 = cellCenter(diag[0].r, diag[0].c);
+            const p1 = cellCenter(diag[diag.length - 1].r, diag[diag.length - 1].c);
+            const p = Math.min(1, du);
+            const dx = p1.x - p0.x;
+            const dy = p1.y - p0.y;
+            const dist = Math.max(1, Math.hypot(dx, dy));
+            const nx = -dy / dist;
+            const ny = dx / dist;
+            const steps = 18;
+
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            ctx.lineCap = 'round';
+            // Clip cleanly to the 8x8 board area
+            roundRectPath(ctx, layout.boardX + 2, layout.boardY + 2, layout.boardW - 4, layout.boardW - 4, 14);
+            ctx.clip();
+
+            // Layer 1: Abyssal translucent water swell
+            ctx.strokeStyle = 'rgba(12, 92, 168, 0.56)';
+            ctx.lineWidth = layout.cellSize * 0.74;
+            ctx.beginPath();
+            ctx.moveTo(p0.x, p0.y);
+            ctx.lineTo(p0.x + dx * p, p0.y + dy * p);
+            ctx.stroke();
+
+            // Layer 2: Intertwining sinusoidal cyan tidal ribbons
+            ctx.globalCompositeOperation = 'lighter';
+            for (const wave of [
+              { col: 'rgba(42, 198, 255, 0.72)', w: 0.24, amp: 8, freq: 3.8, ph: 0 },
+              { col: 'rgba(148, 244, 255, 0.85)', w: 0.13, amp: 11, freq: 5.0, ph: 2.1 },
+              { col: 'rgba(255, 255, 255, 0.92)', w: 0.06, amp: 5, freq: 6.4, ph: 4.0 }
+            ]) {
+              ctx.strokeStyle = wave.col;
+              ctx.lineWidth = layout.cellSize * wave.w;
+              ctx.beginPath();
+              for (let s = 0; s <= steps; s++) {
+                const frac = (s / steps) * p;
+                const off = Math.sin(frac * Math.PI * wave.freq - dc.t * 14 + wave.ph) * wave.amp * Math.sin(frac * Math.PI);
+                const wx = p0.x + dx * frac + nx * off;
+                const wy = p0.y + dy * frac + ny * off;
+                if (s === 0) ctx.moveTo(wx, wy); else ctx.lineTo(wx, wy);
+              }
+              ctx.stroke();
+            }
+
+            // Layer 3: Leading foamy wave crest flare & sparkling spray droplets
+            const hx = p0.x + dx * p;
+            const hy = p0.y + dy * p;
+            const crest = ctx.createRadialGradient(hx, hy, 2, hx, hy, layout.cellSize * 0.65);
+            crest.addColorStop(0, '#FFFFFF');
+            crest.addColorStop(0.45, 'rgba(120, 236, 255, 0.85)');
+            crest.addColorStop(1, 'rgba(16, 120, 220, 0)');
+            ctx.fillStyle = crest;
+            ctx.beginPath(); ctx.arc(hx, hy, layout.cellSize * 0.65, 0, Math.PI * 2); ctx.fill();
+            for (let k = 0; k < 6; k++) {
+              const df = Math.max(0, p - k * 0.11);
+              const sOff = Math.sin(dc.t * 16 + k * 2.4 + di) * layout.cellSize * 0.36;
+              ctx.fillStyle = '#E8FCFF';
+              ctx.beginPath();
+              ctx.arc(p0.x + dx * df + nx * sOff, p0.y + dy * df + ny * sOff, 2.2 + (k % 2), 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.restore();
+          });
+        }
+
+        // ---------------- AIR DRAGON: SHARP WIND-SHEAR CYCLONE (STRICTLY CLIPPED INSIDE 8x8 BOARD!) ----------------
+        if (pet.id === 'air_dragon') {
+          const cx = layout.boardX + layout.boardW / 2;
+          const cy = layout.boardY + layout.boardW / 2;
+          const vAlpha = u < 0.14 ? u / 0.14 : u > 0.8 ? (1 - u) / 0.2 : 1;
+
+          // Target cyclone area highlight (4x4, 6x6, or full 8x8)
+          const areaSize = dc.areaSize || 4;
+          const areaStart = dc.areaStart !== undefined ? dc.areaStart : 2;
+          const ax = bx + areaStart * step;
+          const ay = by + areaStart * step;
+          const aw = areaSize * step - layout.cellGap;
+          const maxBoardRad = Math.min(aw * 0.52, layout.boardW * 0.48);
+
+          ctx.save();
+          // Hard-clip ALL Air Dragon vortex visuals strictly inside the 8x8 game board!
+          roundRectPath(ctx, layout.boardX + 2, layout.boardY + 2, layout.boardW - 4, layout.boardW - 4, 14);
+          ctx.clip();
+
+          ctx.strokeStyle = `rgba(210, 236, 255, ${0.82 * vAlpha})`;
+          ctx.fillStyle = `rgba(130, 185, 240, ${0.16 * vAlpha})`;
+          ctx.lineWidth = 2.4;
+          roundRectPath(ctx, ax, ay, aw, aw, 10);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.translate(cx, cy);
+          const eye = ctx.createRadialGradient(0, 0, 8, 0, 0, maxBoardRad);
+          eye.addColorStop(0, `rgba(218, 238, 255, ${0.28 * vAlpha})`);
+          eye.addColorStop(0.58, `rgba(92, 134, 184, ${0.16 * vAlpha})`);
+          eye.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = eye;
+          ctx.beginPath(); ctx.arc(0, 0, maxBoardRad, 0, Math.PI * 2); ctx.fill();
+
+          for (const wl of dc.windLines) {
+            const rClamped = Math.min(maxBoardRad - 4, wl.rad * (0.76 + Math.sin(u * Math.PI) * 0.24));
+            ctx.strokeStyle = `rgba(225, 240, 255, ${wl.alpha * vAlpha * 0.9})`;
+            ctx.lineWidth = 1.6 + (dc.stage || 0) * 0.35;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.arc(0, 0, Math.max(8, rClamped), wl.angle, wl.angle + wl.len);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // ---------------- EARTH DRAGON: EMERALD-GOLD RUNE & SEISMIC FRACTURE ----------------
+        if (pet.id === 'earth_dragon') {
+          const bc = dc.boardCenter;
+          const runeAlpha = u < 0.45 ? Math.min(1, u / 0.22) : Math.max(0, 1 - (u - 0.45) / 0.4);
+          if (!dc.detonated) {
+            const pulse = 0.6 + 0.4 * Math.sin(dc.t * 24);
+            ctx.save();
+            ctx.strokeStyle = `rgba(104, 240, 162, ${0.84 * pulse})`;
+            ctx.fillStyle = `rgba(38, 164, 92, ${0.22 * pulse})`;
+            ctx.lineWidth = 2.2;
+            if (dc.craterRect) {
+              const cr = dc.craterRect;
+              roundRectPath(ctx, bx + cr.c * step, by + cr.r * step, cr.w * step - layout.cellGap, cr.h * step - layout.cellGap, 8);
+              ctx.fill(); ctx.stroke();
+            }
+            for (const line of (dc.completeLines || [])) {
+              if (line.kind === 'row') {
+                roundRectPath(ctx, bx, by + line.idx * step, innerW, layout.cellSize, 6);
+              } else {
+                roundRectPath(ctx, bx + line.idx * step, by, layout.cellSize, innerW, 6);
+              }
+              ctx.fill(); ctx.stroke();
+            }
+            ctx.strokeStyle = `rgba(232, 186, 84, ${0.82 * pulse})`;
+            ctx.fillStyle = `rgba(162, 118, 32, ${0.2 * pulse})`;
+            for (const c of (dc.destroyCols || [])) {
+              roundRectPath(ctx, bx + c * step, by, layout.cellSize, innerW, 6);
+              ctx.fill(); ctx.stroke();
+            }
+            for (const r of (dc.destroyRows || [])) {
+              roundRectPath(ctx, bx, by + r * step, innerW, layout.cellSize, 6);
+              ctx.fill(); ctx.stroke();
+            }
+            ctx.restore();
+          }
+
+          const crackReach = Math.min(1, u / 0.42);
+          ctx.save();
+          ctx.strokeStyle = `rgba(116, 245, 162, ${runeAlpha * 0.9})`;
+          ctx.lineWidth = 2.4 + (dc.stage || 0) * 0.5;
+          ctx.shadowColor = '#28C96B';
+          ctx.shadowBlur = 10;
+          for (const crack of dc.cracks) {
+            const lim = Math.max(2, Math.floor(crack.length * crackReach));
+            ctx.beginPath();
+            ctx.moveTo(crack[0].x, crack[0].y);
+            for (let i = 1; i < lim; i++) ctx.lineTo(crack[i].x, crack[i].y);
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          ctx.save();
+          ctx.translate(bc.x, bc.y);
+          ctx.rotate(dc.t * 0.65);
+          ctx.globalAlpha = runeAlpha * 0.9;
+          const rr = 58 + (dc.stage || 0) * 14 + (dc.detonated ? (u - 0.45) * 90 : 0);
+          ctx.strokeStyle = '#E6C262';
+          ctx.lineWidth = 2.2;
+          ctx.shadowColor = '#3AD97E';
+          ctx.shadowBlur = 14;
+          ctx.beginPath(); ctx.arc(0, 0, rr, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(0, 0, rr * 0.72, 0, Math.PI * 2); ctx.stroke();
+          for (let i = 0; i < 6; i++) {
+            const a = (i / 6) * Math.PI * 2;
+            const a2 = ((i + 2) / 6) * Math.PI * 2;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(a) * rr * 0.72, Math.sin(a) * rr * 0.72);
+            ctx.lineTo(Math.cos(a2) * rr * 0.72, Math.sin(a2) * rr * 0.72);
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          for (const s of dc.shards) {
+            const a = Math.max(0, 1 - s.t / s.dur);
+            ctx.save();
+            ctx.translate(s.x, s.y);
+            ctx.rotate(s.rot);
+            ctx.globalAlpha = a;
+            ctx.fillStyle = s.color;
+            ctx.beginPath();
+            ctx.moveTo(-s.size, -s.size * 0.4);
+            ctx.lineTo(s.size * 0.4, -s.size);
+            ctx.lineTo(s.size, s.size * 0.3);
+            ctx.lineTo(0, s.size * 0.9);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+
+        // Compute realistic dragon emergence -> flight -> cast trajectory for ALL 5 DRAGONS
+        const pose = getDragonFlightPose(pet.id, u);
+
+        // ---------------- FIRE DRAGON: TARGET CELLS / 6x6 INFERNO & BREATH JET ----------------
+        if (pet.id === 'fire_dragon') {
+          if (dc.rect) {
+            const rx = bx + dc.rect.c * step;
+            const ry = by + dc.rect.r * step;
+            const rw = dc.rect.w * step - layout.cellGap;
+            const rh = dc.rect.h * step - layout.cellGap;
+            ctx.save();
+            ctx.strokeStyle = 'rgba(255, 138, 42, 0.85)';
+            ctx.fillStyle = 'rgba(182, 42, 8, 0.2)';
+            ctx.lineWidth = 2.4;
+            roundRectPath(ctx, rx, ry, rw, rh, 10);
+            ctx.fill(); ctx.stroke();
+            ctx.restore();
+          } else {
+            const cells = dc.cells || [];
+            for (let i = dc.burnedCount; i < cells.length; i++) {
+              const cell = cells[i];
+              ctx.save();
+              ctx.strokeStyle = 'rgba(255, 118, 42, 0.72)';
+              ctx.fillStyle = 'rgba(180, 42, 8, 0.2)';
+              ctx.lineWidth = 1.6;
+              roundRectPath(ctx, bx + cell.c * step, by + cell.r * step, layout.cellSize, layout.cellSize, 6);
+              ctx.fill(); ctx.stroke();
+              ctx.restore();
+            }
+          }
+
+          if (u > 0.18 && u < 0.8 && (dc.cells || []).length > 0) {
+            const tIdx = Math.min(dc.cells.length - 1, Math.max(0, dc.burnedCount - 1));
+            const tc = dc.cells[tIdx];
+            const zc = cellCenter(tc.r, tc.c);
+            const fireMeta = DRAGON_FLY_META.fire_dragon;
+            const fireSt = dc.stage || 0;
+            const fireMoveDir = Math.cos(pose.heading) >= -0.05 ? 1 : -1;
+            const fireBaseH = fireMeta.basePx[fireSt] * pose.scale;
+            const fireSpr = dragonFlyImages.fire_dragon && dragonFlyImages.fire_dragon[fireSt];
+            const fireW = (fireSpr && fireSpr.naturalHeight > 0) ? fireBaseH * (fireSpr.naturalWidth / fireSpr.naturalHeight) : fireBaseH * 1.25;
+            const [mxf, myf] = fireMeta.mouth[fireSt];
+            const jawX = pose.x + mxf * fireW * fireMoveDir;
+            const jawY = pose.y + myf * fireBaseH;
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            const fg = ctx.createLinearGradient(jawX, jawY, zc.x, zc.y);
+            fg.addColorStop(0, 'rgba(255, 246, 200, 0.96)');
+            fg.addColorStop(0.35, 'rgba(255, 138, 28, 0.86)');
+            fg.addColorStop(0.75, 'rgba(182, 34, 6, 0.5)');
+            fg.addColorStop(1, 'rgba(40, 6, 2, 0)');
+            ctx.fillStyle = fg;
+            ctx.beginPath();
+            ctx.moveTo(jawX, jawY);
+            ctx.lineTo(zc.x - 42, zc.y + 26);
+            ctx.lineTo(zc.x + 48, zc.y - 24);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          }
+
+          for (const em of dc.embers) {
+            const a = Math.max(0, 1 - em.t / em.dur);
+            ctx.save();
+            ctx.globalAlpha = em.smoke ? a * 0.45 : a;
+            ctx.fillStyle = em.smoke ? '#120D0C' : '#FFA834';
+            ctx.beginPath();
+            ctx.arc(em.x, em.y, em.smoke ? em.size * (2.6 + (1 - a) * 3) : em.size * 0.72, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+
+        // ---------------- LIGHTNING DRAGON: GOLDEN STORM DECK, ZONES & BRANCHING FORKS ----------------
+        if (pet.id === 'lightning_dragon') {
+          const cAlpha = u < 0.14 ? u / 0.14 : u > 0.85 ? (1 - u) / 0.15 : 1;
+          for (const cl of dc.clouds) {
+            const cg = ctx.createRadialGradient(cl.x, cl.y, 6, cl.x, cl.y, cl.r);
+            cg.addColorStop(0, `rgba(28, 20, 4, ${0.9 * cAlpha})`);
+            cg.addColorStop(0.55, `rgba(110, 78, 12, ${0.42 * cAlpha})`);
+            cg.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = cg;
+            ctx.beginPath(); ctx.arc(cl.x, cl.y, cl.r, 0, Math.PI * 2); ctx.fill();
+          }
+
+          // Adult 4x(2x2) or 4x(3x3) golden target zones
+          for (const z of (dc.zones || [])) {
+            const rx = bx + z.c * step;
+            const ry = by + z.r * step;
+            const rw = z.w * step - layout.cellGap;
+            const rh = z.h * step - layout.cellGap;
+            ctx.save();
+            ctx.strokeStyle = `rgba(255, 224, 96, ${0.78 * cAlpha})`;
+            ctx.fillStyle = `rgba(240, 185, 24, ${0.16 * cAlpha})`;
+            ctx.lineWidth = 2;
+            roundRectPath(ctx, rx, ry, rw, rh, 8);
+            ctx.fill(); ctx.stroke();
+            ctx.restore();
+          }
+
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          for (const bolt of dc.bolts) {
+            const a = Math.max(0, 1 - bolt.t / bolt.dur);
+            ctx.strokeStyle = `rgba(255, 210, 48, ${a * 0.88})`;
+            ctx.lineWidth = 7 * a + 1.8;
+            ctx.beginPath();
+            ctx.moveTo(bolt.pts[0].x, bolt.pts[0].y);
+            for (let i = 1; i < bolt.pts.length; i++) ctx.lineTo(bolt.pts[i].x, bolt.pts[i].y);
+            ctx.stroke();
+
+            ctx.strokeStyle = `rgba(255, 255, 255, ${a})`;
+            ctx.lineWidth = 2 * a + 0.7;
+            ctx.stroke();
+
+            if (bolt.fork) {
+              ctx.strokeStyle = `rgba(255, 240, 165, ${a * 0.9})`;
+              ctx.lineWidth = 1.4 * a + 0.4;
+              ctx.beginPath();
+              ctx.moveTo(bolt.fork[0].x, bolt.fork[0].y);
+              for (let i = 1; i < bolt.fork.length; i++) ctx.lineTo(bolt.fork[i].x, bolt.fork[i].y);
+              ctx.stroke();
+            }
+          }
+          ctx.restore();
+
+          if (dc.flashAlpha > 0.01) {
+            ctx.fillStyle = `rgba(255, 242, 185, ${dc.flashAlpha * 0.34})`;
+            ctx.fillRect(0, 0, w, h);
+          }
+        }
+
+        // Draw the flying articulated dragon emerging from the egg above the effects, scaled by form!
+        drawRealFlightDragon(pet, pose.x, pose.y, pose.heading, pose.scale, dc.t, pose.intensity, dc.stage || 0);
+
+        // Subtle dark-fantasy metallic English title banner + Evolution Stage tag
+        const titleFade = u < 0.14 ? u / 0.14 : u > 0.82 ? Math.max(0, (1 - u) / 0.18) : 1;
+        ctx.save();
+        ctx.globalAlpha = titleFade;
+        const ty = layout.stageH - 22;
+        const barGrad = ctx.createLinearGradient(0, ty, w, ty);
+        barGrad.addColorStop(0, 'rgba(0,0,0,0)');
+        barGrad.addColorStop(0.5, pet.ring);
+        barGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.strokeStyle = barGrad;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(36, ty - 19); ctx.lineTo(w - 36, ty - 19); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(36, ty + 16); ctx.lineTo(w - 36, ty + 16); ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.98)';
+        ctx.shadowBlur = 14;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '900 18px Georgia, serif';
+        const dName = (tr().dragonNames[pet.id] || pet.enName).toUpperCase();
+        const fTag = getFormName(dc.stage || 0);
+        ctx.fillText(`${dName}  ·  ${fTag}`, w / 2, ty - 1);
+        ctx.restore();
+      }
+
+      function drawProjectilesAndLightnings() {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (const pr of state.projectiles) {
+          if (pr.t < 0 || pr.trail.length === 0) continue;
+          for (let i = 0; i < pr.trail.length; i++) {
+            const p = pr.trail[i];
+            const ratio = (i + 1) / pr.trail.length;
+            ctx.fillStyle = pr.color;
+            ctx.globalAlpha = ratio * 0.75;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 4 + ratio * 8, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          const head = pr.trail[pr.trail.length - 1];
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath();
+          ctx.arc(head.x, head.y, 6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        for (const l of state.lightnings) {
+          if (l.t < 0) continue;
+          const alpha = 1 - l.t / l.dur;
+          ctx.globalAlpha = alpha;
+          ctx.strokeStyle = l.color;
+          ctx.lineWidth = 4.5 * alpha + 1.5;
+          ctx.beginPath();
+          ctx.moveTo(l.x1, l.y1);
+          const segs = 5;
+          for (let s = 1; s < segs; s++) {
+            const f = s / segs;
+            ctx.lineTo(
+              l.x1 + (l.x2 - l.x1) * f + (Math.random() - 0.5) * 28,
+              l.y1 + (l.y2 - l.y1) * f + (Math.random() - 0.5) * 14
+            );
+          }
+          ctx.lineTo(l.x2, l.y2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawOrbs() {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (const o of state.orbs) {
+          if (o.t < 0 || o.trail.length === 0) continue;
+          const isDragonOrb = o.target === 'dragon';
+          for (let i = 0; i < o.trail.length; i++) {
+            const p = o.trail[i];
+            const ratio = (i + 1) / o.trail.length;
+            ctx.fillStyle = o.coreColor;
+            ctx.globalAlpha = ratio * (isDragonOrb ? 0.72 : 0.65);
+            ctx.beginPath(); ctx.arc(p.x, p.y, (isDragonOrb ? 1.5 : 2.2) + ratio * (isDragonOrb ? 3.4 : 5), 0, Math.PI * 2); ctx.fill();
+          }
+          const h = o.trail[o.trail.length - 1];
+          const orbR = isDragonOrb ? 10.5 : 14;
+          ctx.globalAlpha = 1;
+          const hg = ctx.createRadialGradient(h.x, h.y, 1, h.x, h.y, orbR);
+          hg.addColorStop(0, '#FFFFFF');
+          hg.addColorStop(0.35, o.color);
+          hg.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = hg;
+          ctx.beginPath(); ctx.arc(h.x, h.y, orbR, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawShockwaves() {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (const sw of state.shockwaves) {
+          if (sw.t < 0) continue;
+          const u = sw.t / sw.dur;
+          const ease = 1 - Math.pow(1 - u, 3);
+          ctx.strokeStyle = sw.color;
+          ctx.globalAlpha = (1 - u) * 0.85;
+          ctx.lineWidth = Math.max(1.5, 8 * (1 - u));
+          ctx.beginPath();
+          ctx.arc(sw.x, sw.y, sw.r + (sw.maxR - sw.r) * ease, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawParticles() {
+        for (const p of state.particles) {
+          const u = p.t / p.dur;
+          const s = p.size * (1 - u * 0.48);
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.globalAlpha = Math.pow(1 - u, 1.3);
+          ctx.fillStyle = p.color;
+          if (p.kind === 'diamond') {
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.beginPath();
+            ctx.moveTo(0, -s * 1.3); ctx.lineTo(s * 0.85, 0); ctx.lineTo(0, s * 1.3); ctx.lineTo(-s * 0.85, 0);
+            ctx.closePath(); ctx.fill();
+          } else {
+            roundRectPath(ctx, -s / 2, -s / 2, s, s, Math.max(1.5, s * 0.24));
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+      }
+
+      function drawReturningAndDragged() {
+        if (state.returning) {
+          const r = state.returning;
+          const ease = 1 - Math.pow(1 - Math.min(1, r.t), 3);
+          const cx = r.x + (r.tx - r.x) * ease;
+          const cy = r.y + (r.ty - r.y) * ease;
+          const maxDim = Math.max(r.piece.rows, r.piece.cols);
+          const endS = Math.min(layout.cellSize * 0.62, (layout.slots[r.slotIndex].w - 20) / maxDim);
+          const cs = layout.cellSize + (endS - layout.cellSize) * ease;
+          drawPieceAt(r.piece, cx, cy, cs, layout.cellGap * (cs / layout.cellSize), 0.96);
+        }
+
+        const drag = state.drag;
+        if (!drag) return;
+        const liftedSize = layout.cellSize * drag.scale;
+        const liftedGap = layout.cellGap * drag.scale;
+        const lift = drag.lift || 1;
+        // Soft floating drop shadow directly underneath lifted piece (classic tactile Block Blast elevation!)
+        const shStep = liftedSize + liftedGap;
+        const shOx = drag.lx - (drag.piece.cols * shStep - liftedGap) / 2;
+        const shOy = drag.ly - (drag.piece.rows * shStep - liftedGap) / 2 + 12 * lift;
+        const shRad = Math.max(4.5, liftedSize * 0.19);
+        ctx.save();
+        ctx.fillStyle = `rgba(0, 0, 0, ${(0.34 * lift).toFixed(3)})`;
+        for (const [dr, dc] of drag.piece.cells) {
+          roundRectPath(ctx, shOx + dc * shStep + 2, shOy + dr * shStep + 2, liftedSize - 4, liftedSize - 2, shRad);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        drawPieceAt(drag.piece, drag.lx, drag.ly, liftedSize, liftedGap, 0.98);
+      }
+
+      function drawFloatingTexts() {
+        for (const ft of state.floatingTexts) {
+          const u = ft.t / ft.dur;
+          const scale = u < 0.16 ? 0.4 + (u / 0.16) * 0.82 : u < 0.28 ? 1.22 - ((u - 0.16) / 0.12) * 0.22 : 1;
+          const alpha = u < 0.65 ? 1 : Math.max(0, 1 - (u - 0.65) / 0.35);
+          ctx.save();
+          ctx.translate(ft.x, ft.y - u * 48);
+          ctx.scale(scale, scale);
+          ctx.globalAlpha = alpha;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.font = `900 ${ft.size}px -apple-system, sans-serif`;
+          ctx.lineWidth = 5;
+          ctx.lineJoin = 'round';
+          ctx.strokeStyle = 'rgba(14, 10, 38, 0.9)';
+          ctx.strokeText(ft.text, 0, 0);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, 0, 0);
+          if (ft.subText) {
+            ctx.font = '800 15px -apple-system, sans-serif';
+            ctx.lineWidth = 4;
+            ctx.strokeText(ft.subText, 0, 24);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillText(ft.subText, 0, 24);
+          }
+          ctx.restore();
+        }
+      }
+
+      function drawAlbumModal() {
+        if (state.modal !== 'ALBUM') return;
+        const m = layout.albumModal;
+        ctx.fillStyle = 'rgba(4, 6, 16, 0.86)';
+        ctx.fillRect(0, 0, layout.w, layout.h);
+
+        const mg = ctx.createLinearGradient(m.x, m.y, m.x, m.y + m.h);
+        mg.addColorStop(0, '#181E3B');
+        mg.addColorStop(1, '#090C1A');
+        ctx.fillStyle = mg;
+        roundRectPath(ctx, m.x, m.y, m.w, m.h, 18);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(216, 182, 102, 0.42)';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        ctx.save();
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#EAD088';
+        ctx.font = '900 18px Georgia, serif';
+        ctx.fillText('DRAGONS', m.x + 18, m.y + 30);
+
+        // Close X button
+        const cb = m.closeBtn;
+        ctx.fillStyle = 'rgba(255,255,255,0.1)';
+        ctx.beginPath(); ctx.arc(cb.x, cb.y, cb.r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(cb.x - 5, cb.y - 5); ctx.lineTo(cb.x + 5, cb.y + 5);
+        ctx.moveTo(cb.x + 5, cb.y - 5); ctx.lineTo(cb.x - 5, cb.y + 5); ctx.stroke();
+
+        // Clean museum-grade codex: locked silhouettes vs unlocked crests + English name ONLY (zero odds/powers/tiers/counts)
+        for (const card of m.cards) {
+          const pet = PET_MAP[card.petId];
+          const unlocked = Boolean(state.unlockedPets[pet.id]);
+
+          const cg = ctx.createLinearGradient(card.x, card.y, card.x, card.y + card.h);
+          cg.addColorStop(0, unlocked ? '#1E2544' : '#101428');
+          cg.addColorStop(1, unlocked ? '#0C1022' : '#070914');
+          ctx.fillStyle = cg;
+          roundRectPath(ctx, card.x, card.y, card.w, card.h, 14);
+          ctx.fill();
+          ctx.strokeStyle = unlocked ? pet.ring : 'rgba(120, 140, 180, 0.28)';
+          ctx.globalAlpha = unlocked ? 0.65 : 0.45;
+          ctx.lineWidth = 1.3;
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+
+          drawMonster(pet.id, card.x + card.w / 2, card.y + card.h * 0.43, Math.min(card.w, card.h) * 0.28, state.time, !unlocked);
+
+          ctx.textAlign = 'center';
+          ctx.fillStyle = unlocked ? '#F2F5FA' : 'rgba(165, 180, 210, 0.56)';
+          ctx.font = '800 11.5px Georgia, serif';
+          ctx.fillText(pet.enName, card.x + card.w / 2, card.y + card.h * 0.83);
+        }
+        ctx.restore();
+      }
+
+      function drawAdminPanel() {
+        if (state.modal !== 'ADMIN') return;
+        const am = layout.adminModal;
+        ctx.fillStyle = 'rgba(2, 4, 12, 0.84)';
+        ctx.fillRect(0, 0, layout.w, layout.h);
+
+        const mg = ctx.createLinearGradient(am.x, am.y, am.x, am.y + am.h);
+        mg.addColorStop(0, '#1E2438');
+        mg.addColorStop(1, '#0B0E18');
+        ctx.fillStyle = mg;
+        roundRectPath(ctx, am.x, am.y, am.w, am.h, 18);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(232, 194, 98, 0.52)';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        ctx.save();
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#F5D576';
+        ctx.font = '900 17px Georgia, serif';
+        ctx.fillText('ADMIN PANEL', am.x + 18, am.y + 26);
+        ctx.fillStyle = 'rgba(200, 212, 232, 0.7)';
+        ctx.font = '700 11px -apple-system, sans-serif';
+        ctx.fillText(state.unlimitedGold ? 'Gold: UNLIMITED (∞)' : `Gold: ${state.gold.toLocaleString()} G`, am.x + 18, am.y + 46);
+
+        // Close X
+        const cb = am.closeBtn;
+        ctx.fillStyle = 'rgba(255,255,255,0.1)';
+        ctx.beginPath(); ctx.arc(cb.x, cb.y, cb.r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(cb.x - 5, cb.y - 5); ctx.lineTo(cb.x + 5, cb.y + 5);
+        ctx.moveTo(cb.x + 5, cb.y - 5); ctx.lineTo(cb.x - 5, cb.y + 5); ctx.stroke();
+
+        ctx.fillStyle = 'rgba(180, 196, 224, 0.7)';
+        ctx.font = '800 9.5px -apple-system, sans-serif';
+        ctx.fillText('TEST EVOLUTION FORM', am.x + 14, am.y + 166);
+        ctx.fillText('BLOCK STYLE (8)', am.x + 14, am.y + 245);
+        ctx.fillText('CAST DRAGON NOW', am.x + 14, am.y + 354);
+
+        for (const btn of am.btns) {
+          const isInfActive = btn.id === 'toggle_inf' && state.unlimitedGold;
+          const isResetAll = btn.id === 'reset_all';
+          const isStageActive = (btn.id === 'stage_0' || btn.id === 'stage_1' || btn.id === 'stage_2') && state.adminTestStage === btn.stageVal;
+          const isStyleBtn = Boolean(btn.blockStyleVal);
+          const isStyleActive = isStyleBtn && activeBlockStyle === btn.blockStyleVal;
+          const pet = btn.petId ? PET_MAP[btn.petId] : null;
+          ctx.fillStyle = isResetAll ? '#6E1824' : isInfActive ? '#8C6B14' : isStageActive ? '#1C6E8F' : isStyleActive ? '#26395E' : isStyleBtn ? '#12182B' : pet ? pet.shellBot : '#1B243D';
+          roundRectPath(ctx, btn.x, btn.y, btn.w, btn.h, 9);
+          ctx.fill();
+          ctx.strokeStyle = isResetAll ? '#FF6B7B' : isInfActive ? '#FFE878' : isStageActive ? '#7CF2FF' : isStyleActive ? '#FFE066' : pet ? pet.ring : 'rgba(170, 194, 232, 0.32)';
+          ctx.lineWidth = isInfActive || isStageActive || isResetAll || isStyleActive ? 2.0 : 1.1;
+          ctx.stroke();
+
+          if (isStyleBtn) {
+            const stInfo = BLOCK_STYLES.find((b) => b.id === btn.blockStyleVal);
+            const stGem = stInfo ? (GEMS[stInfo.previewGemIdx] || GEMS[0]) : GEMS[0];
+            const artImg = stGem ? blockArtImages.get(`${btn.blockStyleVal}_${stGem.id}`) : null;
+            const pSize = 20;
+            const px = btn.x + 5;
+            const py = btn.y + (btn.h - pSize) / 2;
+            if (artImg && artImg.complete && artImg.naturalWidth > 0) {
+              const prevSmooth = ctx.imageSmoothingEnabled;
+              const prevQual = ctx.imageSmoothingQuality;
+              ctx.imageSmoothingEnabled = true;
+              ctx.imageSmoothingQuality = 'high';
+              ctx.drawImage(artImg, px, py, pSize, pSize);
+              ctx.imageSmoothingEnabled = prevSmooth;
+              ctx.imageSmoothingQuality = prevQual;
+            } else {
+              const spr = stylePreviewSprites.get(btn.blockStyleVal);
+              if (spr) {
+                const pScale = pSize / spr.size;
+                ctx.drawImage(
+                  spr.canvas,
+                  px - spr.pad * pScale,
+                  py - spr.pad * pScale,
+                  (spr.size + spr.pad * 2) * pScale,
+                  (spr.size + spr.pad * 2 + spr.depth) * pScale
+                );
+              }
+            }
+            ctx.textAlign = 'left';
+            ctx.fillStyle = isStyleActive ? '#FFE985' : '#DCE6FA';
+            ctx.font = '800 8px -apple-system, sans-serif';
+            ctx.fillText(btn.label, px + pSize + 4, btn.y + btn.h / 2 + 0.5);
+          } else {
+            ctx.textAlign = 'center';
+            ctx.fillStyle = isResetAll ? '#FFD6DB' : isInfActive ? '#FFF9D6' : isStageActive ? '#E8FCFF' : '#FFFFFF';
+            ctx.font = '800 10px -apple-system, sans-serif';
+            const lbl = btn.id === 'toggle_inf'
+              ? (state.unlimitedGold ? 'Unlimited: ON' : 'Unlimited: OFF')
+              : btn.label;
+            ctx.fillText(lbl, btn.x + btn.w / 2, btn.y + btn.h / 2 + 0.5);
+          }
+        }
+        ctx.restore();
+      }
+
+      function drawHatchRevealModal() {
+        if (state.modal !== 'HATCH_REVEAL' || !state.hatchRevealData) return;
+        const { pet, isDuplicate, bonusGold, count } = state.hatchRevealData;
+        ctx.fillStyle = 'rgba(6, 9, 25, 0.78)';
+        ctx.fillRect(0, 0, layout.w, layout.h);
+
+        const cw = Math.min(layout.w - 40, 300);
+        const ch = 310;
+        const cx = (layout.w - cw) / 2;
+        const cy = (layout.h - ch) / 2;
+
+        const cg = ctx.createLinearGradient(cx, cy, cx, cy + ch);
+        cg.addColorStop(0, '#2F3B82');
+        cg.addColorStop(1, '#121638');
+        ctx.fillStyle = cg;
+        roundRectPath(ctx, cx, cy, cw, ch, 24);
+        ctx.fill();
+        ctx.strokeStyle = pet.ring;
+        ctx.lineWidth = 2.6;
+        ctx.stroke();
+
+        // Glow behind newly hatched pet
+        const spot = ctx.createRadialGradient(layout.w / 2, cy + 124, 6, layout.w / 2, cy + 124, 88);
+        spot.addColorStop(0, pet.aura);
+        spot.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = spot;
+        ctx.beginPath(); ctx.arc(layout.w / 2, cy + 124, 88, 0, Math.PI * 2); ctx.fill();
+
+        drawMonster(pet.id, layout.w / 2, cy + 122, 46, state.time, false);
+
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#FFE46B';
+        ctx.font = '900 17px -apple-system, sans-serif';
+        ctx.fillText(isDuplicate ? `+1 HAK (${count}x) · ${pet.tierLabel}` : `YENİ EJDERHA · ${pet.tierLabel}`, layout.w / 2, cy + 36);
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '900 22px -apple-system, sans-serif';
+        ctx.fillText(pet.name, layout.w / 2, cy + 198);
+
+        ctx.fillStyle = pet.ring;
+        ctx.font = '700 12.5px -apple-system, sans-serif';
+        ctx.fillText(pet.shortPower, layout.w / 2, cy + 224);
+
+        ctx.fillStyle = '#FFE46B';
+        ctx.font = '800 12px -apple-system, sans-serif';
+        ctx.fillText(`+${bonusGold} G · Kullanınca Yumurtaya Döner`, layout.w / 2, cy + 248);
+
+        const bx = cx + 44;
+        const bw = cw - 88;
+        const by = cy + 266;
+        const bh = 32;
+        const bg = ctx.createLinearGradient(bx, by, bx, by + bh);
+        bg.addColorStop(0, '#44F5A4'); bg.addColorStop(1, '#0BB86E');
+        ctx.fillStyle = bg;
+        roundRectPath(ctx, bx, by, bw, bh, 12);
+        ctx.fill();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '800 14px -apple-system, sans-serif';
+        ctx.fillText('DEVAM ET', layout.w / 2, by + bh / 2 + 1);
+        ctx.restore();
+      }
+
+      function drawQuestsModal() {
+        // Rendered via fantasy HTML overlay (#questsOverlay) in Phase 2
+        return;
+      }
+      function _legacyDrawQuestsModalUnused() {
+        if (state.modal !== 'QUESTS_LEGACY') return;
+        const qm = layout.questsModal;
+        qm.actionBtns = [];
+
+        ctx.fillStyle = 'rgba(4, 6, 16, 0.86)';
+        ctx.fillRect(0, 0, layout.w, layout.h);
+
+        const mg = ctx.createLinearGradient(qm.x, qm.y, qm.x, qm.y + qm.h);
+        mg.addColorStop(0, '#1B2342');
+        mg.addColorStop(1, '#0A0D1C');
+        ctx.fillStyle = mg;
+        roundRectPath(ctx, qm.x, qm.y, qm.w, qm.h, 18);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(222, 190, 102, 0.45)';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        ctx.save();
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#F2D678';
+        ctx.font = '900 17px Georgia, serif';
+        ctx.fillText('GÖREVLER & ROZETLER', qm.x + 18, qm.y + 27);
+
+        // Close X
+        const cb = qm.closeBtn;
+        ctx.fillStyle = 'rgba(255,255,255,0.1)';
+        ctx.beginPath(); ctx.arc(cb.x, cb.y, cb.r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(cb.x - 5, cb.y - 5); ctx.lineTo(cb.x + 5, cb.y + 5);
+        ctx.moveTo(cb.x + 5, cb.y - 5); ctx.lineTo(cb.x - 5, cb.y + 5); ctx.stroke();
+
+        // Tabs
+        const drawTab = (rect, label, active) => {
+          ctx.fillStyle = active ? '#2C3B72' : 'rgba(12, 16, 34, 0.72)';
+          roundRectPath(ctx, rect.x, rect.y, rect.w, rect.h, 9);
+          ctx.fill();
+          ctx.strokeStyle = active ? '#FFE074' : 'rgba(150, 174, 224, 0.2)';
+          ctx.lineWidth = active ? 1.5 : 1;
+          ctx.stroke();
+          ctx.textAlign = 'center';
+          ctx.fillStyle = active ? '#FFE88A' : 'rgba(198, 212, 238, 0.75)';
+          ctx.font = '800 11.5px -apple-system, sans-serif';
+          ctx.fillText(label, rect.x + rect.w / 2, rect.y + rect.h / 2 + 0.5);
+        };
+        drawTab(qm.tabDaily, 'GÜNLÜK', state.questsTab === 'DAILY');
+        drawTab(qm.tabBadges, 'ROZETLER', state.questsTab === 'BADGES');
+
+        if (state.questsTab === 'DAILY') {
+          // 7-Day Login Streak Card
+          const sx = qm.x + 16;
+          const sy = qm.y + 92;
+          const sw = qm.w - 32;
+          ctx.fillStyle = 'rgba(26, 36, 70, 0.78)';
+          roundRectPath(ctx, sx, sy, sw, 82, 12);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255, 220, 120, 0.28)';
+          ctx.lineWidth = 1.1;
+          ctx.stroke();
+
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#FFE487';
+          ctx.font = '800 11.5px -apple-system, sans-serif';
+          ctx.fillText(`GİRİŞ SERİSİ  ·  GÜN ${state.streakDay}/7`, sx + 12, sy + 18);
+
+          const canClaimStreak = state.streakLastClaimDate !== getTodayKey();
+          const sb = qm.streakBtn;
+          ctx.fillStyle = canClaimStreak ? '#D99E18' : 'rgba(60, 76, 118, 0.55)';
+          roundRectPath(ctx, sb.x, sb.y, sb.w, sb.h, 8);
+          ctx.fill();
+          ctx.textAlign = 'center';
+          ctx.fillStyle = canClaimStreak ? '#FFFBE0' : 'rgba(200,212,235,0.55)';
+          ctx.font = '800 10.5px -apple-system, sans-serif';
+          ctx.fillText(canClaimStreak ? `AL +${STREAK_REWARDS[(state.streakDay - 1) % 7]}G` : 'ALINDI', sb.x + sb.w / 2, sb.y + sb.h / 2 + 0.5);
+
+          // 7 day pills
+          const dGap = 4;
+          const dW = (sw - 24 - dGap * 6) / 7;
+          for (let d = 1; d <= 7; d++) {
+            const dx = sx + 12 + (d - 1) * (dW + dGap);
+            const dy = sy + 38;
+            const past = d < state.streakDay || (d === state.streakDay && !canClaimStreak);
+            const today = d === state.streakDay && canClaimStreak;
+            ctx.fillStyle = past ? '#145C46' : today ? '#8A6612' : 'rgba(8, 12, 28, 0.65)';
+            roundRectPath(ctx, dx, dy, dW, 34, 7);
+            ctx.fill();
+            ctx.strokeStyle = today ? '#FFE878' : past ? '#45FFA8' : 'rgba(150,174,220,0.2)';
+            ctx.lineWidth = today ? 1.6 : 1;
+            ctx.stroke();
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = '800 8.5px -apple-system, sans-serif';
+            ctx.fillText(`G${d}`, dx + dW / 2, dy + 11);
+            ctx.fillStyle = '#FFE478';
+            ctx.font = '700 8px -apple-system, sans-serif';
+            ctx.fillText(`${STREAK_REWARDS[d - 1]}`, dx + dW / 2, dy + 24);
+          }
+
+          // 3 Daily Quests
+          state.dailyQuests.forEach((q, idx) => {
+            const qy = qm.y + 188 + idx * 82;
+            const qw = qm.w - 32;
+            const done = q.progress >= q.target;
+            ctx.fillStyle = 'rgba(20, 27, 54, 0.82)';
+            roundRectPath(ctx, sx, qy, qw, 72, 12);
+            ctx.fill();
+            ctx.strokeStyle = q.claimed ? 'rgba(69,255,168,0.25)' : done ? '#FFE066' : 'rgba(140,170,225,0.2)';
+            ctx.lineWidth = done && !q.claimed ? 1.6 : 1;
+            ctx.stroke();
+
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = '800 12.5px -apple-system, sans-serif';
+            ctx.fillText(q.title, sx + 12, qy + 20);
+            ctx.fillStyle = 'rgba(200,214,242,0.7)';
+            ctx.font = '700 10.5px -apple-system, sans-serif';
+            ctx.fillText(`${Math.min(q.progress, q.target)} / ${q.target}`, sx + 12, qy + 39);
+
+            // Progress bar
+            const barW = qw - 110;
+            ctx.fillStyle = 'rgba(6, 9, 22, 0.8)';
+            roundRectPath(ctx, sx + 12, qy + 51, barW, 9, 5);
+            ctx.fill();
+            const frac = Math.max(0, Math.min(1, q.progress / q.target));
+            if (frac > 0) {
+              ctx.fillStyle = done ? '#45FFA8' : '#4CF6FF';
+              roundRectPath(ctx, sx + 12, qy + 51, Math.max(9, barW * frac), 9, 5);
+              ctx.fill();
+            }
+
+            // Claim button
+            const bx = sx + qw - 86;
+            const by = qy + 21;
+            const bw = 74;
+            const bh = 30;
+            ctx.fillStyle = q.claimed ? 'rgba(40, 72, 62, 0.5)' : done ? '#D99E18' : 'rgba(44, 56, 92, 0.55)';
+            roundRectPath(ctx, bx, by, bw, bh, 8);
+            ctx.fill();
+            ctx.textAlign = 'center';
+            ctx.fillStyle = q.claimed ? '#79E6B3' : done ? '#FFFBE0' : '#FFE487';
+            ctx.font = '800 10.5px -apple-system, sans-serif';
+            ctx.fillText(q.claimed ? '✓ ALINDI' : done ? `AL +${q.reward}G` : `+${q.reward} G`, bx + bw / 2, by + bh / 2 + 0.5);
+            if (done && !q.claimed) qm.actionBtns.push({ kind: 'quest', idx, x: bx, y: by, w: bw, h: bh });
+          });
+        } else {
+          // 8 Achievements (compact 2-column grid)
+          const gx = qm.x + 14;
+          const gy = qm.y + 92;
+          const colGap = 8;
+          const rowGap = 8;
+          const cw2 = (qm.w - 28 - colGap) / 2;
+          const ch2 = 84;
+          ACHIEVEMENTS.forEach((ach, idx) => {
+            const col = idx % 2;
+            const row = Math.floor(idx / 2);
+            const ax = gx + col * (cw2 + colGap);
+            const ay = gy + row * (ch2 + rowGap);
+            const val = Math.min(ach.goal, getStatValue(ach.key));
+            const done = val >= ach.goal;
+            const claimed = Boolean(state.claimedBadges[ach.id]);
+
+            ctx.fillStyle = claimed ? 'rgba(18, 48, 42, 0.72)' : 'rgba(20, 27, 54, 0.82)';
+            roundRectPath(ctx, ax, ay, cw2, ch2, 10);
+            ctx.fill();
+            ctx.strokeStyle = claimed ? '#45FFA8' : done ? '#FFE066' : 'rgba(140,170,225,0.18)';
+            ctx.lineWidth = done && !claimed ? 1.5 : 1;
+            ctx.stroke();
+
+            ctx.textAlign = 'left';
+            ctx.fillStyle = claimed ? '#98FFD0' : '#FFFFFF';
+            ctx.font = '800 10.5px -apple-system, sans-serif';
+            ctx.fillText(ach.title, ax + 9, ay + 16);
+            ctx.fillStyle = 'rgba(195,210,238,0.68)';
+            ctx.font = '600 9px -apple-system, sans-serif';
+            ctx.fillText(`${ach.desc} (${val}/${ach.goal})`, ax + 9, ay + 32);
+
+            // Progress bar
+            ctx.fillStyle = 'rgba(6, 9, 22, 0.8)';
+            roundRectPath(ctx, ax + 9, ay + 44, cw2 - 18, 6, 3);
+            ctx.fill();
+            if (val > 0) {
+              ctx.fillStyle = done ? '#45FFA8' : '#5EA8FF';
+              roundRectPath(ctx, ax + 9, ay + 44, Math.max(6, (cw2 - 18) * (val / ach.goal)), 6, 3);
+              ctx.fill();
+            }
+
+            const bx = ax + 9;
+            const by = ay + 56;
+            const bw = cw2 - 18;
+            const bh = 21;
+            ctx.fillStyle = claimed ? 'rgba(20, 72, 56, 0.5)' : done ? '#D99E18' : 'rgba(38, 48, 82, 0.55)';
+            roundRectPath(ctx, bx, by, bw, bh, 6);
+            ctx.fill();
+            ctx.textAlign = 'center';
+            ctx.fillStyle = claimed ? '#79E6B3' : done ? '#FFFBE0' : '#FFE487';
+            ctx.font = '800 9.5px -apple-system, sans-serif';
+            ctx.fillText(claimed ? '✓ TAMAMLANDI' : done ? `ÖDÜLÜ AL +${ach.reward}G` : `+${ach.reward} G`, bx + bw / 2, by + bh / 2 + 0.5);
+            if (done && !claimed) qm.actionBtns.push({ kind: 'badge', idx, x: bx, y: by, w: bw, h: bh });
+          });
+        }
+        ctx.restore();
+      }
+
+      function drawLevelWinModal() {
+        if (state.modal !== 'LEVEL_WIN') return;
+        ctx.fillStyle = 'rgba(4, 8, 22, 0.82)';
+        ctx.fillRect(0, 0, layout.w, layout.h);
+
+        const cw = Math.min(layout.w - 40, 310);
+        const ch = 268;
+        const cx = (layout.w - cw) / 2;
+        const cy = (layout.h - ch) / 2;
+
+        const cg = ctx.createLinearGradient(cx, cy, cx, cy + ch);
+        cg.addColorStop(0, '#2A3F7A');
+        cg.addColorStop(1, '#101836');
+        ctx.fillStyle = cg;
+        roundRectPath(ctx, cx, cy, cw, ch, 22);
+        ctx.fill();
+        ctx.strokeStyle = '#FFE074';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#FFE678';
+        ctx.font = '900 22px Georgia, serif';
+        ctx.fillText(`BÖLÜM ${state.currentLevel} TAMAM!`, layout.w / 2, cy + 44);
+
+        // 3 Golden Stars
+        for (let i = -1; i <= 1; i++) {
+          const sx = layout.w / 2 + i * 44;
+          const sy = cy + 92 - (i === 0 ? 10 : 0);
+          ctx.fillStyle = '#FFD94D';
+          ctx.strokeStyle = '#FFF7C2';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          for (let p = 0; p < 10; p++) {
+            const ang = (p * Math.PI) / 5 - Math.PI / 2;
+            const rad = p % 2 === 0 ? (i === 0 ? 19 : 15) : (i === 0 ? 8.5 : 6.5);
+            const px = sx + Math.cos(ang) * rad;
+            const py = sy + Math.sin(ang) * rad;
+            if (p === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = '#E8F2FF';
+        ctx.font = '800 15px -apple-system, sans-serif';
+        ctx.fillText(`+${state.levelReward} G  KAZANDIN`, layout.w / 2, cy + 148);
+        ctx.fillStyle = 'rgba(200,220,255,0.75)';
+        ctx.font = '700 12px -apple-system, sans-serif';
+        ctx.fillText(`Skor: ${state.score.toLocaleString('tr-TR')}`, layout.w / 2, cy + 174);
+
+        const bx = cx + 32;
+        const bw = cw - 64;
+        const by = cy + 200;
+        const bh = 48;
+        layout.levelWinBtn = { x: bx, y: by, w: bw, h: bh };
+        const bg = ctx.createLinearGradient(bx, by, bx, by + bh);
+        bg.addColorStop(0, '#45FFA8'); bg.addColorStop(1, '#0BB86E');
+        ctx.fillStyle = bg;
+        roundRectPath(ctx, bx, by, bw, bh, 14);
+        ctx.fill();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '900 16px -apple-system, sans-serif';
+        ctx.fillText(`BÖLÜM ${state.currentLevel + 1}  →`, layout.w / 2, by + bh / 2 + 1);
+        ctx.restore();
+      }
+
+      function drawOnboardingHand() {
+        const isGuidedIntro = state.introPhase === 'GUIDED';
+        if ((!isGuidedIntro && state.tutorialDone) || !state.hintMove || state.drag || state.modal !== 'NONE') return;
+        const hm = state.hintMove;
+        const slot = layout.slots[hm.slotIndex];
+        const piece = state.tray[hm.slotIndex];
+        if (!slot || !piece || piece.used) return;
+
+        const target = cellCenter(hm.r + (piece.rows - 1) / 2, hm.c + (piece.cols - 1) / 2);
+        const u = (state.time * (isGuidedIntro ? 0.72 : 0.65)) % 1;
+        const moveU = Math.max(0, Math.min(1, (u - 0.12) / 0.68));
+        const ease = moveU < 0.5 ? 2 * moveU * moveU : 1 - Math.pow(-2 * moveU + 2, 2) / 2;
+        const hx = slot.cx + (target.x - slot.cx) * ease;
+        const hy = slot.cy + (target.y - slot.cy) * ease - Math.sin(ease * Math.PI) * 28;
+        const alpha = u < 0.12 ? u / 0.12 : u > 0.85 ? (1 - u) / 0.15 : 1;
+
+        ctx.save();
+        ctx.globalAlpha = (isGuidedIntro ? 0.98 : 0.9) * alpha;
+        // Glowing touch ring
+        ctx.strokeStyle = isGuidedIntro ? '#FFF09E' : '#FFE478';
+        ctx.lineWidth = isGuidedIntro ? 3 : 2.4;
+        if (isGuidedIntro) {
+          ctx.shadowColor = 'rgba(255, 224, 102, 0.95)';
+          ctx.shadowBlur = 16;
+        }
+        ctx.beginPath();
+        ctx.arc(hx, hy, (isGuidedIntro ? 18 : 14) + Math.sin(state.time * 8) * 3.5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = isGuidedIntro ? 'rgba(255, 240, 168, 0.34)' : 'rgba(255, 240, 168, 0.25)';
+        ctx.fill();
+        // Clean stylized hand pointer icon
+        ctx.fillStyle = '#FFFFFF';
+        ctx.strokeStyle = '#182046';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(hx, hy);
+        ctx.lineTo(hx + 5, hy + 23);
+        ctx.lineTo(hx + 12, hy + 17);
+        ctx.lineTo(hx + 20, hy + 15);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawToast() {
+        if (!state.toast) return;
+        const u = state.toast.t / state.toast.dur;
+        const slide = u < 0.14 ? u / 0.14 : u > 0.84 ? (1 - u) / 0.16 : 1;
+        const tw = Math.min(layout.w - 32, 290);
+        const th = 44;
+        const tx = (layout.w - tw) / 2;
+        const ty = -th + slide * (th + 10);
+
+        ctx.save();
+        ctx.fillStyle = 'rgba(22, 30, 58, 0.95)';
+        roundRectPath(ctx, tx, ty, tw, th, 12);
+        ctx.fill();
+        ctx.strokeStyle = '#FFE066';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#FFE678';
+        ctx.font = '900 11.5px -apple-system, sans-serif';
+        ctx.fillText(state.toast.title, layout.w / 2, ty + 16);
+        ctx.fillStyle = '#D8E8FF';
+        ctx.font = '700 10px -apple-system, sans-serif';
+        ctx.fillText(state.toast.sub, layout.w / 2, ty + 31);
+        ctx.restore();
+      }
+
+      function drawGameOverElementIcon(x, y, petId, accent, light) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.fillStyle = accent;
+        if (petId === 'fire_dragon') {
+          // AAA layered roaring flame with asymmetric tongues & incandescent core
+          ctx.shadowColor = 'rgba(255, 68, 28, 0.58)';
+          ctx.shadowBlur = 6;
+          const fg = ctx.createLinearGradient(0, -6.8, 0, 6.2);
+          fg.addColorStop(0, '#FF2040');
+          fg.addColorStop(0.45, '#F52B2B');
+          fg.addColorStop(0.85, '#FF6A14');
+          fg.addColorStop(1, '#CC1028');
+          ctx.fillStyle = fg;
+          ctx.beginPath();
+          ctx.moveTo(0, 6.2);
+          ctx.bezierCurveTo(3.8, 6.2, 5.7, 3.4, 5.1, -0.4);
+          ctx.bezierCurveTo(4.8, -1.9, 4.1, -2.6, 3.6, -2.9);
+          ctx.bezierCurveTo(3.5, -1.4, 2.7, -0.6, 2.1, -0.9);
+          ctx.bezierCurveTo(2.7, -3.2, 1.9, -5.6, 0.1, -6.9);
+          ctx.bezierCurveTo(-0.3, -4.5, -1.7, -3.2, -2.2, -1.5);
+          ctx.bezierCurveTo(-2.8, -2.0, -3.3, -2.6, -3.5, -3.2);
+          ctx.bezierCurveTo(-5.4, -0.8, -5.7, 3.3, -2.8, 5.5);
+          ctx.bezierCurveTo(-1.8, 6.1, -0.9, 6.2, 0, 6.2);
+          ctx.closePath();
+          ctx.fill();
+          ctx.shadowBlur = 0;
+
+          // Inner blazing amber-orange tongue
+          const mg = ctx.createLinearGradient(0, -2.4, 0, 5.4);
+          mg.addColorStop(0, '#FFD43B');
+          mg.addColorStop(0.6, '#FF8A14');
+          mg.addColorStop(1, '#FF4D1A');
+          ctx.fillStyle = mg;
+          ctx.beginPath();
+          ctx.moveTo(0, 5.4);
+          ctx.bezierCurveTo(2.6, 5.3, 3.4, 3.0, 2.7, 0.6);
+          ctx.bezierCurveTo(2.2, 1.3, 1.6, 1.4, 1.2, 0.9);
+          ctx.bezierCurveTo(1.5, -0.8, 0.9, -2.2, -0.1, -2.9);
+          ctx.bezierCurveTo(-0.7, -1.2, -1.7, -0.2, -2.1, 1.4);
+          ctx.bezierCurveTo(-2.7, 3.6, -1.6, 5.3, 0, 5.4);
+          ctx.closePath();
+          ctx.fill();
+
+          // White-gold hot core
+          const cg = ctx.createLinearGradient(0, 1.2, 0, 4.9);
+          cg.addColorStop(0, '#FFFDF0');
+          cg.addColorStop(1, '#FFE26A');
+          ctx.fillStyle = cg;
+          ctx.beginPath();
+          ctx.moveTo(0, 4.8);
+          ctx.bezierCurveTo(1.4, 4.7, 1.8, 3.4, 1.1, 2.1);
+          ctx.bezierCurveTo(0.6, 1.3, 0.1, 0.9, -0.1, 0.6);
+          ctx.bezierCurveTo(-0.9, 1.7, -1.5, 3.0, -1.0, 4.1);
+          ctx.bezierCurveTo(-0.7, 4.6, -0.4, 4.8, 0, 4.8);
+          ctx.closePath();
+          ctx.fill();
+        } else if (petId === 'earth_dragon') {
+          // AAA sculpted two-tone emerald leaf with curved stem & luminous veins
+          ctx.shadowColor = 'rgba(28, 224, 122, 0.45)';
+          ctx.shadowBlur = 5.5;
+
+          // Short curved wooden-emerald stem
+          ctx.strokeStyle = '#14A85C';
+          ctx.lineWidth = 1.45;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-3.4, 3.5);
+          ctx.quadraticCurveTo(-4.7, 4.8, -5.6, 5.9);
+          ctx.stroke();
+
+          // Full leaf outer silhouette (sunlit upper-left half)
+          const lgTop = ctx.createLinearGradient(-4.5, 4.0, 5.2, -5.6);
+          lgTop.addColorStop(0, '#10A85B');
+          lgTop.addColorStop(0.5, '#34EE8E');
+          lgTop.addColorStop(1, '#B8FFD6');
+          ctx.fillStyle = lgTop;
+          ctx.beginPath();
+          ctx.moveTo(-3.8, 3.8);
+          ctx.bezierCurveTo(-6.3, -0.8, -3.1, -5.5, 5.4, -5.7);
+          ctx.quadraticCurveTo(0.8, -0.8, -3.8, 3.8);
+          ctx.closePath();
+          ctx.fill();
+
+          // Shaded lower-right faceted half
+          const lgBot = ctx.createLinearGradient(-3.5, 3.8, 5.4, -5.7);
+          lgBot.addColorStop(0, '#096B3A');
+          lgBot.addColorStop(0.55, '#11B862');
+          lgBot.addColorStop(1, '#4FF5A0');
+          ctx.fillStyle = lgBot;
+          ctx.beginPath();
+          ctx.moveTo(-3.8, 3.8);
+          ctx.bezierCurveTo(1.2, 6.2, 5.8, 2.2, 5.4, -5.7);
+          ctx.quadraticCurveTo(0.8, -0.8, -3.8, 3.8);
+          ctx.closePath();
+          ctx.fill();
+          ctx.shadowBlur = 0;
+
+          // Subtle glossy upper rim highlight
+          ctx.strokeStyle = 'rgba(232, 255, 242, 0.72)';
+          ctx.lineWidth = 0.75;
+          ctx.beginPath();
+          ctx.moveTo(-3.7, 1.3);
+          ctx.bezierCurveTo(-3.8, -2.1, -1.2, -4.3, 3.0, -4.8);
+          ctx.stroke();
+
+          // Crisp luminous central midrib & delicate side veins
+          ctx.strokeStyle = '#E6FFF1';
+          ctx.lineWidth = 0.95;
+          ctx.beginPath();
+          ctx.moveTo(-3.6, 3.6);
+          ctx.quadraticCurveTo(0.8, -0.8, 4.1, -4.4);
+          ctx.stroke();
+
+          ctx.strokeStyle = 'rgba(218, 255, 235, 0.72)';
+          ctx.lineWidth = 0.65;
+          ctx.beginPath();
+          ctx.moveTo(-0.8, 0.8);
+          ctx.lineTo(-1.8, -1.4);
+          ctx.moveTo(0.6, -0.6);
+          ctx.lineTo(2.4, 0.1);
+          ctx.moveTo(1.5, -1.6);
+          ctx.lineTo(0.7, -3.2);
+          ctx.stroke();
+        } else if (petId === 'lightning_dragon') {
+          ctx.beginPath();
+          ctx.moveTo(1.2, -6.5);
+          ctx.lineTo(-4.0, 0.6);
+          ctx.lineTo(-0.3, 0.6);
+          ctx.lineTo(-1.4, 6.5);
+          ctx.lineTo(4.2, -0.8);
+          ctx.lineTo(0.4, -0.8);
+          ctx.closePath();
+          ctx.fill();
+        } else if (petId === 'air_dragon') {
+          // AAA luminous multi-ribbon wind swirl emblem with crisp spiral curls
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+
+          const drawWindPaths = (scaleW, stroke) => {
+            ctx.strokeStyle = stroke;
+            // Upper sweeping breeze curling upward-right
+            ctx.lineWidth = 1.45 * scaleW;
+            ctx.beginPath();
+            ctx.moveTo(-5.2, -1.4);
+            ctx.bezierCurveTo(-2.1, -1.4, 0.8, -1.4, 2.2, -2.5);
+            ctx.bezierCurveTo(3.4, -3.5, 2.9, -5.2, 1.4, -5.2);
+            ctx.bezierCurveTo(0.5, -5.2, -0.1, -4.6, 0.0, -3.9);
+            ctx.stroke();
+
+            // Main central gust curling gracefully downward-right
+            ctx.lineWidth = 1.65 * scaleW;
+            ctx.beginPath();
+            ctx.moveTo(-6.0, 1.1);
+            ctx.bezierCurveTo(-2.2, 1.1, 2.2, 1.1, 4.1, 1.5);
+            ctx.bezierCurveTo(5.9, 1.9, 6.0, 4.4, 4.0, 5.0);
+            ctx.bezierCurveTo(2.7, 5.4, 1.6, 4.6, 1.7, 3.6);
+            ctx.stroke();
+
+            // Sleek lower slipstream accent
+            ctx.lineWidth = 1.2 * scaleW;
+            ctx.beginPath();
+            ctx.moveTo(-4.0, 3.6);
+            ctx.bezierCurveTo(-2.0, 3.6, -0.4, 3.5, 0.5, 4.2);
+            ctx.stroke();
+          };
+
+          // Soft icy sky aura pass
+          ctx.shadowColor = 'rgba(162, 218, 255, 0.65)';
+          ctx.shadowBlur = 5.5;
+          drawWindPaths(1.38, 'rgba(130, 198, 248, 0.42)');
+          ctx.shadowBlur = 0;
+
+          // Silver-ice mid pass
+          const wg = ctx.createLinearGradient(-6, -5, 6, 5);
+          wg.addColorStop(0, '#CFE8FF');
+          wg.addColorStop(0.5, '#F2F9FF');
+          wg.addColorStop(1, '#A9D2F5');
+          drawWindPaths(1.0, wg);
+
+          // Razor-crisp bright white pearl core highlight
+          drawWindPaths(0.46, '#FFFFFF');
+        } else {
+          // Water dragon droplet (default)
+          ctx.beginPath();
+          ctx.moveTo(0, -6.4);
+          ctx.bezierCurveTo(4.4, -1.0, 4.9, 3.2, 0, 6.1);
+          ctx.bezierCurveTo(-4.9, 3.2, -4.4, -1.0, 0, -6.4);
+          ctx.fill();
+          ctx.fillStyle = light;
+          ctx.beginPath();
+          ctx.ellipse(-1.4, 1.4, 1.1, 2.0, -0.35, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawDoubleGoldPill(x, y, w, h, r) {
+        // Outer metallic gold ring
+        const og = ctx.createLinearGradient(x, y, x, y + h);
+        og.addColorStop(0, '#FFF1B8');
+        og.addColorStop(0.28, '#D7B04D');
+        og.addColorStop(0.65, '#A97E25');
+        og.addColorStop(1, '#E6C260');
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetY = 3;
+        ctx.fillStyle = og;
+        roundRectPath(ctx, x, y, w, h, r);
+        ctx.fill();
+        ctx.restore();
+
+        // Thin dark recessed groove between the two gold borders
+        const g1 = 2.0;
+        ctx.fillStyle = '#18140C';
+        roundRectPath(ctx, x + g1, y + g1, w - g1 * 2, h - g1 * 2, Math.max(2, r - g1));
+        ctx.fill();
+
+        // Inner metallic gold ring
+        const g2 = 3.1;
+        const ig = ctx.createLinearGradient(x, y + g2, x, y + h - g2);
+        ig.addColorStop(0, '#FFF6C8');
+        ig.addColorStop(0.5, '#C99B35');
+        ig.addColorStop(1, '#F2D378');
+        ctx.fillStyle = ig;
+        roundRectPath(ctx, x + g2, y + g2, w - g2 * 2, h - g2 * 2, Math.max(2, r - g2));
+        ctx.fill();
+
+        // Return inner fill bounds
+        const pad = 4.5;
+        return { x: x + pad, y: y + pad, w: w - pad * 2, h: h - pad * 2, r: Math.max(2, r - pad) };
+      }
+
+      function drawFilmstripVideoIcon(x, cy, color) {
+        const w = 19;
+        const h = 14;
+        const y = cy - h / 2;
+        ctx.save();
+        ctx.fillStyle = color;
+        roundRectPath(ctx, x, y, w, h, 2.2);
+        ctx.fill();
+
+        // Sprocket holes along left and right edges (matching reference icon)
+        ctx.fillStyle = '#EAF2FF';
+        const holeW = 2.1;
+        const holeH = 2.1;
+        const ys = [y + 2.0, y + 5.95, y + 9.9];
+        for (let i = 0; i < ys.length; i++) {
+          roundRectPath(ctx, x + 1.8, ys[i], holeW, holeH, 0.5);
+          ctx.fill();
+          roundRectPath(ctx, x + w - 1.8 - holeW, ys[i], holeW, holeH, 0.5);
+          ctx.fill();
+        }
+
+        // Centered white play triangle
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.moveTo(x + 7.4, cy - 3.3);
+        ctx.lineTo(x + 7.4, cy + 3.3);
+        ctx.lineTo(x + 12.9, cy);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawMiniGoldCoin(cx, cy, r) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.shadowColor = 'rgba(255, 208, 64, 0.45)';
+        ctx.shadowBlur = 6;
+        // Outer metallic gold bevel
+        const rg = ctx.createLinearGradient(-r, -r, r, r);
+        rg.addColorStop(0, '#FFF5B8');
+        rg.addColorStop(0.45, '#EBB83E');
+        rg.addColorStop(1, '#9E6B0C');
+        ctx.fillStyle = rg;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        // Inner recessed gold face
+        const ir = r * 0.72;
+        const ig = ctx.createRadialGradient(-ir * 0.3, -ir * 0.35, 0.5, 0, 0, ir);
+        ig.addColorStop(0, '#FFF9CC');
+        ig.addColorStop(0.55, '#F5C142');
+        ig.addColorStop(1, '#BD8212');
+        ctx.fillStyle = ig;
+        ctx.beginPath();
+        ctx.arc(0, 0, ir, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Crisp inner bevel ring
+        ctx.strokeStyle = 'rgba(130, 82, 0, 0.52)';
+        ctx.lineWidth = 0.7;
+        ctx.beginPath();
+        ctx.arc(0, 0, ir, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Center diamond glint
+        ctx.fillStyle = '#FFF7CE';
+        ctx.beginPath();
+        ctx.moveTo(0, -ir * 0.46);
+        ctx.lineTo(ir * 0.32, 0);
+        ctx.lineTo(0, ir * 0.46);
+        ctx.lineTo(-ir * 0.32, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawGameOverModal() {
+        if (state.modal !== 'GAME_OVER') return;
+        const t = tr();
+        ctx.fillStyle = 'rgba(4, 6, 18, 0.86)';
+        ctx.fillRect(0, 0, layout.w, layout.h);
+
+        if (!state.goAnim) startGameOverAnim();
+        const ga = state.goAnim;
+
+        const adsAvailable = state.adRevivesUsed < 2;
+        const hasReviveToken = state.freeRevives > 0;
+        const extraBtns = (hasReviveToken ? 1 : 0) + (adsAvailable ? 1 : (!hasReviveToken ? 1 : 0));
+
+        const earnedEntries = (ga && Array.isArray(ga.entries)) ? ga.entries : [];
+        const totalRunExp = earnedEntries.length > 0
+          ? earnedEntries.reduce((sum, e) => sum + e.gain, 0)
+          : Math.max(0, Math.round(Number(state.runDragonExp) || 0));
+
+        const cw = Math.min(layout.w - 28, 340);
+        const padX = 20;
+        const innerW = cw - padX * 2;
+        const topPad = 76;
+        const scoreBoxH = 74;
+        const multiRow = earnedEntries.length > 0;
+        const expHeaderH = 23;
+        const expRowH = 32;
+        const expBoxH = multiRow ? (expHeaderH + earnedEntries.length * expRowH + 8) : 60;
+        const secH = 46;
+        const primH = 48;
+        const secGap = 11;
+        const bottomPad = 18;
+        const summaryTopGap = 19;
+        const summaryBotGap = 19;
+        const buttonsH = extraBtns * (secH + secGap) + primH;
+        const ch = Math.min(layout.h - 14, topPad + scoreBoxH + 18 + expBoxH + summaryTopGap + summaryBotGap + buttonsH + bottomPad);
+
+        const cx = (layout.w - cw) / 2;
+        const cy = Math.max(7, (layout.h - ch) / 2);
+        const midX = layout.w / 2;
+
+        // Royal navy panel with golden rim + corner filigree accents
+        ctx.save();
+        const cg = ctx.createLinearGradient(cx, cy, cx, cy + ch);
+        cg.addColorStop(0, '#12193d');
+        cg.addColorStop(0.5, '#0b1029');
+        cg.addColorStop(1, '#050816');
+        ctx.fillStyle = cg;
+        roundRectPath(ctx, cx, cy, cw, ch, 22);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 224, 130, 0.62)';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+
+        // Subtle inner corner curves in royal gold
+        const fc = 16;
+        ctx.strokeStyle = 'rgba(255, 224, 130, 0.34)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(cx + 8, cy + 8 + fc); ctx.quadraticCurveTo(cx + 8, cy + 8, cx + 8 + fc, cy + 8);
+        ctx.moveTo(cx + cw - 8 - fc, cy + 8); ctx.quadraticCurveTo(cx + cw - 8, cy + 8, cx + cw - 8, cy + 8 + fc);
+        ctx.moveTo(cx + 8, cy + ch - 8 - fc); ctx.quadraticCurveTo(cx + 8, cy + ch - 8, cx + 8 + fc, cy + ch - 8);
+        ctx.moveTo(cx + cw - 8 - fc, cy + ch - 8); ctx.quadraticCurveTo(cx + cw - 8, cy + ch - 8, cx + cw - 8, cy + ch - 8 - fc);
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        // Metallic gold Cinzel title
+        ctx.font = '900 26px "Cinzel", Georgia, serif';
+        const titleGrad = ctx.createLinearGradient(0, cy + 18, 0, cy + 48);
+        titleGrad.addColorStop(0, '#FFF7CC');
+        titleGrad.addColorStop(0.5, '#F5C85B');
+        titleGrad.addColorStop(1, '#B88424');
+        ctx.fillStyle = titleGrad;
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+        ctx.shadowBlur = 8;
+        ctx.fillText(t.gameOver, midX, cy + 34);
+        ctx.shadowBlur = 0;
+
+        ctx.font = '600 11.5px "Plus Jakarta Sans", -apple-system, sans-serif';
+        ctx.fillStyle = adsAvailable ? 'rgba(220, 232, 255, 0.82)' : '#FFADBA';
+        ctx.fillText(adsAvailable ? t.noMoves : t.adLimitReached, midX, cy + 58);
+
+        // Score & Best inset card with overlapping badge on bottom border
+        const px = cx + padX;
+        const py = cy + topPad;
+        ctx.fillStyle = 'rgba(3, 6, 18, 0.84)';
+        roundRectPath(ctx, px, py, innerW, scoreBoxH, 14);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 218, 128, 0.42)';
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+
+        // Vertical divider between Score and Best
+        ctx.strokeStyle = 'rgba(255, 224, 130, 0.34)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(midX, py + 15);
+        ctx.lineTo(midX, py + scoreBoxH - 18);
+        ctx.stroke();
+
+        ctx.font = '700 10.5px "Plus Jakarta Sans", -apple-system, sans-serif';
+        ctx.fillStyle = 'rgba(210, 224, 255, 0.86)';
+        ctx.fillText(t.score, midX - innerW / 4, py + 20);
+        ctx.fillStyle = '#FFE487';
+        ctx.fillText(t.best, midX + innerW / 4, py + 20);
+
+        ctx.font = '900 24px "Cinzel", Georgia, serif';
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillText(Math.round(state.score).toLocaleString(), midX - innerW / 4, py + 45);
+        const bestGrad = ctx.createLinearGradient(0, py + 30, 0, py + 58);
+        bestGrad.addColorStop(0, '#FFF6C8');
+        bestGrad.addColorStop(1, '#E5B242');
+        ctx.fillStyle = bestGrad;
+        ctx.fillText(Math.round(state.bestScore).toLocaleString(), midX + innerW / 4, py + 45);
+
+        // Overlapping NEW BEST / gap pill on bottom border of score box
+        const bestAtStart = Math.max(0, Number(state.runBestAtStart) || 0);
+        const isNewBest = state.score > 0 && state.score >= bestAtStart && state.score >= state.bestScore;
+        const gap = Math.max(0, state.bestScore - state.score);
+        const pillText = isNewBest ? `★ ${t.goNewBest}` : t.goBestGap(gap.toLocaleString());
+        ctx.font = '800 10.5px "Plus Jakarta Sans", -apple-system, sans-serif';
+        const pillW = Math.min(innerW - 24, Math.max(118, ctx.measureText(pillText).width + 26));
+        const pillH = 22;
+        const pillX = midX - pillW / 2;
+        const pillY = py + scoreBoxH - pillH / 2;
+        ctx.save();
+        if (isNewBest) {
+          if (!REDUCED_MOTION) {
+            ctx.shadowColor = 'rgba(255, 214, 92, 0.55)';
+            ctx.shadowBlur = 10;
+          }
+          const nbGrad = ctx.createLinearGradient(pillX, pillY, pillX, pillY + pillH);
+          nbGrad.addColorStop(0, '#FFF1A8');
+          nbGrad.addColorStop(0.55, '#E4B13E');
+          nbGrad.addColorStop(1, '#B88016');
+          ctx.fillStyle = nbGrad;
+          roundRectPath(ctx, pillX, pillY, pillW, pillH, 11);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = 'rgba(255, 248, 210, 0.78)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.fillStyle = '#241600';
+        } else {
+          ctx.fillStyle = '#101836';
+          roundRectPath(ctx, pillX, pillY, pillW, pillH, 11);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255, 218, 128, 0.52)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.fillStyle = '#FFE496';
+        }
+        ctx.fillText(pillText, midX, pillY + pillH / 2 + 0.5);
+        ctx.restore();
+
+        // Dynamic element theme matching GEMS palette
+        const ELEM_THEME = {
+          fire_dragon:      { main: '#F0183A', bright: '#FF6B81', light: '#FFD1DA', border: 'rgba(240, 24, 58, 0.44)' },
+          water_dragon:     { main: '#148FFF', bright: '#45E6FF', light: '#D8F2FF', border: 'rgba(69, 210, 255, 0.42)' },
+          earth_dragon:     { main: '#14CF6E', bright: '#52F5A2', light: '#D8FFEA', border: 'rgba(69, 255, 168, 0.42)' },
+          lightning_dragon: { main: '#E6B800', bright: '#FFE659', light: '#FFFBD1', border: 'rgba(255, 224, 102, 0.46)' },
+          air_dragon:       { main: '#92B1CC', bright: '#DCEEFF', light: '#FFFFFF', border: 'rgba(205, 226, 244, 0.46)' }
+        };
+
+        const dy = py + scoreBoxH + 18;
+        ctx.fillStyle = 'rgba(4, 8, 22, 0.80)';
+        roundRectPath(ctx, px, dy, innerW, expBoxH, 13);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 218, 128, 0.36)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        const milestones = [10, 25, 50];
+        const ebw = innerW - 28;
+        const ebx = px + 14;
+
+        if (multiRow) {
+          // Header row with total earned EXP
+          ctx.textAlign = 'left';
+          ctx.font = '800 10.2px "Plus Jakarta Sans", -apple-system, sans-serif';
+          ctx.fillStyle = '#E8F0FF';
+          ctx.fillText(t.goDragonExpLabel, px + 14, dy + 12.5);
+
+          ctx.textAlign = 'right';
+          ctx.font = '800 11px "Plus Jakarta Sans", -apple-system, sans-serif';
+          ctx.fillStyle = '#52F5A2';
+          ctx.fillText(`+${totalRunExp.toLocaleString()} EXP`, px + innerW - 14, dy + 12.5);
+
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          ctx.moveTo(ebx, dy + expHeaderH - 1);
+          ctx.lineTo(ebx + ebw, dy + expHeaderH - 1);
+          ctx.stroke();
+
+          // Side-by-side bar + level/remaining EXP geometry (strictly fits 360px in all 4 languages)
+          const infoW = Math.min(112, Math.max(96, Math.round(ebw * 0.41)));
+          const barW = ebw - infoW - 8;
+
+          for (let i = 0; i < earnedEntries.length; i++) {
+            const entry = earnedEntries[i];
+            const elT = ELEM_THEME[entry.pid] || ELEM_THEME.water_dragon;
+            const dName = (t.dragonNames && t.dragonNames[entry.pid]) || PET_MAP[entry.pid].enName;
+            const ry = dy + expHeaderH + i * expRowH;
+
+            // Sequential per-dragon animation progress (<= 1.90s total)
+            const t0 = ga.expStart + i * ga.perDragon;
+            const rawU = ga.done ? 1 : (ga.perDragon > 0 ? Math.max(0, Math.min(1, (ga.elapsed - t0) / ga.perDragon)) : 1);
+            const easeU = 1 - Math.pow(1 - rawU, 3);
+            const curTotal = entry.startTotal + (entry.endTotal - entry.startTotal) * easeU;
+            const activeFill = !ga.done && rawU > 0.01 && rawU < 0.99;
+
+            let basePct = 0;
+            let segPct = 0;
+            let infoTxt = '';
+            let didLevelUpNow = false;
+            let lvFlash = 0;
+
+            if (entry.isOwned) {
+              const curDec = expTotalToLevelAndExp(curTotal);
+              const curLv = curDec.level;
+              if (curLv >= 50) {
+                basePct = entry.startLv >= 50 ? 1 : 0;
+                segPct = 1;
+                infoTxt = t.goLvMax ? t.goLvMax(50) : 'Lv.50 · MAX';
+              } else {
+                const need = Math.max(1, curDec.need);
+                basePct = curLv === entry.startLv ? Math.max(0, Math.min(1, entry.startExp / need)) : 0;
+                segPct = Math.max(0, Math.min(1, curDec.exp / need));
+                const remExp = Math.max(0, Math.ceil(need - curDec.exp));
+                infoTxt = t.goLvExpLeft ? t.goLvExpLeft(curLv, remExp.toLocaleString()) : `Lv.${curLv} · ${remExp}`;
+              }
+              didLevelUpNow = entry.leveledUp && curLv > entry.startLv;
+              if (didLevelUpNow && !REDUCED_MOTION) {
+                const sinceEnd = ga.elapsed - (t0 + ga.perDragon * 0.65);
+                if (sinceEnd >= 0 && sinceEnd < 0.65) {
+                  lvFlash = 1 - sinceEnd / 0.65;
+                }
+              }
+            } else {
+              const need1 = Math.max(1, EXP_TO_NEXT[1] || 20);
+              basePct = Math.max(0, Math.min(1, entry.startExp / need1));
+              segPct = Math.max(0, Math.min(1, curTotal / need1));
+              infoTxt = t.goLvPending ? t.goLvPending(1) : 'Lv.1 · Locked';
+            }
+
+            // Subtle golden glow wash on the row when leveling up
+            if (lvFlash > 0.02) {
+              ctx.save();
+              ctx.fillStyle = `rgba(255, 224, 102, ${(lvFlash * 0.14).toFixed(3)})`;
+              roundRectPath(ctx, px + 6, ry + 1, innerW - 12, expRowH - 2, 7);
+              ctx.fill();
+              ctx.restore();
+            }
+
+            drawGameOverElementIcon(px + 20, ry + 10.5, entry.pid, elT.main, elT.light);
+
+            // Dragon name (left) + optional brief golden level-up badge
+            ctx.textAlign = 'left';
+            ctx.font = '700 10.2px "Plus Jakarta Sans", -apple-system, sans-serif';
+            const gainTxt = `+${entry.gain.toLocaleString()} EXP`;
+            ctx.font = '800 10.2px "Plus Jakarta Sans", -apple-system, sans-serif';
+            const gainW = ctx.measureText(gainTxt).width;
+            ctx.font = '700 10.2px "Plus Jakarta Sans", -apple-system, sans-serif';
+
+            const lvBadgeTxt = didLevelUpNow ? (t.goLvUpBadge ? t.goLvUpBadge(entry.endLv) : `↑ Lv.${entry.endLv}!`) : '';
+            const badgeReserve = lvBadgeTxt ? (ctx.measureText(lvBadgeTxt).width + 8) : 0;
+            const maxNameW = Math.max(58, innerW - 46 - gainW - badgeReserve - 8);
+            ctx.fillStyle = '#E8F0FF';
+            ctx.fillText(dName, px + 32, ry + 10.5, maxNameW);
+
+            if (lvBadgeTxt) {
+              const nameShownW = Math.min(ctx.measureText(dName).width, maxNameW);
+              const bxLv = px + 32 + nameShownW + 6;
+              ctx.save();
+              if (!REDUCED_MOTION && lvFlash > 0.05) {
+                ctx.shadowColor = 'rgba(255, 224, 102, 0.72)';
+                ctx.shadowBlur = 7 * lvFlash;
+              }
+              ctx.font = '800 9.6px "Plus Jakarta Sans", -apple-system, sans-serif';
+              ctx.fillStyle = '#FFE46B';
+              ctx.fillText(lvBadgeTxt, bxLv, ry + 10.5);
+              ctx.restore();
+            }
+
+            // Right-aligned earned EXP for this dragon
+            ctx.textAlign = 'right';
+            ctx.font = '800 10.2px "Plus Jakarta Sans", -apple-system, sans-serif';
+            ctx.fillStyle = elT.bright;
+            ctx.fillText(gainTxt, px + innerW - 14, ry + 10.5);
+
+            // Progress bar (left side) showing base level progress + bright animated gain
+            const barY = ry + 19.5;
+            const barH = 5.5;
+            ctx.fillStyle = 'rgba(12, 18, 42, 0.94)';
+            roundRectPath(ctx, ebx, barY, barW, barH, 2.75);
+            ctx.fill();
+            ctx.strokeStyle = lvFlash > 0.05 ? `rgba(255, 224, 102, ${(0.35 + lvFlash * 0.55).toFixed(2)})` : 'rgba(255, 255, 255, 0.09)';
+            ctx.lineWidth = lvFlash > 0.05 ? 1.0 : 0.6;
+            ctx.stroke();
+
+            // Base progress before this match (slightly softer)
+            if (basePct > 0.01) {
+              ctx.save();
+              ctx.globalAlpha = 0.58;
+              ctx.fillStyle = elT.main;
+              roundRectPath(ctx, ebx, barY, Math.max(4, barW * basePct), barH, 2.75);
+              ctx.fill();
+              ctx.restore();
+            }
+
+            // Total animated progress (highlights newly gained portion brightly)
+            if (segPct > 0.01) {
+              ctx.save();
+              if (!REDUCED_MOTION && (activeFill || lvFlash > 0.05)) {
+                ctx.shadowColor = lvFlash > 0.05 ? 'rgba(255, 228, 107, 0.68)' : elT.bright;
+                ctx.shadowBlur = lvFlash > 0.05 ? 8 : 5;
+              }
+              const ebg = ctx.createLinearGradient(ebx, barY, ebx + barW, barY);
+              if (lvFlash > 0.15) {
+                ebg.addColorStop(0, elT.bright);
+                ebg.addColorStop(0.6, '#FFE678');
+                ebg.addColorStop(1, '#FFFFFF');
+              } else {
+                ebg.addColorStop(0, elT.main);
+                ebg.addColorStop(1, elT.bright);
+              }
+              ctx.fillStyle = ebg;
+              roundRectPath(ctx, ebx, barY, Math.max(4, barW * segPct), barH, 2.75);
+              ctx.fill();
+              ctx.restore();
+            }
+
+            // Level + remaining EXP right beside the bar
+            ctx.textAlign = 'right';
+            ctx.font = didLevelUpNow ? '800 9.1px "Plus Jakarta Sans", -apple-system, sans-serif' : '600 9.0px "Plus Jakarta Sans", -apple-system, sans-serif';
+            ctx.fillStyle = didLevelUpNow ? '#FFE47A' : 'rgba(210, 226, 255, 0.86)';
+            ctx.fillText(infoTxt, px + innerW - 14, barY + barH / 2 + 0.3, infoW);
+          }
+        } else {
+          // Fallback single row when +0 EXP earned (shows closest non-maxed owned dragon or egg charge)
+          let evoText = '';
+          let evoPct = 1;
+          let trackedPetId = 'water_dragon';
+          const ownedIds = Object.keys(state.unlockedPets || {}).filter((id) => PET_MAP[id] && state.unlockedPets[id]);
+          if (ownedIds.length === 0) {
+            const maxEgg = Math.max(1, Number(state.eggMaxCharge) || 60);
+            const rem = Math.max(0, maxEgg - (Number(state.eggCharge) || 0));
+            evoText = t.goEggNext(rem);
+            evoPct = Math.max(0, Math.min(1, (Number(state.eggCharge) || 0) / maxEgg));
+            trackedPetId = 'air_dragon';
+          } else {
+            let bestCandidate = null;
+            for (const pid of ownedIds) {
+              const rec = state.unlockedPets[pid];
+              const lv = Math.max(1, Math.min(50, Number(rec.level) || 1));
+              const curExp = Math.max(0, Number(rec.exp) || 0);
+              const targetLv = milestones.find((m) => lv < m);
+              if (!targetLv) continue;
+              let needTotal = Math.max(0, (EXP_TO_NEXT[lv] || 0) - curExp);
+              for (let l = lv + 1; l < targetLv; l++) {
+                needTotal += (EXP_TO_NEXT[l] || 0);
+              }
+              const segNeed = Math.max(1, EXP_TO_NEXT[lv] || 1);
+              const segPct = Math.max(0, Math.min(1, curExp / segNeed));
+              if (!bestCandidate || needTotal < bestCandidate.needTotal) {
+                bestCandidate = { pid, needTotal, pct: segPct };
+              }
+            }
+            if (bestCandidate) {
+              trackedPetId = bestCandidate.pid;
+              const dName = (t.dragonNames && t.dragonNames[bestCandidate.pid]) || PET_MAP[bestCandidate.pid].enName;
+              evoText = t.goNextEvo(dName, bestCandidate.needTotal.toLocaleString());
+              evoPct = bestCandidate.pct;
+            } else {
+              trackedPetId = ownedIds[0];
+              evoText = t.goAllMax;
+              evoPct = 1;
+            }
+          }
+
+          const elTheme = ELEM_THEME[trackedPetId] || ELEM_THEME.water_dragon;
+          drawGameOverElementIcon(px + 20, dy + 17, trackedPetId, elTheme.main, elTheme.light);
+
+          ctx.textAlign = 'left';
+          ctx.font = '800 10.5px "Plus Jakarta Sans", -apple-system, sans-serif';
+          ctx.fillStyle = '#E8F0FF';
+          ctx.fillText(t.goDragonExpLabel, px + 33, dy + 17);
+
+          ctx.textAlign = 'right';
+          ctx.font = '800 11.5px "Plus Jakarta Sans", -apple-system, sans-serif';
+          ctx.fillStyle = totalRunExp > 0 ? elTheme.bright : '#94A3B8';
+          ctx.fillText(`+${totalRunExp.toLocaleString()} EXP`, px + innerW - 14, dy + 17);
+
+          ctx.textAlign = 'left';
+          ctx.font = '600 10.5px "Plus Jakarta Sans", -apple-system, sans-serif';
+          ctx.fillStyle = 'rgba(220, 232, 255, 0.88)';
+          ctx.fillText(evoText, px + 14, dy + 34, innerW - 28);
+
+          const eby = dy + 44;
+          ctx.fillStyle = 'rgba(12, 18, 42, 0.92)';
+          roundRectPath(ctx, ebx, eby, ebw, 7, 3.5);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+          ctx.lineWidth = 0.8;
+          ctx.stroke();
+          if (evoPct > 0.01) {
+            const ebg = ctx.createLinearGradient(ebx, eby, ebx + ebw, eby);
+            ebg.addColorStop(0, elTheme.main);
+            ebg.addColorStop(1, elTheme.bright);
+            ctx.fillStyle = ebg;
+            roundRectPath(ctx, ebx, eby, Math.max(7, ebw * evoPct), 7, 3.5);
+            ctx.fill();
+          }
+        }
+
+        // Enlarged Gold summary with gleaming coin icon counting 0 -> earned + Best Combo (safe at 360px in all 4 languages)
+        const sy = dy + expBoxH + summaryTopGap;
+        const runGold = Math.max(0, Math.round(Number(state.runGoldEarned) || 0));
+        const runMaxCombo = Math.max(0, Math.round(Number(state.runMaxCombo) || 0));
+        let dispGold = runGold;
+        let goldPop = 1;
+        if (ga && !ga.done && runGold > 0 && ga.goldDur > 0 && !REDUCED_MOTION) {
+          const gu = Math.max(0, Math.min(1, (ga.elapsed - ga.goldStart) / ga.goldDur));
+          const ge = 1 - Math.pow(1 - gu, 2);
+          dispGold = Math.round(runGold * ge);
+          const sinceEnd = ga.elapsed - (ga.goldStart + ga.goldDur);
+          if (sinceEnd >= 0 && sinceEnd < 0.22) {
+            goldPop = 1 + 0.10 * Math.sin((sinceEnd / 0.22) * Math.PI);
+          }
+        }
+
+        const goldLabel = t.goGoldSummary ? t.goGoldSummary(dispGold.toLocaleString()) : `+${dispGold} Gold`;
+        const comboLabel = t.goComboSummary ? t.goComboSummary(runMaxCombo) : `Combo ×${runMaxCombo}`;
+        const showCombo = runMaxCombo >= 2;
+
+        const coinR = 8.2;
+        const coinGap = 6;
+        let goldFontPx = 14.5;
+        let comboFontPx = 10.5;
+        ctx.font = `800 ${goldFontPx}px "Plus Jakarta Sans", -apple-system, sans-serif`;
+        let goldTxtW = ctx.measureText(goldLabel).width;
+        ctx.font = `700 ${comboFontPx}px "Plus Jakarta Sans", -apple-system, sans-serif`;
+        const dotW = showCombo ? (ctx.measureText('·').width + 16) : 0;
+        let comboTxtW = showCombo ? ctx.measureText(comboLabel).width : 0;
+        const totalRowW = coinR * 2 + coinGap + goldTxtW + dotW + comboTxtW;
+        if (totalRowW > innerW - 4) {
+          const shrink = (innerW - 4) / Math.max(1, totalRowW);
+          goldFontPx = Math.max(11.5, goldFontPx * shrink);
+          comboFontPx = Math.max(9.2, comboFontPx * shrink);
+          ctx.font = `800 ${goldFontPx.toFixed(1)}px "Plus Jakarta Sans", -apple-system, sans-serif`;
+          goldTxtW = ctx.measureText(goldLabel).width;
+          ctx.font = `700 ${comboFontPx.toFixed(1)}px "Plus Jakarta Sans", -apple-system, sans-serif`;
+          comboTxtW = showCombo ? ctx.measureText(comboLabel).width : 0;
+        }
+        const goldBlockW = coinR * 2 + coinGap + goldTxtW;
+        const finalTotalW = goldBlockW + (showCombo ? dotW + comboTxtW : 0);
+        const rowLeftX = midX - finalTotalW / 2;
+
+        // Animated gold block with gleaming coin icon
+        ctx.save();
+        const goldCenterX = rowLeftX + goldBlockW / 2;
+        ctx.translate(goldCenterX, sy);
+        ctx.scale(goldPop, goldPop);
+        drawMiniGoldCoin(-goldBlockW / 2 + coinR, 0, coinR);
+        ctx.textAlign = 'left';
+        ctx.font = `800 ${goldFontPx.toFixed(1)}px "Plus Jakarta Sans", -apple-system, sans-serif`;
+        if (runGold > 0) {
+          ctx.shadowColor = 'rgba(255, 212, 72, 0.42)';
+          ctx.shadowBlur = 7;
+          ctx.fillStyle = '#FFE47A';
+        } else {
+          ctx.fillStyle = '#94A3B8';
+        }
+        ctx.fillText(goldLabel, -goldBlockW / 2 + coinR * 2 + coinGap, 0.8);
+        ctx.restore();
+
+        if (showCombo) {
+          ctx.textAlign = 'center';
+          ctx.font = '700 11px "Plus Jakarta Sans", -apple-system, sans-serif';
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+          ctx.fillText('·', rowLeftX + goldBlockW + dotW / 2, sy + 0.5);
+
+          ctx.textAlign = 'left';
+          ctx.font = `700 ${comboFontPx.toFixed(1)}px "Plus Jakarta Sans", -apple-system, sans-serif`;
+          ctx.fillStyle = '#9CEEFF';
+          ctx.fillText(comboLabel, rowLeftX + goldBlockW + dotW, sy + 0.5);
+        }
+
+        // Double gold-rimmed pill buttons matching reference image_52d7faf0.png faithfully in Cinzel
+        const bx = cx + padX;
+        const bw = innerW;
+        let nextY = sy + summaryBotGap;
+
+        layout.adAirBtn = null;
+        layout.reviveTokenBtn = null;
+        layout.buyReviveBtn = null;
+        layout.continueBtn = null;
+
+        if (hasReviveToken) {
+          layout.reviveTokenBtn = { x: bx, y: nextY, w: bw, h: secH };
+          const inner = drawDoubleGoldPill(bx, nextY, bw, secH, secH / 2);
+          const rtg = ctx.createLinearGradient(inner.x, inner.y, inner.x, inner.y + inner.h);
+          rtg.addColorStop(0, '#5BF0B4');
+          rtg.addColorStop(0.5, '#1CA16D');
+          rtg.addColorStop(1, '#0F6B47');
+          ctx.fillStyle = rtg;
+          roundRectPath(ctx, inner.x, inner.y, inner.w, inner.h, inner.r);
+          ctx.fill();
+          ctx.textAlign = 'center';
+          ctx.font = '800 12.5px "Cinzel", Georgia, serif';
+          ctx.fillStyle = '#042617';
+          ctx.fillText(t.useRevive(state.freeRevives), midX, nextY + secH / 2 + 0.5);
+          nextY += secH + secGap;
+        }
+
+        if (adsAvailable) {
+          layout.adAirBtn = { x: bx, y: nextY, w: bw, h: secH };
+          const inner = drawDoubleGoldPill(bx, nextY, bw, secH, secH / 2);
+
+          // Glossy silver-ice / pearl body
+          ctx.save();
+          roundRectPath(ctx, inner.x, inner.y, inner.w, inner.h, inner.r);
+          ctx.clip();
+
+          const ag = ctx.createLinearGradient(inner.x, inner.y, inner.x, inner.y + inner.h);
+          ag.addColorStop(0, '#FFFFFF');
+          ag.addColorStop(0.32, '#ECF3FC');
+          ag.addColorStop(0.72, '#C8D9F1');
+          ag.addColorStop(1, '#B3C8E7');
+          ctx.fillStyle = ag;
+          ctx.fillRect(inner.x, inner.y, inner.w, inner.h);
+
+          // Soft misty air dragon wind swirl arcs inside right & lower edge
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.62)';
+          ctx.lineWidth = 3.2;
+          ctx.beginPath();
+          ctx.moveTo(inner.x + inner.w * 0.64, inner.y + inner.h * 0.88);
+          ctx.bezierCurveTo(inner.x + inner.w * 0.78, inner.y + inner.h * 0.25, inner.x + inner.w * 0.90, inner.y + inner.h * 0.72, inner.x + inner.w * 0.98, inner.y + inner.h * 0.34);
+          ctx.stroke();
+
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+          ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          ctx.moveTo(inner.x + inner.w * 0.04, inner.y + inner.h * 0.78);
+          ctx.quadraticCurveTo(inner.x + inner.w * 0.22, inner.y + inner.h * 0.94, inner.x + inner.w * 0.42, inner.y + inner.h * 0.72);
+          ctx.stroke();
+
+          // Upper glossy pearl specular arc
+          const gloss = ctx.createLinearGradient(inner.x, inner.y, inner.x, inner.y + inner.h * 0.52);
+          gloss.addColorStop(0, 'rgba(255, 255, 255, 0.88)');
+          gloss.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          ctx.fillStyle = gloss;
+          roundRectPath(ctx, inner.x + 6, inner.y + 1.5, inner.w - 12, inner.h * 0.46, inner.h * 0.24);
+          ctx.fill();
+          ctx.restore();
+
+          // Exact filmstrip video icon + Cinzel label (NO 2/2 badge)
+          const labelTxt = t.watchAdAir;
+          let adFontPx = 12.8;
+          ctx.font = `800 ${adFontPx}px "Cinzel", Georgia, serif`;
+          let tw = ctx.measureText(labelTxt).width;
+          const iconW = 19;
+          const iconGap = 9;
+          const maxTotalW = inner.w - 28;
+          if (iconW + iconGap + tw > maxTotalW) {
+            adFontPx = Math.max(9.6, adFontPx * ((maxTotalW - iconW - iconGap) / Math.max(1, tw)));
+            ctx.font = `800 ${adFontPx.toFixed(1)}px "Cinzel", Georgia, serif`;
+            tw = ctx.measureText(labelTxt).width;
+          }
+          const totalW = iconW + iconGap + tw;
+          const startX = midX - totalW / 2;
+          const vy = nextY + secH / 2;
+
+          drawFilmstripVideoIcon(startX, vy, '#182747');
+
+          ctx.textAlign = 'left';
+          ctx.font = `800 ${adFontPx.toFixed(1)}px "Cinzel", Georgia, serif`;
+          ctx.fillStyle = '#0D1C3A';
+          ctx.fillText(labelTxt, startX + iconW + iconGap, vy + 0.8);
+
+          nextY += secH + secGap;
+        } else if (!hasReviveToken) {
+          layout.buyReviveBtn = { x: bx, y: nextY, w: bw, h: secH };
+          const inner = drawDoubleGoldPill(bx, nextY, bw, secH, secH / 2);
+          const brg = ctx.createLinearGradient(inner.x, inner.y, inner.x, inner.y + inner.h);
+          brg.addColorStop(0, '#FFF1A8');
+          brg.addColorStop(0.55, '#E4B13E');
+          brg.addColorStop(1, '#B88016');
+          ctx.fillStyle = brg;
+          roundRectPath(ctx, inner.x, inner.y, inner.w, inner.h, inner.r);
+          ctx.fill();
+          ctx.textAlign = 'center';
+          ctx.font = '800 12px "Cinzel", Georgia, serif';
+          ctx.fillStyle = '#241700';
+          ctx.fillText(t.buyRevivePack, midX, nextY + secH / 2 + 1);
+          nextY += secH + secGap;
+        }
+
+        // PRIMARY HERO CTA: glossy emerald-jade jewel pill + double gold rim + dark emerald Cinzel text
+        layout.gameOverBtn = { x: bx, y: nextY, w: bw, h: primH };
+        ctx.save();
+        if (!REDUCED_MOTION) {
+          const pulse = 0.24 + 0.14 * Math.sin(state.time * 4.2);
+          ctx.shadowColor = `rgba(41, 209, 140, ${pulse.toFixed(2)})`;
+          ctx.shadowBlur = 14;
+        }
+        const gInner = drawDoubleGoldPill(bx, nextY, bw, primH, primH / 2);
+        ctx.restore();
+
+        ctx.save();
+        roundRectPath(ctx, gInner.x, gInner.y, gInner.w, gInner.h, gInner.r);
+        ctx.clip();
+
+        const bg = ctx.createLinearGradient(gInner.x, gInner.y, gInner.x, gInner.y + gInner.h);
+        bg.addColorStop(0, '#7EFFCA');
+        bg.addColorStop(0.26, '#29D18C');
+        bg.addColorStop(0.68, '#138F5E');
+        bg.addColorStop(1, '#0A6642');
+        ctx.fillStyle = bg;
+        ctx.fillRect(gInner.x, gInner.y, gInner.w, gInner.h);
+
+        // Luminous domed top jewel highlight
+        const topGloss = ctx.createLinearGradient(gInner.x, gInner.y, gInner.x, gInner.y + gInner.h * 0.56);
+        topGloss.addColorStop(0, 'rgba(218, 255, 240, 0.72)');
+        topGloss.addColorStop(0.45, 'rgba(126, 255, 202, 0.24)');
+        topGloss.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = topGloss;
+        roundRectPath(ctx, gInner.x + 8, gInner.y + 1.5, gInner.w - 16, gInner.h * 0.48, gInner.h * 0.24);
+        ctx.fill();
+
+        // Subtle curved bottom rim bounce glow
+        const botGlow = ctx.createLinearGradient(gInner.x, gInner.y + gInner.h * 0.72, gInner.x, gInner.y + gInner.h);
+        botGlow.addColorStop(0, 'rgba(110, 255, 198, 0)');
+        botGlow.addColorStop(1, 'rgba(110, 255, 198, 0.42)');
+        ctx.fillStyle = botGlow;
+        ctx.fillRect(gInner.x, gInner.y + gInner.h * 0.72, gInner.w, gInner.h * 0.28);
+
+        // Subtle side specular dots on the curved ends
+        const lDot = ctx.createRadialGradient(gInner.x + 16, gInner.y + gInner.h * 0.32, 1, gInner.x + 16, gInner.y + gInner.h * 0.32, 16);
+        lDot.addColorStop(0, 'rgba(255, 255, 255, 0.52)');
+        lDot.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = lDot;
+        ctx.fillRect(gInner.x, gInner.y, 38, gInner.h);
+
+        const rDot = ctx.createRadialGradient(gInner.x + gInner.w - 16, gInner.y + gInner.h * 0.32, 1, gInner.x + gInner.w - 16, gInner.y + gInner.h * 0.32, 16);
+        rDot.addColorStop(0, 'rgba(255, 255, 255, 0.52)');
+        rDot.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = rDot;
+        ctx.fillRect(gInner.x + gInner.w - 38, gInner.y, 38, gInner.h);
+        ctx.restore();
+
+        // Dark emerald-black Cinzel text (faithful to image_52d7faf0.png)
+        ctx.textAlign = 'center';
+        ctx.font = '900 16.5px "Cinzel", Georgia, serif';
+        ctx.fillStyle = '#042617';
+        ctx.fillText(t.playAgain, midX, nextY + primH / 2 + 1);
+
+        ctx.restore();
+      }
+
+      function render() {
+        ctx.save();
+        ctx.setTransform(layout.dpr, 0, 0, layout.dpr, 0, 0);
+
+        if (!REDUCED_MOTION && state.shakeTime > 0 && state.shakeDuration > 0) {
+          const mag = state.shakePower * (state.shakeTime / state.shakeDuration);
+          ctx.translate((Math.random() - 0.5) * 2 * mag, (Math.random() - 0.5) * 2 * mag);
+        }
+
+        drawBackground();
+        drawHeaderHUD();
+        drawUpperStage();
+        drawShockwaves();
+        drawBoard();
+        drawPowerStrip();
+        drawDock();
+        drawOnboardingHand();
+        drawReturningAndDragged();
+        drawDragonCinematic();
+        drawProjectilesAndLightnings();
+        drawOrbs();
+        drawParticles();
+        drawFloatingTexts();
+        drawComboBanner();
+        drawAdminPanel();
+        drawHatchRevealModal();
+        drawGameOverModal();
+        drawToast();
+
+        ctx.restore();
+      }
+
+      function drawComboBanner() {
+        // Subtle 3-pip combo streak indicator along top center of the board (always visible during active streak!)
+        if (state.combo >= 1 && state.streakTurnsLeft > 0) {
+          const totalPips = Math.max(3, state.streakTurnsLeft);
+          const pipGap = 11;
+          const startX = layout.boardX + layout.boardW / 2 - ((totalPips - 1) * pipGap) / 2;
+          const pipY = layout.boardY - 7;
+          const tierColors = ['#3AE8FF', '#3EFFA4', '#FFD43B', '#FF7C29', '#D25BFF', '#FFE066'];
+          const pipColor = tierColors[Math.min(tierColors.length - 1, Math.max(0, (state.comboBestRank || 1) - 1))];
+          ctx.save();
+          for (let i = 0; i < totalPips; i++) {
+            const lit = i < state.streakTurnsLeft;
+            const px = startX + i * pipGap;
+            ctx.beginPath();
+            ctx.arc(px, pipY, lit ? 3.4 : 2.6, 0, Math.PI * 2);
+            if (lit) {
+              ctx.fillStyle = pipColor;
+              ctx.shadowColor = pipColor;
+              ctx.shadowBlur = 8;
+              ctx.fill();
+            } else {
+              ctx.shadowBlur = 0;
+              ctx.fillStyle = 'rgba(255,255,255,0.18)';
+              ctx.fill();
+            }
+          }
+          ctx.restore();
+        }
+        const b = state.comboBanner;
+        if (!b) return;
+        const u = b.t / b.dur;
+        // Elastic slam-in scale (1.8 -> 0.94 -> 1.0)
+        let sc = 1;
+        if (u < 0.14) {
+          const p = u / 0.14;
+          sc = 1.78 - 0.84 * (1 - Math.pow(1 - p, 3));
+        } else if (u < 0.24) {
+          const p = (u - 0.14) / 0.1;
+          sc = 0.94 + 0.08 * Math.sin(p * Math.PI);
+        } else if (u > 0.78) {
+          sc = 1 + ((u - 0.78) / 0.22) * 0.18;
+        }
+        const alpha = u < 0.08 ? u / 0.08 : u > 0.72 ? Math.max(0, 1 - (u - 0.72) / 0.28) : 1;
+        const cy = layout.boardY + layout.boardW * 0.36 - u * 22;
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(layout.w / 2, cy);
+        ctx.scale(sc, sc);
+
+        // Radiant horizontal light flare behind title
+        const fg = ctx.createRadialGradient(0, 0, 6, 0, 0, layout.w * 0.44);
+        fg.addColorStop(0, b.glow);
+        fg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = fg;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, layout.w * 0.44, 34, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Main ranked word with thick outline + metallic gradient
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = `900 ${b.size}px "Cinzel", Georgia, serif`;
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = 8;
+        ctx.strokeStyle = 'rgba(8, 12, 32, 0.94)';
+        ctx.strokeText(b.title, 0, 0);
+
+        const tg = ctx.createLinearGradient(0, -b.size * 0.55, 0, b.size * 0.55);
+        tg.addColorStop(0, b.colorTop);
+        tg.addColorStop(1, b.colorBot);
+        ctx.shadowColor = b.glow;
+        ctx.shadowBlur = 18;
+        ctx.fillStyle = tg;
+        ctx.fillText(b.title, 0, 0);
+
+        // Crisp multiplier pill beneath title
+        ctx.shadowBlur = 0;
+        ctx.font = '800 12px -apple-system, sans-serif';
+        const sw = Math.min(layout.w - 40, ctx.measureText(b.sub).width + 26);
+        ctx.fillStyle = 'rgba(10, 14, 34, 0.86)';
+        roundRectPath(ctx, -sw / 2, b.size * 0.56, sw, 23, 12);
+        ctx.fill();
+        ctx.strokeStyle = b.colorBot;
+        ctx.lineWidth = 1.3;
+        ctx.stroke();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillText(b.sub, 0, b.size * 0.56 + 12);
+        ctx.restore();
+      }
+

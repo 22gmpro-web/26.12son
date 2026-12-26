@@ -1,0 +1,219 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private authenticated player account profile for 8x8 Dragons.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching document ID."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254,
+          "description": "Player verified email address (PII, owner-only read/write)."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Player display name."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 512,
+          "description": "Optional avatar URL from Google Auth."
+        },
+        "nickname": {
+          "type": "string",
+          "maxLength": 15,
+          "pattern": "^$|^[A-Z0-9]{3,15}$",
+          "description": "Unique uppercase alphanumeric warrior nickname (3-15 chars, excluding BAN and HELAINE)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when account record was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile update."
+        }
+      },
+      "required": ["uid", "email", "displayName", "photoURL", "nickname", "createdAt", "updatedAt"]
+    },
+    "NicknameClaim": {
+      "title": "NicknameClaim",
+      "description": "Global unique reservation document for a player nickname (document ID equals uppercase nickname).",
+      "type": "object",
+      "properties": {
+        "nickname": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 15,
+          "pattern": "^[A-Z0-9]{3,15}$",
+          "description": "Reserved uppercase alphanumeric nickname."
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the player who claimed this nickname."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when nickname was claimed."
+        }
+      },
+      "required": ["nickname", "uid", "createdAt"]
+    },
+    "GameSave": {
+      "title": "GameSave",
+      "description": "Private per-user cloud save for hero progression, dragons, resources, and stats.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "selectedHero": {
+          "type": "string",
+          "enum": ["helaine", "ban"],
+          "description": "Currently active guardian hero ID."
+        },
+        "heroConfirmedV6": {
+          "type": "boolean",
+          "description": "Whether the player explicitly clicked Enter Game to confirm their guardian."
+        },
+        "heroLevel": {
+          "type": "integer",
+          "description": "Active hero level (1-100)."
+        },
+        "heroExp": {
+          "type": "integer",
+          "description": "Active hero experience points."
+        },
+        "heroAlloc": {
+          "type": "object",
+          "description": "Allocated stat points for the active hero (hp, atk, def, spd)."
+        },
+        "heroProgress": {
+          "type": "object",
+          "description": "Saved per-hero progression map containing helaine and ban level/exp/alloc."
+        },
+        "bestScore": {
+          "type": "integer",
+          "description": "Highest Endless score achieved."
+        },
+        "gold": {
+          "type": "integer",
+          "description": "Current gold balance."
+        },
+        "unlockedPets": {
+          "type": "object",
+          "description": "Map of unlocked dragon IDs to their level/exp/count/alloc records."
+        },
+        "eggCharge": {
+          "type": "integer",
+          "description": "Current dragon egg hatch charge."
+        },
+        "eggTotalHatched": {
+          "type": "integer",
+          "description": "Total dragon eggs hatched."
+        },
+        "lang": {
+          "type": "string",
+          "enum": ["en", "tr", "de", "fr"],
+          "description": "Selected UI language."
+        },
+        "pvpTeam": {
+          "type": "array",
+          "description": "Up to 3 dragon IDs for Arena attack team."
+        },
+        "pvpTeamDef": {
+          "type": "array",
+          "description": "Up to 3 dragon IDs for Arena defense team."
+        },
+        "foods": {
+          "type": "object",
+          "description": "Inventory of dragon foods (berry, steak, elixir)."
+        },
+        "maxLevelCleared": {
+          "type": "integer",
+          "description": "Highest level cleared."
+        },
+        "pvpTickets": {
+          "type": "integer",
+          "description": "Available Arena PvP tickets."
+        },
+        "seasonId": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Current Royal Pass season identifier."
+        },
+        "seasonXp": {
+          "type": "integer",
+          "description": "Current season XP."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "selectedHero",
+        "heroConfirmedV6",
+        "heroLevel",
+        "heroExp",
+        "heroAlloc",
+        "heroProgress",
+        "bestScore",
+        "gold",
+        "unlockedPets",
+        "eggCharge",
+        "eggTotalHatched",
+        "lang",
+        "pvpTeam",
+        "pvpTeamDef",
+        "foods",
+        "maxLevelCleared",
+        "pvpTickets",
+        "seasonId",
+        "seasonXp",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private player account profile isolated strictly to the owning user."
+    },
+    "/nicknames/{nickname}": {
+      "schema": { "$ref": "#/entities/NicknameClaim" },
+      "description": "Global unique uppercase alphanumeric nickname registry (immutable once claimed)."
+    },
+    "/users/{userId}/saves/{saveId}": {
+      "schema": { "$ref": "#/entities/GameSave" },
+      "description": "Private player cloud game save document ('main') owned strictly by userId."
+    }
+  }
+}

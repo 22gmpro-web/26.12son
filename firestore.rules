@@ -1,0 +1,242 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function isValidNickname(nick) {
+      return nick is string &&
+        nick.size() >= 3 &&
+        nick.size() <= 15 &&
+        nick.matches('^[A-Z0-9]{3,15}$') &&
+        nick != 'BAN' &&
+        nick != 'HELAINE';
+    }
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+    function isVerifiedOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+    function isNonNegInt(v, maxVal) {
+      return (v is int || v is float) && v >= 0 && v <= maxVal;
+    }
+    function isValidAlloc(a) {
+      return a is map &&
+        a.keys().hasAll(['hp', 'atk', 'def', 'spd']) &&
+        a.keys().hasOnly(['hp', 'atk', 'def', 'spd']) &&
+        isNonNegInt(a.hp, 40) &&
+        isNonNegInt(a.atk, 40) &&
+        isNonNegInt(a.def, 40) &&
+        isNonNegInt(a.spd, 40);
+    }
+    function isValidHeroEntry(h) {
+      return h is map &&
+        h.keys().hasAll(['level', 'exp', 'alloc']) &&
+        h.keys().hasOnly(['level', 'exp', 'alloc']) &&
+        (h.level is int || h.level is float) && h.level >= 1 && h.level <= 100 &&
+        isNonNegInt(h.exp, 10000000) &&
+        isValidAlloc(h.alloc);
+    }
+    function isValidFoods(f) {
+      return f is map &&
+        f.keys().hasAll(['berry', 'steak', 'elixir']) &&
+        f.keys().hasOnly(['berry', 'steak', 'elixir']) &&
+        isNonNegInt(f.berry, 100000) &&
+        isNonNegInt(f.steak, 100000) &&
+        isNonNegInt(f.elixir, 100000);
+    }
+    function isValidTeamList(lst) {
+      return lst is list &&
+        lst.size() <= 3 &&
+        (lst.size() == 0 || (lst[0] is string && lst[0].size() <= 32));
+    }
+
+    // Validation Blueprint: UserProfile
+    function isValidUserProfile(data) {
+      return data is map &&
+        data.keys().hasAll(['uid', 'email', 'displayName', 'photoURL', 'nickname', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'nickname', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.uid == request.auth.uid &&
+        data.email is string && data.email.size() <= 254 &&
+        data.displayName is string && data.displayName.size() <= 100 &&
+        data.photoURL is string && data.photoURL.size() <= 512 &&
+        (data.nickname == '' || isValidNickname(data.nickname)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: NicknameClaim
+    function isValidNicknameClaim(data, nickId) {
+      return data is map &&
+        data.keys().hasAll(['nickname', 'uid', 'createdAt']) &&
+        data.keys().hasOnly(['nickname', 'uid', 'createdAt']) &&
+        isValidNickname(nickId) &&
+        data.nickname == nickId &&
+        isValidId(data.uid) &&
+        data.uid == request.auth.uid &&
+        data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: GameSave
+    function isValidGameSave(data) {
+      return data is map &&
+        data.keys().hasAll([
+          'uid', 'selectedHero', 'heroConfirmedV6', 'heroLevel', 'heroExp',
+          'heroAlloc', 'heroProgress', 'bestScore', 'gold', 'unlockedPets',
+          'eggCharge', 'eggTotalHatched', 'lang', 'pvpTeam', 'pvpTeamDef',
+          'foods', 'maxLevelCleared', 'pvpTickets', 'seasonId', 'seasonXp',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'selectedHero', 'heroConfirmedV6', 'heroLevel', 'heroExp',
+          'heroAlloc', 'heroProgress', 'bestScore', 'gold', 'unlockedPets',
+          'eggCharge', 'eggTotalHatched', 'lang', 'pvpTeam', 'pvpTeamDef',
+          'foods', 'maxLevelCleared', 'pvpTickets', 'seasonId', 'seasonXp',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.uid == request.auth.uid &&
+        (data.selectedHero == 'helaine' || data.selectedHero == 'ban') &&
+        data.heroConfirmedV6 is bool &&
+        (data.heroLevel is int || data.heroLevel is float) && data.heroLevel >= 1 && data.heroLevel <= 100 &&
+        isNonNegInt(data.heroExp, 10000000) &&
+        isValidAlloc(data.heroAlloc) &&
+        data.heroProgress is map &&
+        data.heroProgress.keys().hasAll(['helaine', 'ban']) &&
+        data.heroProgress.keys().hasOnly(['helaine', 'ban']) &&
+        isValidHeroEntry(data.heroProgress.helaine) &&
+        isValidHeroEntry(data.heroProgress.ban) &&
+        isNonNegInt(data.bestScore, 100000000) &&
+        isNonNegInt(data.gold, 100000000) &&
+        data.unlockedPets is map && data.unlockedPets.size() <= 10 &&
+        isNonNegInt(data.eggCharge, 1000) &&
+        isNonNegInt(data.eggTotalHatched, 100000) &&
+        (data.lang == 'en' || data.lang == 'tr' || data.lang == 'de' || data.lang == 'fr') &&
+        isValidTeamList(data.pvpTeam) &&
+        isValidTeamList(data.pvpTeamDef) &&
+        isValidFoods(data.foods) &&
+        isNonNegInt(data.maxLevelCleared, 10000) &&
+        isNonNegInt(data.pvpTickets, 1000) &&
+        data.seasonId is string && data.seasonId.size() <= 32 &&
+        isNonNegInt(data.seasonXp, 1000000) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    match /nicknames/{nickname} {
+      allow get: if isValidNickname(nickname) && isSignedIn();
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+        isValidNicknameClaim(incoming(), nickname) &&
+        incoming().createdAt == request.time &&
+        !exists(/databases/$(database)/documents/nicknames/$(nickname));
+
+      allow update: if false;
+      allow delete: if isSignedIn() &&
+        isValidNickname(nickname) &&
+        existing().uid == request.auth.uid;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == userId &&
+        incoming().nickname == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          // Action: sync profile metadata without changing nickname
+          (
+            'nickname' in existing() &&
+            incoming().nickname == existing().nickname &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'photoURL', 'updatedAt'])
+          ) ||
+          // Action: initialize empty nickname on legacy profiles during metadata sync
+          (
+            !('nickname' in existing()) &&
+            incoming().nickname == '' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'photoURL', 'nickname', 'updatedAt'])
+          ) ||
+          // Action: atomically claim initial unique nickname
+          (
+            (!('nickname' in existing()) || existing().nickname == '') &&
+            isValidNickname(incoming().nickname) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['nickname', 'updatedAt']) &&
+            existsAfter(/databases/$(database)/documents/nicknames/$(incoming().nickname)) &&
+            getAfter(/databases/$(database)/documents/nicknames/$(incoming().nickname)).data.uid == userId
+          )
+        );
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      match /saves/{saveId} {
+        allow get: if isValidId(userId) && saveId == 'main' && isOwner(userId);
+        allow list: if false;
+
+        allow create: if isOwner(userId) &&
+          isValidId(userId) &&
+          saveId == 'main' &&
+          isValidGameSave(incoming()) &&
+          incoming().uid == userId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isOwner(userId) &&
+          isValidId(userId) &&
+          saveId == 'main' &&
+          isValidGameSave(incoming()) &&
+          (!('uid' in existing()) || incoming().uid == existing().uid) &&
+          (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt) &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          incoming().diff(existing()).addedKeys().hasOnly([
+            'uid', 'selectedHero', 'heroConfirmedV6', 'heroLevel', 'heroExp', 'heroAlloc',
+            'heroProgress', 'bestScore', 'gold', 'unlockedPets', 'eggCharge',
+            'eggTotalHatched', 'lang', 'pvpTeam', 'pvpTeamDef', 'foods',
+            'maxLevelCleared', 'pvpTickets', 'seasonId', 'seasonXp', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().diff(existing()).changedKeys().hasOnly([
+            'selectedHero', 'heroConfirmedV6', 'heroLevel', 'heroExp', 'heroAlloc',
+            'heroProgress', 'bestScore', 'gold', 'unlockedPets', 'eggCharge',
+            'eggTotalHatched', 'lang', 'pvpTeam', 'pvpTeamDef', 'foods',
+            'maxLevelCleared', 'pvpTickets', 'seasonId', 'seasonXp', 'updatedAt'
+          ]);
+
+        allow delete: if isValidId(userId) && saveId == 'main' && isOwner(userId);
+      }
+    }
+  }
+}
