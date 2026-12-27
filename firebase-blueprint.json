@@ -200,6 +200,121 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "WeeklyScoreEntry": {
+      "title": "WeeklyScoreEntry",
+      "description": "Public zero-PII weekly 8x8 high score leaderboard entry scoped per ISO week and player UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Player Firebase Auth UID matching document ID."
+        },
+        "weekId": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 8,
+          "pattern": "^20[0-9]{2}-W[0-5][0-9]$",
+          "description": "UTC ISO week identifier (YYYY-Www)."
+        },
+        "nickname": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 15,
+          "pattern": "^[A-Z0-9]{3,15}$",
+          "description": "Unique uppercase player nickname (no PII)."
+        },
+        "hero": {
+          "type": "string",
+          "enum": ["helaine", "ban"],
+          "description": "Active guardian hero ID."
+        },
+        "score": {
+          "type": "integer",
+          "description": "Highest 8x8 score achieved this week."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": ["uid", "weekId", "nickname", "hero", "score", "createdAt", "updatedAt"]
+    },
+    "WeeklyArenaEntry": {
+      "title": "WeeklyArenaEntry",
+      "description": "Public zero-PII weekly Arena points leaderboard entry (+100 win, +20 loss, attack-only, max 10 ranked attacks/day).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Player Firebase Auth UID matching document ID."
+        },
+        "weekId": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 8,
+          "pattern": "^20[0-9]{2}-W[0-5][0-9]$",
+          "description": "UTC ISO week identifier (YYYY-Www)."
+        },
+        "nickname": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 15,
+          "pattern": "^[A-Z0-9]{3,15}$",
+          "description": "Unique uppercase player nickname (no PII)."
+        },
+        "hero": {
+          "type": "string",
+          "enum": ["helaine", "ban"],
+          "description": "Active guardian hero ID."
+        },
+        "points": {
+          "type": "integer",
+          "description": "Accumulated weekly Arena ranking points (+100 win, +20 loss)."
+        },
+        "wins": {
+          "type": "integer",
+          "description": "Ranked Arena attack wins this week."
+        },
+        "losses": {
+          "type": "integer",
+          "description": "Ranked Arena attack losses this week."
+        },
+        "dayKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^20[0-9]{2}-[0-9]{2}-[0-9]{2}$",
+          "description": "UTC date key (YYYY-MM-DD) for daily 10-attack cap."
+        },
+        "dailyCount": {
+          "type": "integer",
+          "description": "Number of ranked Arena attacks counted on dayKey (1-10)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": ["uid", "weekId", "nickname", "hero", "points", "wins", "losses", "dayKey", "dailyCount", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -214,6 +329,14 @@
     "/users/{userId}/saves/{saveId}": {
       "schema": { "$ref": "#/entities/GameSave" },
       "description": "Private player cloud game save document ('main') owned strictly by userId."
+    },
+    "/weeklyLeaderboards/{weekId}/scores/{userId}": {
+      "schema": { "$ref": "#/entities/WeeklyScoreEntry" },
+      "description": "Weekly 8x8 high score leaderboard entries for ISO weekId (no PII, top 50 queried)."
+    },
+    "/weeklyLeaderboards/{weekId}/arena/{userId}": {
+      "schema": { "$ref": "#/entities/WeeklyArenaEntry" },
+      "description": "Weekly Arena attack leaderboard entries for ISO weekId (+100 win / +20 loss, max 10/day, no PII)."
     }
   }
 }

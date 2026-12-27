@@ -15,7 +15,12 @@ import {
 import {
   getFirestore,
   doc,
+  collection,
+  query,
+  orderBy,
+  limit,
   getDoc,
+  getDocs,
   setDoc,
   deleteDoc,
   runTransaction,
@@ -96,6 +101,46 @@ export interface CloudSavePayload {
   pvpTickets: number;
   seasonId: string;
   seasonXp: number;
+}
+
+export interface WeeklyScoreRow {
+  uid: string;
+  weekId: string;
+  nickname: string;
+  hero: 'helaine' | 'ban';
+  score: number;
+}
+
+export interface WeeklyArenaRow {
+  uid: string;
+  weekId: string;
+  nickname: string;
+  hero: 'helaine' | 'ban';
+  points: number;
+  wins: number;
+  losses: number;
+  dayKey: string;
+  dailyCount: number;
+}
+
+export interface WeeklyArenaSubmitResult {
+  counted: boolean;
+  pointsAdded: number;
+  totalPoints: number;
+  dailyCount: number;
+  wins: number;
+  losses: number;
+  weekId: string;
+  reason?: 'no_auth' | 'no_nick' | 'daily_cap' | 'permission_denied' | 'error';
+}
+
+export interface WeeklyLeaderboardResult<T> {
+  weekId: string;
+  resetInMs: number;
+  entries: T[];
+  myEntry: T | null;
+  myRank: number | null;
+  errorCode?: 'no_auth' | 'permission_denied' | 'error';
 }
 
 const RESERVED_NICKNAMES = new Set(['BAN', 'HELAINE']);
@@ -466,60 +511,65 @@ async function performWriteCloudSave(uid: string, rawPayload: Partial<CloudSaveP
   const saveRef = doc(db, 'users', uid, 'saves', 'main');
   const clean = sanitizeSavePayload(rawPayload);
 
-  try {
-    let docExists = false;
-    let createdAt: Timestamp | null = knownCreatedAtSave.get(uid) || null;
+  const attemptWrite = async (allowCachedCreatedAt: boolean): Promise<boolean> => {
+    let createdAt: Timestamp | null = allowCachedCreatedAt ? (knownCreatedAtSave.get(uid) || null) : null;
+    const usedCachedCreatedAt = Boolean(createdAt);
+
     if (!createdAt) {
-      const snap = await getDoc(saveRef);
-      if (snap.exists()) {
-        docExists = true;
-        const existingCreated = snap.data()?.createdAt;
-        if (existingCreated instanceof Timestamp) {
-          knownCreatedAtSave.set(uid, existingCreated);
-          createdAt = existingCreated;
+      try {
+        const snap = await getDoc(saveRef);
+        if (snap.exists()) {
+          const existingCreated = snap.data()?.createdAt;
+          if (existingCreated instanceof Timestamp) {
+            knownCreatedAtSave.set(uid, existingCreated);
+            createdAt = existingCreated;
+          }
         }
+      } catch (readErr) {
+        handleFirestoreError(readErr, OperationType.GET, savePath);
       }
-    } else {
-      docExists = true;
     }
 
-    if (createdAt) {
-      await setDoc(saveRef, {
-        uid,
-        ...clean,
-        createdAt,
-        updatedAt: serverTimestamp(),
-      });
-    } else if (docExists) {
-      // Legacy save document missing a valid Timestamp createdAt: update atomically with serverTimestamp
+    try {
+      if (createdAt) {
+        await setDoc(saveRef, {
+          uid,
+          ...clean,
+          createdAt,
+          updatedAt: serverTimestamp(),
+        });
+        return true;
+      }
+
       await setDoc(saveRef, {
         uid,
         ...clean,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
-      const createdSnap = await getDoc(saveRef);
-      const val = createdSnap.data()?.createdAt;
-      if (val instanceof Timestamp) {
-        knownCreatedAtSave.set(uid, val);
+      try {
+        const createdSnap = await getDoc(saveRef);
+        const val = createdSnap.data()?.createdAt;
+        if (val instanceof Timestamp) {
+          knownCreatedAtSave.set(uid, val);
+        }
+      } catch {
+        // Non-fatal: the write itself succeeded; next write can re-read createdAt.
       }
-    } else {
-      await setDoc(saveRef, {
-        uid,
-        ...clean,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-      const createdSnap = await getDoc(saveRef);
-      const val = createdSnap.data()?.createdAt;
-      if (val instanceof Timestamp) {
-        knownCreatedAtSave.set(uid, val);
+      return true;
+    } catch (writeErr) {
+      const code = writeErr && typeof writeErr === 'object' && 'code' in writeErr
+        ? String((writeErr as { code: unknown }).code)
+        : '';
+      if (usedCachedCreatedAt && code === 'permission-denied') {
+        knownCreatedAtSave.delete(uid);
+        return attemptWrite(false);
       }
+      handleFirestoreError(writeErr, OperationType.WRITE, savePath);
     }
-    return true;
-  } catch (err) {
-    handleFirestoreError(err, OperationType.WRITE, savePath);
-  }
+  };
+
+  return attemptWrite(true);
 }
 
 async function writeCloudSaveNow(uid: string, rawPayload: Partial<CloudSavePayload>): Promise<boolean> {
@@ -555,7 +605,7 @@ function scheduleCloudSave(rawPayload: Partial<CloudSavePayload>): void {
         console.warn('Cloud save failed:', err);
       });
     }
-  }, 1500);
+  }, 2800);
 }
 
 async function flushCloudSave(rawPayload?: Partial<CloudSavePayload>): Promise<boolean> {
@@ -726,6 +776,23 @@ async function deleteAccountAndData(): Promise<void> {
   }
 
   try {
+    const scoreSnap = await getDoc(doc(db, 'weeklyLeaderboards', getCurrentWeekId(), 'scores', uid));
+    if (scoreSnap.exists()) {
+      await deleteDoc(scoreSnap.ref);
+    }
+  } catch (_) {
+    // Non-fatal cleanup
+  }
+  try {
+    const arenaSnap = await getDoc(doc(db, 'weeklyLeaderboards', getCurrentWeekId(), 'arena', uid));
+    if (arenaSnap.exists()) {
+      await deleteDoc(arenaSnap.ref);
+    }
+  } catch (_) {
+    // Non-fatal cleanup
+  }
+
+  try {
     await deleteUser(user);
   } catch (err) {
     const code = err && typeof err === 'object' && 'code' in err ? String((err as { code: unknown }).code) : '';
@@ -740,6 +807,291 @@ async function deleteAccountAndData(): Promise<void> {
   knownNicknames.clear();
   currentUserSummary = null;
   notifyAuthListeners();
+}
+
+const WEEKLY_ARENA_DAILY_CAP = 10;
+const lastSubmittedWeeklyScore = new Map<string, number>();
+
+function getCurrentWeekId(date = new Date()): string {
+  const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+  const dayNum = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const weekNo = Math.ceil((((d.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
+  return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+}
+
+function getCurrentDayKey(date = new Date()): string {
+  const y = date.getUTCFullYear();
+  const m = String(date.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(date.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function getWeekResetRemainingMs(date = new Date()): number {
+  const utcDay = date.getUTCDay() || 7; // 1=Mon..7=Sun
+  const daysUntilNextMon = 8 - utcDay;
+  const nextMon = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + daysUntilNextMon, 0, 0, 0, 0);
+  return Math.max(0, nextMon - date.getTime());
+}
+
+async function submitWeeklyScore(rawScore: number, rawHero?: string): Promise<boolean> {
+  const user = auth.currentUser;
+  if (!user) return false;
+  const nickname = (knownNicknames.get(user.uid) || currentUserSummary?.nickname || '').trim().toUpperCase();
+  if (!validateNicknameFormat(nickname).ok) return false;
+
+  const score = clampInt(rawScore, 0, 100000000, 0);
+  if (score <= 0) return false;
+
+  const weekId = getCurrentWeekId();
+  const cacheKey = `${weekId}_${user.uid}`;
+  const prevCached = lastSubmittedWeeklyScore.get(cacheKey) || 0;
+  if (score <= prevCached) return false;
+
+  const hero: 'helaine' | 'ban' = rawHero === 'ban' ? 'ban' : 'helaine';
+  const entryPath = `weeklyLeaderboards/${weekId}/scores/${user.uid}`;
+  const entryRef = doc(db, 'weeklyLeaderboards', weekId, 'scores', user.uid);
+
+  try {
+    await ensureUserProfile(user);
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(entryRef);
+      if (snap.exists()) {
+        const d = snap.data();
+        const existingScore = clampInt(d?.score, 0, 100000000, 0);
+        if (score <= existingScore) {
+          lastSubmittedWeeklyScore.set(cacheKey, existingScore);
+          return;
+        }
+        tx.update(entryRef, {
+          score,
+          nickname,
+          hero,
+          updatedAt: serverTimestamp(),
+        });
+      } else {
+        tx.set(entryRef, {
+          uid: user.uid,
+          weekId,
+          nickname,
+          hero,
+          score,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+      lastSubmittedWeeklyScore.set(cacheKey, score);
+    });
+    return true;
+  } catch (err) {
+    console.warn('Weekly score submit skipped:', entryPath, err);
+    return false;
+  }
+}
+
+async function recordWeeklyArenaResult(win: boolean, rawHero?: string): Promise<WeeklyArenaSubmitResult> {
+  const weekId = getCurrentWeekId();
+  const dayKey = getCurrentDayKey();
+  const user = auth.currentUser;
+  if (!user) {
+    return { counted: false, pointsAdded: 0, totalPoints: 0, dailyCount: 0, wins: 0, losses: 0, weekId, reason: 'no_auth' };
+  }
+  const nickname = (knownNicknames.get(user.uid) || currentUserSummary?.nickname || '').trim().toUpperCase();
+  if (!validateNicknameFormat(nickname).ok) {
+    return { counted: false, pointsAdded: 0, totalPoints: 0, dailyCount: 0, wins: 0, losses: 0, weekId, reason: 'no_nick' };
+  }
+
+  const hero: 'helaine' | 'ban' = rawHero === 'ban' ? 'ban' : 'helaine';
+  const entryRef = doc(db, 'weeklyLeaderboards', weekId, 'arena', user.uid);
+  const deltaPoints = win ? 100 : 20;
+
+  try {
+    await ensureUserProfile(user);
+    return await runTransaction(db, async (tx) => {
+      const snap = await tx.get(entryRef);
+      if (!snap.exists()) {
+        tx.set(entryRef, {
+          uid: user.uid,
+          weekId,
+          nickname,
+          hero,
+          points: deltaPoints,
+          wins: win ? 1 : 0,
+          losses: win ? 0 : 1,
+          dayKey,
+          dailyCount: 1,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+        return {
+          counted: true,
+          pointsAdded: deltaPoints,
+          totalPoints: deltaPoints,
+          dailyCount: 1,
+          wins: win ? 1 : 0,
+          losses: win ? 0 : 1,
+          weekId,
+        };
+      }
+
+      const d = snap.data();
+      const prevDay = typeof d?.dayKey === 'string' ? d.dayKey : '';
+      const prevCount = clampInt(d?.dailyCount, 0, WEEKLY_ARENA_DAILY_CAP, 0);
+      const prevPoints = clampInt(d?.points, 0, 500000, 0);
+      const prevWins = clampInt(d?.wins, 0, 500, 0);
+      const prevLosses = clampInt(d?.losses, 0, 500, 0);
+
+      if (prevDay === dayKey && prevCount >= WEEKLY_ARENA_DAILY_CAP) {
+        return {
+          counted: false,
+          pointsAdded: 0,
+          totalPoints: prevPoints,
+          dailyCount: prevCount,
+          wins: prevWins,
+          losses: prevLosses,
+          weekId,
+          reason: 'daily_cap',
+        };
+      }
+
+      const nextCount = prevDay === dayKey ? prevCount + 1 : 1;
+      const nextPoints = prevPoints + deltaPoints;
+      const nextWins = prevWins + (win ? 1 : 0);
+      const nextLosses = prevLosses + (win ? 0 : 1);
+
+      tx.update(entryRef, {
+        points: nextPoints,
+        wins: nextWins,
+        losses: nextLosses,
+        dayKey,
+        dailyCount: nextCount,
+        nickname,
+        hero,
+        updatedAt: serverTimestamp(),
+      });
+
+      return {
+        counted: true,
+        pointsAdded: deltaPoints,
+        totalPoints: nextPoints,
+        dailyCount: nextCount,
+        wins: nextWins,
+        losses: nextLosses,
+        weekId,
+      };
+    });
+  } catch (err) {
+    const code = err && typeof err === 'object' && 'code' in err ? String((err as { code: unknown }).code) : '';
+    const isPerm = code === 'permission-denied' || String(err).includes('permission');
+    console.warn('Weekly arena submit failed:', err);
+    return {
+      counted: false,
+      pointsAdded: 0,
+      totalPoints: 0,
+      dailyCount: 0,
+      wins: 0,
+      losses: 0,
+      weekId,
+      reason: isPerm ? 'permission_denied' : 'error',
+    };
+  }
+}
+
+async function fetchWeeklyLeaderboard(
+  kind: 'score' | 'arena',
+  maxRows = 50
+): Promise<WeeklyLeaderboardResult<WeeklyScoreRow | WeeklyArenaRow>> {
+  const weekId = getCurrentWeekId();
+  const resetInMs = getWeekResetRemainingMs();
+  const user = auth.currentUser;
+  if (!user) {
+    return { weekId, resetInMs, entries: [], myEntry: null, myRank: null, errorCode: 'no_auth' };
+  }
+
+  const subCol = kind === 'score' ? 'scores' : 'arena';
+  const sortField = kind === 'score' ? 'score' : 'points';
+  const safeLimit = clampInt(maxRows, 1, 50, 50);
+  const path = `weeklyLeaderboards/${weekId}/${subCol}`;
+
+  try {
+    const q = query(collection(db, path), orderBy(sortField, 'desc'), limit(safeLimit));
+    const snap = await getDocs(q);
+    const entries: Array<WeeklyScoreRow | WeeklyArenaRow> = [];
+    let myEntry: WeeklyScoreRow | WeeklyArenaRow | null = null;
+    let myRank: number | null = null;
+
+    snap.forEach((docSnap) => {
+      const d = docSnap.data();
+      const rowHero: 'helaine' | 'ban' = d?.hero === 'ban' ? 'ban' : 'helaine';
+      const row: WeeklyScoreRow | WeeklyArenaRow = kind === 'score'
+        ? {
+            uid: String(d?.uid || docSnap.id),
+            weekId: String(d?.weekId || weekId),
+            nickname: clampStr(d?.nickname, 15, 'PLAYER'),
+            hero: rowHero,
+            score: clampInt(d?.score, 0, 100000000, 0),
+          }
+        : {
+            uid: String(d?.uid || docSnap.id),
+            weekId: String(d?.weekId || weekId),
+            nickname: clampStr(d?.nickname, 15, 'PLAYER'),
+            hero: rowHero,
+            points: clampInt(d?.points, 0, 500000, 0),
+            wins: clampInt(d?.wins, 0, 500, 0),
+            losses: clampInt(d?.losses, 0, 500, 0),
+            dayKey: clampStr(d?.dayKey, 10, ''),
+            dailyCount: clampInt(d?.dailyCount, 0, WEEKLY_ARENA_DAILY_CAP, 0),
+          };
+      entries.push(row);
+      if (row.uid === user.uid) {
+        myEntry = row;
+        myRank = entries.length;
+      }
+    });
+
+    if (!myEntry) {
+      try {
+        const ownSnap = await getDoc(doc(db, path, user.uid));
+        if (ownSnap.exists()) {
+          const d = ownSnap.data();
+          const rowHero: 'helaine' | 'ban' = d?.hero === 'ban' ? 'ban' : 'helaine';
+          myEntry = kind === 'score'
+            ? {
+                uid: user.uid,
+                weekId: String(d?.weekId || weekId),
+                nickname: clampStr(d?.nickname, 15, 'PLAYER'),
+                hero: rowHero,
+                score: clampInt(d?.score, 0, 100000000, 0),
+              }
+            : {
+                uid: user.uid,
+                weekId: String(d?.weekId || weekId),
+                nickname: clampStr(d?.nickname, 15, 'PLAYER'),
+                hero: rowHero,
+                points: clampInt(d?.points, 0, 500000, 0),
+                wins: clampInt(d?.wins, 0, 500, 0),
+                losses: clampInt(d?.losses, 0, 500, 0),
+                dayKey: clampStr(d?.dayKey, 10, ''),
+                dailyCount: clampInt(d?.dailyCount, 0, WEEKLY_ARENA_DAILY_CAP, 0),
+              };
+        }
+      } catch (_) {
+        // Non-fatal
+      }
+    }
+
+    return { weekId, resetInMs, entries, myEntry, myRank };
+  } catch (err) {
+    const code = err && typeof err === 'object' && 'code' in err ? String((err as { code: unknown }).code) : '';
+    const isPerm = code === 'permission-denied' || String(err).includes('permission');
+    if (isPerm) {
+      console.warn('Leaderboard permission denied — deploy updated firestore.rules:', path);
+      return { weekId, resetInMs, entries: [], myEntry: null, myRank: null, errorCode: 'permission_denied' };
+    }
+    console.warn('Leaderboard fetch failed:', path, err);
+    return { weekId, resetInMs, entries: [], myEntry: null, myRank: null, errorCode: 'error' };
+  }
 }
 
 const api = {
@@ -773,6 +1125,12 @@ const api = {
   saveCloudSaveNow: writeCloudSaveNow,
   scheduleCloudSave,
   flushCloudSave,
+  getCurrentWeekId,
+  getCurrentDayKey,
+  getWeekResetRemainingMs,
+  submitWeeklyScore,
+  recordWeeklyArenaResult,
+  fetchWeeklyLeaderboard,
 };
 
 declare global {

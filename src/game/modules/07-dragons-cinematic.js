@@ -290,6 +290,11 @@
         const rec = state.unlockedPets[petId];
         rec.alloc = normalizeAlloc(rec.alloc, DRAGON_STAT_SOFT_CAP);
         const prevLevel = Math.max(1, Math.min(50, Number(rec.level) || 1));
+        if (prevLevel >= 50) {
+          rec.level = 50;
+          rec.exp = 0;
+          return;
+        }
         const prevTier = getDragonTier(prevLevel);
         const buffed = isDragonBuffed(petId);
         const gained = buffed ? baseExp * 1.1 : baseExp;
@@ -525,6 +530,14 @@
           const banked = state.pendingDragonExp[pet.id];
           delete state.pendingDragonExp[pet.id];
           awardDragonExp(pet.id, banked, true);
+          if (!state.dragonBarFlash) state.dragonBarFlash = {};
+          state.dragonBarFlash[pet.id] = 1.0;
+          if (!state.dragonBarGain) state.dragonBarGain = {};
+          const prevBankGain = state.dragonBarGain[pet.id];
+          state.dragonBarGain[pet.id] = {
+            amount: (prevBankGain && prevBankGain.timer > 0 ? prevBankGain.amount : 0) + Math.round(banked),
+            timer: 1.65
+          };
         }
         state.hasNewPet = true;
         haptic([30, 25, 60]);
@@ -574,6 +587,8 @@
 
         // Fire the dragon's unique stage-specific comedic/epic attack shout right as it bursts out!
         setTimeout(() => {
+          if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+          if (sound.bgPaused) return;
           if (state.dragonCine && state.dragonCine.pet && state.dragonCine.pet.id === pet.id) {
             sound.playDragonAttackVoice(pet.id, stage);
           }
@@ -680,7 +695,7 @@
             } else {
               state.combo = 7;
               state.comboBestRank = 6;
-              state.streakTurnsLeft = 4;
+              state.streakTurnsLeft = 3;
               bonusBadge = tr().bonusMaxCombo;
               const tier = getComboTier(7, 2, 0);
               if (tier) {
@@ -749,7 +764,7 @@
               // Ban + Adult Fire Dragon = instant LEGENDARY combo!
               state.combo = 7;
               state.comboBestRank = 6;
-              state.streakTurnsLeft = 4;
+              state.streakTurnsLeft = 3;
               trackQuestAndAchievements('combo_great', 1);
               trackQuestAndAchievements('combo_legend', 1);
               bonusBadge = `${tr().bonusMaxCombo} · ${tr().bonusRefreshBan}`;
@@ -957,9 +972,14 @@
                 dc.clearedCount += 1;
 
                 // Free tutorial Air Dragon gift: send real EXP orbs to BOTH Air Dragon & Hero!
+                // If Air Dragon is already LV.50, redirect its share to Hero at 1/5 rate.
                 if (dc.isIntroGift) {
+                  const heroTargetX = layout.eggX;
+                  const heroTargetY = Math.max(layout.headerH + 18, layout.eggY - 26);
+                  const sideH = pt.x < layout.w / 2 ? -1 : 1;
+                  const airMaxed = isDragonMaxLevel('air_dragon');
                   const barTarget = layout.dragonBars && layout.dragonBars.air_dragon;
-                  if (barTarget) {
+                  if (barTarget && !airMaxed) {
                     const endD = { x: barTarget.gx, y: barTarget.gy };
                     const cpD = {
                       x: Math.min(layout.w - 14, pt.x + (endD.x - pt.x) * 0.55 + 24 + Math.random() * 28),
@@ -973,10 +993,18 @@
                       color: '#DCEEFF', coreColor: '#7CA3CC', t: 0, dur: 0.44 + Math.random() * 0.12, trail: []
                     });
                     dc.airOrbExpQueued = (dc.airOrbExpQueued || 0) + 2;
+                  } else if (airMaxed) {
+                    state.orbs.push({
+                      target: 'hero',
+                      exp: 2 / 5,
+                      sx: pt.x, sy: pt.y,
+                      cx: (pt.x + heroTargetX) * 0.5 + sideH * (34 + Math.random() * 38),
+                      cy: Math.min(pt.y, heroTargetY) - 6 + Math.random() * 42,
+                      ex: heroTargetX, ey: heroTargetY,
+                      color: '#FFF0A6', coreColor: '#F2B93B', t: 0, dur: 0.46 + Math.random() * 0.12, trail: []
+                    });
+                    dc.heroOrbExpQueued = (dc.heroOrbExpQueued || 0) + (2 / 5);
                   }
-                  const heroTargetX = layout.eggX;
-                  const heroTargetY = Math.max(layout.headerH + 18, layout.eggY - 26);
-                  const sideH = pt.x < layout.w / 2 ? -1 : 1;
                   state.orbs.push({
                     target: 'hero',
                     exp: 1,
@@ -1178,24 +1206,23 @@
 
             const expectedAirExp = totalCleared * 2;
             const airRem = Math.max(0, expectedAirExp - (dc.airOrbExpQueued || 0));
-            if (airRem > 0) {
-              state.runDragonExp = (Number(state.runDragonExp) || 0) + airRem;
-              if (!state.runDragonExpById || typeof state.runDragonExpById !== 'object') state.runDragonExpById = {};
-              state.runDragonExpById.air_dragon = (Number(state.runDragonExpById.air_dragon) || 0) + airRem;
-              if (state.unlockedPets && state.unlockedPets.air_dragon) {
-                awardDragonExp('air_dragon', airRem, false);
+            if (airRem > 0 && state.unlockedPets && state.unlockedPets.air_dragon) {
+              if (isDragonMaxLevel('air_dragon')) {
+                awardHeroExp(airRem / 5, false);
               } else {
-                if (!state.pendingDragonExp) state.pendingDragonExp = {};
-                state.pendingDragonExp.air_dragon = (Number(state.pendingDragonExp.air_dragon) || 0) + airRem;
+                state.runDragonExp = (Number(state.runDragonExp) || 0) + airRem;
+                if (!state.runDragonExpById || typeof state.runDragonExpById !== 'object') state.runDragonExpById = {};
+                state.runDragonExpById.air_dragon = (Number(state.runDragonExpById.air_dragon) || 0) + airRem;
+                awardDragonExp('air_dragon', airRem, false);
+                if (!state.dragonBarFlash) state.dragonBarFlash = {};
+                state.dragonBarFlash.air_dragon = 1.0;
+                if (!state.dragonBarGain) state.dragonBarGain = {};
+                const prevAirGain = state.dragonBarGain.air_dragon;
+                state.dragonBarGain.air_dragon = {
+                  amount: (prevAirGain && prevAirGain.timer > 0 ? prevAirGain.amount : 0) + airRem,
+                  timer: 1.15
+                };
               }
-              if (!state.dragonBarFlash) state.dragonBarFlash = {};
-              state.dragonBarFlash.air_dragon = 1.0;
-              if (!state.dragonBarGain) state.dragonBarGain = {};
-              const prevAirGain = state.dragonBarGain.air_dragon;
-              state.dragonBarGain.air_dragon = {
-                amount: (prevAirGain && prevAirGain.timer > 0 ? prevAirGain.amount : 0) + airRem,
-                timer: 1.15
-              };
             }
 
             const expectedHeroExp = Math.max(totalCleared, 12);
@@ -1253,7 +1280,7 @@
             // Force LEGENDARY combo + All Clear score bonus
             state.combo = 7;
             state.comboBestRank = 6;
-            state.streakTurnsLeft = 4;
+            state.streakTurnsLeft = 3;
             trackQuestAndAchievements('combo_great', 1);
             trackQuestAndAchievements('combo_legend', 1);
             const legTier = getComboTier(7, 2, 0);
@@ -1335,16 +1362,98 @@
           }
 
           const xpSummaryParts = [];
+          let redirectedHeroExp = 0;
+          const orbOriginX = layout.boardX + layout.boardW / 2;
+          const orbOriginY = layout.boardY + layout.boardW * 0.45;
+          const heroTargetX = layout.eggX;
+          const heroTargetY = Math.max(layout.headerH + 18, layout.eggY - 26);
+          const spawnVisualExpOrbs = (pid, totalAmt, orbColor, coreColor, countHint = 0) => {
+            if (!totalAmt || totalAmt <= 0) return;
+            const bRect = layout.dragonBars && layout.dragonBars[pid];
+            const ex = bRect ? bRect.gx : (layout.w - 38);
+            const ey = bRect ? bRect.gy : (layout.headerH + 56);
+            const nOrbs = Math.max(2, Math.min(8, countHint || Math.round(Math.sqrt(totalAmt) * 0.75) + 2));
+            for (let k = 0; k < nOrbs; k++) {
+              const jx = (Math.random() - 0.5) * layout.boardW * 0.44;
+              const jy = (Math.random() - 0.5) * layout.boardW * 0.34;
+              const sx = orbOriginX + jx;
+              const sy = orbOriginY + jy;
+              const cpX = Math.min(layout.w - 14, sx + (ex - sx) * 0.55 + (Math.random() - 0.2) * 56);
+              const cpY = Math.min(sy, ey) - 18 + Math.random() * 48;
+              state.orbs.push({
+                target: 'dragon',
+                visualOnly: true,
+                petId: pid,
+                exp: k === nOrbs - 1 ? totalAmt : 0,
+                sx, sy, cx: cpX, cy: cpY, ex, ey,
+                color: orbColor,
+                coreColor,
+                t: -k * 0.055,
+                dur: 0.52 + Math.random() * 0.16,
+                trail: []
+              });
+            }
+          };
+
+          let totalHeroOrbShown = 0;
           for (const [pid, amt] of shares.entries()) {
             const safeAmt = Math.max(0, Math.round(Number(amt) || 0));
-            if (safeAmt > 0 && PET_MAP[pid]) {
+            if (safeAmt <= 0) continue;
+            if (isDragonMaxLevel(pid)) {
+              redirectedHeroExp += safeAmt / 5;
+              continue;
+            }
+            if (PET_MAP[pid]) {
               state.runDragonExp = (Number(state.runDragonExp) || 0) + safeAmt;
               if (!state.runDragonExpById || typeof state.runDragonExpById !== 'object') state.runDragonExpById = {};
               state.runDragonExpById[pid] = (Number(state.runDragonExpById[pid]) || 0) + safeAmt;
             }
             awardDragonExp(pid, amt, false);
-            const dShort = (tr().dragonNames[pid] || (PET_MAP[pid] && PET_MAP[pid].enName) || pid).split(' ')[0];
+            if (!state.dragonBarFlash) state.dragonBarFlash = {};
+            state.dragonBarFlash[pid] = 1.0;
+            if (!state.dragonBarGain) state.dragonBarGain = {};
+            const prevG = state.dragonBarGain[pid];
+            state.dragonBarGain[pid] = {
+              amount: (prevG && prevG.timer > 0 ? prevG.amount : 0) + safeAmt,
+              timer: 1.55
+            };
+            const pMeta = PET_MAP[pid];
+            spawnVisualExpOrbs(
+              pid,
+              safeAmt,
+              (pMeta && (pMeta.ring || pMeta.color)) || '#FFE066',
+              (pMeta && pMeta.color) || '#FFFFFF',
+              Math.max(3, Math.min(8, Math.ceil(totalCleared / 5)))
+            );
+            const dShort = (tr().dragonNames[pid] || (pMeta && pMeta.enName) || pid).split(' ')[0];
             xpSummaryParts.push(`+${amt} ${dShort}`);
+          }
+          if (redirectedHeroExp > 0) {
+            awardHeroExp(redirectedHeroExp, false);
+            totalHeroOrbShown += Math.round(redirectedHeroExp);
+            const heroShort = HEROES[state.selectedHero === 'ban' ? 'ban' : 'helaine'].name;
+            const roundedHero = Math.round(redirectedHeroExp);
+            if (roundedHero > 0) xpSummaryParts.push(`+${roundedHero} ${heroShort}`);
+          }
+          // Send matching golden EXP orbs toward the Hero crest as well
+          const heroGainOrbs = totalHeroOrbShown > 0 ? 4 : (expGain > 0 ? 3 : 0);
+          for (let hk = 0; hk < heroGainOrbs; hk++) {
+            const sx = orbOriginX + (Math.random() - 0.5) * layout.boardW * 0.36;
+            const sy = orbOriginY + (Math.random() - 0.5) * layout.boardW * 0.28;
+            const sideH = sx < layout.w / 2 ? -1 : 1;
+            state.orbs.push({
+              target: 'hero',
+              visualOnly: true,
+              exp: 0,
+              sx, sy,
+              cx: (sx + heroTargetX) * 0.5 + sideH * (28 + Math.random() * 34),
+              cy: Math.min(sy, heroTargetY) - 10 + Math.random() * 36,
+              ex: heroTargetX, ey: heroTargetY,
+              color: '#FFF0A6', coreColor: '#F2B93B',
+              t: -0.06 - hk * 0.06,
+              dur: 0.54 + Math.random() * 0.14,
+              trail: []
+            });
           }
           saveProgress();
 

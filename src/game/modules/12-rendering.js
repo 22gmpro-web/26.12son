@@ -286,20 +286,25 @@
         ctx.textBaseline = 'middle';
 
         // Sculpted fantasy SCORE label & beveled silver metallic value
-        const hudRightLimit = layout.albumBtn ? (layout.albumBtn.x - layout.albumBtn.r - 10) : (layout.w - 130);
+        const leftmostHudBtn = (layout.restartBtn && layout.soundBtn)
+          ? (layout.restartBtn.x < layout.soundBtn.x ? layout.restartBtn : layout.soundBtn)
+          : (layout.restartBtn || layout.soundBtn);
+        const hudRightLimit = leftmostHudBtn ? (leftmostHudBtn.x - leftmostHudBtn.r - 10) : (layout.w - 100);
         const availHudW = Math.max(120, hudRightLimit - leftX);
         const isNarrowHud = layout.w <= 380 || availHudW < 195;
         const scoreFontPx = isNarrowHud ? 15.5 : 18.5;
         const bestFontPx = isNarrowHud ? 14 : 16;
         const labelFontPx = isNarrowHud ? 8 : 8.5;
 
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
-        ctx.shadowBlur = 4;
-        ctx.shadowOffsetY = 1.2;
+        if (!_IS_MOBILE_TOUCH) {
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
+          ctx.shadowBlur = 4;
+          ctx.shadowOffsetY = 1.2;
+        }
         ctx.fillStyle = 'rgba(196, 218, 255, 0.88)';
         ctx.font = `800 ${labelFontPx}px "Cinzel", Georgia, serif`;
         ctx.fillText(t.score, leftX, y - 9.5);
-        const scoreStr = Math.round(state.displayScore).toLocaleString();
+        const scoreStr = fmtNum(Math.round(state.displayScore));
         ctx.font = `900 ${scoreFontPx}px "Cinzel", Georgia, serif`;
         const measuredScoreW = ctx.measureText(scoreStr).width;
         const scoreGrad = ctx.createLinearGradient(0, y - 2, 0, y + 17);
@@ -320,7 +325,7 @@
         ctx.fillStyle = 'rgba(255, 224, 134, 0.92)';
         ctx.font = `800 ${labelFontPx}px "Cinzel", Georgia, serif`;
         ctx.fillText(t.best, bestX, y - 9.5);
-        const bestStr = state.bestScore.toLocaleString();
+        const bestStr = fmtNum(state.bestScore);
         ctx.font = `900 ${bestFontPx}px "Cinzel", Georgia, serif`;
         let effectiveBestPx = bestFontPx;
         let bestW = Math.ceil(ctx.measureText(bestStr).width);
@@ -392,7 +397,9 @@
           bxCtx.fillRect(0, 0, offW, offH);
           bxCtx.globalCompositeOperation = 'source-over';
 
-          ctx.drawImage(bOff, 0, 0, targetW, targetH, bestX - padB, y + 7.5 - offH / 2, offW, offH);
+          if (targetW > 0 && targetH > 0 && bOff.width > 0 && bOff.height > 0) {
+            ctx.drawImage(bOff, 0, 0, targetW, targetH, bestX - padB, y + 7.5 - offH / 2, offW, offH);
+          }
         }
 
         // Ornate Beveled Treasury Gold Plaque directly BELOW SCORE
@@ -403,7 +410,7 @@
           ? '∞'
           : state.displayGold >= 100000
             ? `${(state.displayGold / 1000).toFixed(0)}K`
-            : Math.round(state.displayGold).toLocaleString();
+            : fmtNum(Math.round(state.displayGold));
         ctx.font = state.unlimitedGold ? '900 16px Georgia, serif' : '900 13.5px "Cinzel", Georgia, serif';
         const pillW = Math.max(78, ctx.measureText(goldTxt).width + 38);
 
@@ -433,9 +440,11 @@
         ctx.translate(coinX, coinY);
         ctx.scale(coinScale, coinScale);
         if (dragonCoinImg && dragonCoinImg.complete && dragonCoinImg.naturalWidth > 0) {
-          ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
-          ctx.shadowBlur = 5;
-          ctx.shadowOffsetY = 1.6;
+          if (!_IS_MOBILE_TOUCH) {
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
+            ctx.shadowBlur = 5;
+            ctx.shadowOffsetY = 1.6;
+          }
           ctx.imageSmoothingEnabled = true;
           ctx.imageSmoothingQuality = 'high';
           ctx.drawImage(dragonCoinImg, -coinR, -coinR, coinR * 2, coinR * 2);
@@ -477,8 +486,10 @@
         gTextGrad.addColorStop(1, '#D8961C');
         ctx.fillStyle = gTextGrad;
         ctx.font = state.unlimitedGold ? '900 16px Georgia, serif' : '900 13.5px "Cinzel", Georgia, serif';
-        ctx.shadowColor = 'rgba(0,0,0,0.85)';
-        ctx.shadowBlur = 3;
+        if (!_IS_MOBILE_TOUCH) {
+          ctx.shadowColor = 'rgba(0,0,0,0.85)';
+          ctx.shadowBlur = 3;
+        }
         ctx.fillText(goldTxt, pillX + 30, pillY + pillH / 2 + 0.8);
         ctx.restore();
         ctx.restore();
@@ -506,8 +517,10 @@
           const dx = rect.x + 9.5;
           const dy = rect.y + rect.h / 2;
           ctx.fillStyle = gemColor;
-          ctx.shadowColor = gemColor;
-          ctx.shadowBlur = 5;
+          if (!_IS_MOBILE_TOUCH) {
+            ctx.shadowColor = gemColor;
+            ctx.shadowBlur = 5;
+          }
           ctx.beginPath();
           ctx.moveTo(dx, dy - 3.6);
           ctx.lineTo(dx + 3.2, dy);
@@ -521,47 +534,147 @@
           ctx.font = '800 8px "Cinzel", Georgia, serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
-          ctx.shadowBlur = 2.5;
+          if (!_IS_MOBILE_TOUCH) {
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+            ctx.shadowBlur = 2.5;
+          }
           ctx.fillText(label, rect.x + rect.w / 2 + 4, rect.y + rect.h / 2 + 0.6);
           ctx.restore();
         };
-        const tHud = tr();
-        drawLeftPlaque(layout.shopBtn, tHud.shopBtn, 'rgba(78, 54, 18, 0.94)', 'rgba(26, 17, 7, 0.96)', 'rgba(255, 218, 102, 0.78)', '#FFE169', '#FFF0B0');
-        drawLeftPlaque(layout.questsBtn, tHud.questsBtn, 'rgba(22, 68, 58, 0.95)', 'rgba(9, 26, 24, 0.97)', 'rgba(96, 240, 186, 0.78)', '#5BFFB8', '#DCFFF0');
-        if (hasClaimableMeta()) {
-          const qb = layout.questsBtn;
-          const pulse = 0.72 + Math.sin(state.time * 6) * 0.28;
-          ctx.save();
-          ctx.fillStyle = '#FF5252';
-          ctx.shadowColor = '#FF5252';
-          ctx.shadowBlur = 7 * pulse;
-          ctx.beginPath();
-          ctx.arc(qb.x + qb.w - 1, qb.y + 1, 4.3, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.strokeStyle = '#FFF0D6';
-          ctx.lineWidth = 1.1;
-          ctx.stroke();
-          ctx.restore();
-        }
-        if (state.adminUnlocked) {
-          drawLeftPlaque(layout.adminBtn, 'ADMIN', 'rgba(84, 26, 40, 0.94)', 'rgba(30, 10, 16, 0.96)', 'rgba(255, 143, 163, 0.78)', '#FF758F', '#FFE0E6');
-        }
+        // Transparent parchment scroll icon + localized Cinzel title (offscreen-cached for zero-loss mobile FPS!)
+        const drawLeftStageEmblem = (box, label, imgEl, imgReady, cacheProp, isScroll, showDot) => {
+          if (!box || box.w <= 0 || box.h <= 0) return;
+          const hideEmblemLabel = Boolean(box.hideLabel);
+          const qTitleY = Number.isFinite(box.labelY) ? box.labelY : (box.y + box.h + 10);
+          const dCrestW = (layout.dragonStrip && layout.dragonStrip.w) ? layout.dragonStrip.w : 105;
+          const qFontSize = box.narrow
+            ? 6.6
+            : (dCrestW >= 122 ? 9.2 : dCrestW >= 102 ? 8.4 : 7.6);
+          const qMaxW = box.narrow ? Math.max(box.w + 2, 38) : Math.max(box.w + 22, 66);
+          const qFontReady = (typeof document !== 'undefined' && document.fonts && document.fonts.status === 'loaded') ? 1 : 0;
+          const qPadX = 14, qPadTop = 8, qPadBot = hideEmblemLabel ? 8 : 24;
+          const qDrawW = box.w + qPadX * 2;
+          const qDrawH = (hideEmblemLabel ? box.h : Math.max(box.h, Math.round(qTitleY - box.y))) + qPadTop + qPadBot;
+          const qDpr = layout.dpr || 1;
+          const qCacheKey = `${box.w}x${box.h}@${qDpr}|${hideEmblemLabel ? 'NOLABEL' : `${qFontSize}|${qMaxW}|${label}|${Math.round(qTitleY - box.y)}`}|${imgReady ? 1 : 0}|${qFontReady}`;
+          if (!render[cacheProp] || render[cacheProp].key !== qCacheKey) {
+            const qOff = document.createElement('canvas');
+            qOff.width = Math.max(1, Math.ceil(qDrawW * qDpr));
+            qOff.height = Math.max(1, Math.ceil(qDrawH * qDpr));
+            const qc = qOff.getContext('2d');
+            if (qc) {
+              qc.scale(qDpr, qDpr);
+              const ox = qPadX;
+              const oy = qPadTop;
+              qc.save();
+              qc.shadowColor = 'rgba(0, 0, 0, 0.56)';
+              qc.shadowBlur = 6;
+              qc.shadowOffsetY = 2;
+              if (imgReady && imgEl) {
+                qc.imageSmoothingEnabled = true;
+                qc.imageSmoothingQuality = 'high';
+                qc.drawImage(imgEl, ox, oy, box.w, box.h);
+              } else if (isScroll) {
+                const pg = qc.createLinearGradient(ox, oy, ox, oy + box.h);
+                pg.addColorStop(0, '#FFF8E6');
+                pg.addColorStop(1, '#DFC38D');
+                qc.fillStyle = pg;
+                roundRectPath(qc, ox + 5, oy + 4, box.w - 10, box.h - 8, 4);
+                qc.fill();
+              } else {
+                const tg = qc.createLinearGradient(ox, oy, ox, oy + box.h);
+                tg.addColorStop(0, '#FFE99A');
+                tg.addColorStop(1, '#C47F12');
+                qc.fillStyle = tg;
+                qc.beginPath();
+                qc.arc(ox + box.w / 2, oy + box.h / 2, Math.min(box.w, box.h) * 0.42, 0, Math.PI * 2);
+                qc.fill();
+              }
+              qc.restore();
+              if (!hideEmblemLabel) {
+                const qCx = ox + box.w * 0.5;
+                const qLy = oy + (qTitleY - box.y);
+                qc.save();
+                qc.font = `900 ${qFontSize}px "Cinzel", Georgia, serif`;
+                qc.textAlign = 'center';
+                qc.textBaseline = 'middle';
+                qc.lineJoin = 'round';
+                qc.lineWidth = box.narrow ? 2.4 : 3.0;
+                qc.strokeStyle = 'rgba(4, 6, 16, 0.95)';
+                qc.strokeText(label, qCx, qLy, qMaxW);
+                const qtGrad = qc.createLinearGradient(0, qLy - qFontSize * 0.55, 0, qLy + qFontSize * 0.55);
+                qtGrad.addColorStop(0, '#FFFBE0');
+                qtGrad.addColorStop(0.5, '#FFE074');
+                qtGrad.addColorStop(1, '#C98916');
+                qc.fillStyle = qtGrad;
+                qc.shadowColor = 'rgba(255, 204, 72, 0.42)';
+                qc.shadowBlur = 4;
+                qc.fillText(label, qCx, qLy, qMaxW);
+                if (!box.narrow) {
+                  const qMeasuredW = Math.min(qMaxW, qc.measureText(label).width);
+                  const qSideOffset = qMeasuredW * 0.5 + 5;
+                  if (box.x + box.w * 0.5 - qSideOffset - 3 >= 3) {
+                    qc.shadowBlur = 0;
+                    qc.fillStyle = '#FFE074';
+                    [-1, 1].forEach((dir) => {
+                      const dxQ = qCx + dir * qSideOffset;
+                      qc.beginPath();
+                      qc.moveTo(dxQ, qLy - 2.1);
+                      qc.lineTo(dxQ + 2.1, qLy);
+                      qc.lineTo(dxQ, qLy + 2.1);
+                      qc.lineTo(dxQ - 2.1, qLy);
+                      qc.closePath();
+                      qc.fill();
+                    });
+                  }
+                }
+                qc.restore();
+              }
+            }
+            render[cacheProp] = { key: qCacheKey, canvas: qOff, drawW: qDrawW, drawH: qDrawH, padX: qPadX, padTop: qPadTop };
+          }
+          const qCache = render[cacheProp];
+          ctx.drawImage(qCache.canvas, box.x - qCache.padX, box.y - qCache.padTop, qCache.drawW, qCache.drawH);
 
-        // Album / Collection button (with new pet dot!)
-        drawHudCircleButton(layout.albumBtn.x, layout.albumBtn.y, layout.albumBtn.r, state.hasNewPet, () => {
-          const ax = layout.albumBtn.x;
-          const ay = layout.albumBtn.y;
-          ctx.fillStyle = '#FFE07A';
-          roundRectPath(ctx, ax - 7, ay - 7.5, 14, 15, 2.5);
-          ctx.fill();
-          ctx.fillStyle = '#1D2259';
-          ctx.fillRect(ax - 4, ay - 5, 2, 10);
-          ctx.fillStyle = '#FFFFFF';
-          ctx.beginPath();
-          ctx.arc(ax + 2, ay, 2.5, 0, Math.PI * 2);
-          ctx.fill();
-        });
+          if (showDot) {
+            const pulse = 0.72 + Math.sin(state.time * 6) * 0.28;
+            ctx.save();
+            ctx.fillStyle = '#FF5252';
+            if (!_IS_MOBILE_TOUCH) {
+              ctx.shadowColor = '#FF5252';
+              ctx.shadowBlur = 7 * pulse;
+            }
+            ctx.beginPath();
+            ctx.arc(box.x + box.w - 5, box.y + 7, 4.1, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#FFF0D6';
+            ctx.lineWidth = 1.1;
+            ctx.stroke();
+            ctx.restore();
+          }
+        };
+
+        const tHud = tr();
+        const questsLabel = (tHud && tHud.questsBtn) ? String(tHud.questsBtn).toUpperCase() : 'QUESTS';
+        const rankLabel = (tHud && tHud.rankBtn) ? String(tHud.rankBtn).toUpperCase() : 'RANK';
+        drawLeftStageEmblem(
+          layout.questsBtn,
+          questsLabel,
+          questsScrollImg,
+          Boolean(questsScrollImg && questsScrollImg.complete && questsScrollImg.naturalWidth > 0),
+          '_questsScrollCache',
+          true,
+          hasClaimableMeta()
+        );
+        drawLeftStageEmblem(
+          layout.rankBtn,
+          rankLabel,
+          rankingEmblemImg,
+          Boolean(rankingEmblemImg && rankingEmblemImg.complete && rankingEmblemImg.naturalWidth > 0),
+          '_rankEmblemCache',
+          false,
+          false
+        );
 
         // Settings gear button (Language, Change Hero, Music, SFX, Vibration)
         drawHudCircleButton(layout.soundBtn.x, layout.soundBtn.y, layout.soundBtn.r, false, () => {
@@ -760,14 +873,15 @@
         ctx.save();
         ctx.translate(cx, cy);
 
-        // Soft glowing base rim
-        ctx.strokeStyle = pet ? pet.ring : fallbackColor;
-        ctx.globalAlpha = 0.62 + flash * 0.35;
-        ctx.lineWidth = 2.2;
-        ctx.shadowColor = pet ? pet.ring : fallbackColor;
+        // Refined softly-integrated elemental rim hugging the sculpted gold medallion bezel
+        const rimCol = pet ? pet.ring : fallbackColor;
+        ctx.strokeStyle = rimCol;
+        ctx.globalAlpha = 0.44 + flash * 0.32;
+        ctx.lineWidth = 1.6;
+        ctx.shadowColor = rimCol;
         ctx.shadowBlur = 10 + flash * 10;
         ctx.beginPath();
-        ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, 0, rx + 0.4, ry + 0.4, 0, 0, Math.PI * 2);
         ctx.stroke();
         ctx.shadowBlur = 0;
 
@@ -777,76 +891,258 @@
         });
 
         if (id === 'fire_dragon') {
-          // Animated dancing molten flame tongues & rising ember sparks
+          // AAA living dragonfire corona: volumetric crimson-to-gold halo + smooth closed billowing flame waves + molten ribbons + embers
           ctx.globalCompositeOperation = 'lighter';
-          const tongues = 20;
-          for (let i = 0; i < tongues; i++) {
-            const ang = (i / tongues) * Math.PI * 2 + t * 0.55;
-            const flick = 0.55 + 0.45 * Math.sin(t * 9.5 + i * 2.13);
-            const len = 5 + flick * 9 + flash * 6;
-            const base = ptOnRim(ang, -1);
-            const left = ptOnRim(ang - 0.11, -1);
-            const right = ptOnRim(ang + 0.11, -1);
-            const tip = ptOnRim(ang + Math.sin(t * 7 + i) * 0.05, len);
-            const fg = ctx.createLinearGradient(base.x, base.y, tip.x, tip.y);
-            fg.addColorStop(0, 'rgba(255, 240, 150, 0.78)');
-            fg.addColorStop(0.45, 'rgba(255, 118, 22, 0.64)');
-            fg.addColorStop(1, 'rgba(180, 28, 6, 0)');
-            ctx.fillStyle = fg;
+
+          const pulse = 0.86 + 0.14 * Math.sin(t * 4.4);
+          const hR = Math.max(rx, ry);
+
+          // 1. Deep volumetric heat bloom hugging the medallion
+          const haloGrad = ctx.createRadialGradient(0, 0, Math.max(1, hR - 7), 0, 0, hR + 22 + flash * 10);
+          haloGrad.addColorStop(0, 'rgba(255, 224, 110, 0)');
+          haloGrad.addColorStop(0.24, `rgba(255, 138, 32, ${(0.34 * pulse + flash * 0.18).toFixed(3)})`);
+          haloGrad.addColorStop(0.56, `rgba(220, 42, 12, ${(0.20 * pulse + flash * 0.10).toFixed(3)})`);
+          haloGrad.addColorStop(1, 'rgba(110, 8, 0, 0)');
+          ctx.fillStyle = haloGrad;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, rx + 22 + flash * 10, ry + 22 + flash * 10, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // 2. Three stacked continuous liquid-flame contour envelopes (outer crimson, mid tangerine, inner white-gold)
+          const layers = [
+            { col0: 'rgba(200, 26, 8, 0.36)', col1: 'rgba(255, 92, 18, 0.08)', basePad: 2.0, amp: 8.5, spd: 3.1, freq: 7, phase: 0.0 },
+            { col0: 'rgba(255, 132, 22, 0.48)', col1: 'rgba(255, 186, 48, 0.12)', basePad: 1.1, amp: 6.2, spd: -4.2, freq: 9, phase: 1.7 },
+            { col0: 'rgba(255, 246, 184, 0.68)', col1: 'rgba(255, 210, 82, 0.14)', basePad: 0.4, amp: 3.6, spd: 5.4, freq: 11, phase: 3.2 }
+          ];
+          const steps = 64;
+          for (let li = 0; li < layers.length; li++) {
+            const L = layers[li];
+            const pts = [];
+            for (let s = 0; s < steps; s++) {
+              const a = (s / steps) * Math.PI * 2;
+              const ny = Math.sin(a);
+              const topBias = Math.max(0.45, 1.0 - ny * 0.55); // flames naturally rise taller over the crown
+              const w1 = Math.sin(a * L.freq + t * L.spd + L.phase);
+              const w2 = Math.cos(a * (L.freq - 3) - t * (L.spd * 0.72) + L.phase * 1.4);
+              const w3 = Math.sin(a * (L.freq + 4) + t * (L.spd * 1.35));
+              const wave = Math.max(0, 0.52 + 0.30 * w1 + 0.22 * w2 + 0.14 * w3);
+              const pad = L.basePad + wave * L.amp * topBias + flash * (4.5 - li * 1.0);
+              pts.push(ptOnRim(a, pad));
+            }
+            const gF = ctx.createRadialGradient(0, -hR * 0.12, Math.max(1, hR - 3), 0, -hR * 0.06, hR + L.basePad + L.amp + 4);
+            gF.addColorStop(0, L.col0);
+            gF.addColorStop(0.62, L.col0);
+            gF.addColorStop(1, L.col1);
+            ctx.fillStyle = gF;
             ctx.beginPath();
-            ctx.moveTo(left.x, left.y);
-            ctx.quadraticCurveTo(tip.x, tip.y, right.x, right.y);
+            const firstMidX = (pts[steps - 1].x + pts[0].x) * 0.5;
+            const firstMidY = (pts[steps - 1].y + pts[0].y) * 0.5;
+            ctx.moveTo(firstMidX, firstMidY);
+            for (let s = 0; s < steps; s++) {
+              const cur = pts[s];
+              const nxt = pts[(s + 1) % steps];
+              ctx.quadraticCurveTo(cur.x, cur.y, (cur.x + nxt.x) * 0.5, (cur.y + nxt.y) * 0.5);
+            }
+            ctx.closePath();
+            // Hollow out inside the medallion bezel so flames strictly crown the outer edge
+            ctx.ellipse(0, 0, rx - 1.2, ry - 1.2, 0, 0, Math.PI * 2, true);
+            ctx.fill('evenodd');
+          }
+
+          // 3. Sweeping molten energy ribbons hugging the outer bezel
+          for (let k = 0; k < 3; k++) {
+            const dir = k % 2 === 0 ? 1 : -1;
+            const start = t * (0.95 + k * 0.32) * dir + k * 2.09;
+            const span = 1.45 + (k === 1 ? 0.35 : 0);
+            const pad = 0.7 + k * 1.5;
+            ctx.save();
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = k === 2 ? 'rgba(255, 250, 206, 0.78)' : k === 1 ? 'rgba(255, 168, 42, 0.62)' : 'rgba(255, 76, 20, 0.48)';
+            ctx.lineWidth = k === 2 ? 1.3 : k === 1 ? 2.1 : 2.9;
+            ctx.shadowColor = k === 2 ? '#FFE98A' : '#FF5A16';
+            ctx.shadowBlur = 7;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, rx + pad, ry + pad, 0, start, start + span);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // 4. Delicate rising incandescent embers with curved fade streaks
+          for (let i = 0; i < 14; i++) {
+            const seed = Math.sin(i * 41.7 + 9.3) * 18371.1;
+            const frac = seed - Math.floor(seed);
+            const cycle = (t * (0.48 + frac * 0.46) + i * 0.21) % 1;
+            const ang = (i / 14) * Math.PI * 2 + (frac - 0.5) * 0.42;
+            const p = ptOnRim(ang, 1.5 + cycle * 8);
+            const driftX = Math.sin(t * (3.2 + frac * 2.4) + i * 2.1) * (3 + cycle * 7);
+            const ex = p.x + driftX;
+            const ey = p.y - cycle * (18 + frac * 20);
+            const alpha = Math.sin(cycle * Math.PI) * (0.72 + frac * 0.26);
+            const rDot = (0.9 + (1 - cycle) * 1.3) * (i % 3 === 0 ? 1.2 : 0.85);
+
+            ctx.globalAlpha = alpha * 0.58;
+            ctx.strokeStyle = i % 3 === 0 ? '#FFF6BE' : '#FF962E';
+            ctx.lineWidth = rDot * 0.8;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(ex, ey);
+            ctx.quadraticCurveTo(ex - driftX * 0.14, ey + 2.4, ex - driftX * 0.28, ey + 5.2 + frac * 3.5);
+            ctx.stroke();
+
+            ctx.globalAlpha = alpha;
+            ctx.fillStyle = i % 4 === 0 ? '#FFFFFF' : i % 2 === 0 ? '#FFE888' : '#FF7E24';
+            ctx.beginPath();
+            ctx.arc(ex, ey, rDot, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+        } else if (id === 'lightning_dragon') {
+          // AAA Celestial Storm Corona: volumetric golden halo + fluid plasma ribbons + smooth forked energy arcs + ionized star sparks
+          ctx.globalCompositeOperation = 'lighter';
+
+          const pulse = 0.84 + 0.16 * Math.sin(t * 6.2);
+          const hR = Math.max(rx, ry);
+
+          // 1. Volumetric radiant golden-amber energy halo hugging the outer crystal bezel
+          const haloGrad = ctx.createRadialGradient(0, 0, Math.max(1, hR - 6), 0, 0, hR + 20 + flash * 10);
+          haloGrad.addColorStop(0, 'rgba(255, 240, 140, 0)');
+          haloGrad.addColorStop(0.28, `rgba(255, 212, 64, ${(0.32 * pulse + flash * 0.20).toFixed(3)})`);
+          haloGrad.addColorStop(0.62, `rgba(235, 162, 18, ${(0.16 * pulse + flash * 0.10).toFixed(3)})`);
+          haloGrad.addColorStop(1, 'rgba(140, 88, 0, 0)');
+          ctx.fillStyle = haloGrad;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, rx + 20 + flash * 10, ry + 20 + flash * 10, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // 2. Smooth counter-sweeping plasma energy ribbons with bright leading comet heads
+          for (let k = 0; k < 3; k++) {
+            const dir = k % 2 === 0 ? 1 : -1;
+            const speed = 1.05 + k * 0.42;
+            const start = t * speed * dir + k * 2.09;
+            const span = k === 2 ? 0.95 : 1.55;
+            const pad = 0.9 + k * 1.4;
+            ctx.save();
+            ctx.lineCap = 'round';
+            // Outer soft glow ribbon
+            ctx.strokeStyle = k === 2 ? 'rgba(255, 252, 214, 0.72)' : 'rgba(255, 208, 52, 0.46)';
+            ctx.lineWidth = k === 2 ? 1.5 : 3.2;
+            ctx.shadowColor = k === 2 ? '#FFFFFF' : '#FFD23F';
+            ctx.shadowBlur = 9;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, rx + pad, ry + pad, 0, start, start + span);
+            ctx.stroke();
+            // Thin white-hot energy spine
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = 'rgba(255, 255, 236, 0.85)';
+            ctx.lineWidth = k === 2 ? 0.7 : 1.1;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, rx + pad, ry + pad, 0, start + span * 0.25, start + span);
+            ctx.stroke();
+            // Leading energy comet bead
+            const headAng = dir > 0 ? (start + span) : start;
+            const hp = ptOnRim(headAng, pad);
+            const bg = ctx.createRadialGradient(hp.x, hp.y, 0.2, hp.x, hp.y, 5.2);
+            bg.addColorStop(0, '#FFFFFF');
+            bg.addColorStop(0.4, 'rgba(255, 230, 108, 0.85)');
+            bg.addColorStop(1, 'rgba(255, 190, 24, 0)');
+            ctx.fillStyle = bg;
+            ctx.beginPath();
+            ctx.arc(hp.x, hp.y, 5.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          // 3. Organic curved plasma micro-arcs (smooth quadratic curves — zero ugly stick-figure polygons!)
+          const bucket = Math.floor(t * 14);
+          const arcCount = 4;
+          for (let i = 0; i < arcCount; i++) {
+            const seed = Math.sin(bucket * 17.31 + i * 91.7) * 43758.5453;
+            const frac = seed - Math.floor(seed);
+            const arcPhase = (t * 14) % 1;
+            const fade = Math.sin(arcPhase * Math.PI * 0.85 + 0.15) * (0.65 + 0.35 * frac);
+            const startAng = frac * Math.PI * 2 + t * (0.8 + i * 0.25);
+            const span = 0.48 + (i % 2) * 0.28;
+            const segs = 10;
+            const pts = [];
+            for (let s = 0; s <= segs; s++) {
+              const u = s / segs;
+              const env = Math.sin(u * Math.PI); // naturally tapers flush back into the ring at both ends!
+              const a = startAng + u * span;
+              const j1 = Math.sin(bucket * 6.7 + i * 23.1 + s * 19.3);
+              const j2 = Math.cos(t * 19.0 + i * 11.4 + s * 4.7);
+              const radialOff = 1.0 + env * (2.6 + (j1 * 0.65 + j2 * 0.35) * 4.8);
+              pts.push(ptOnRim(a, radialOff));
+            }
+            const traceSmooth = () => {
+              ctx.beginPath();
+              ctx.moveTo(pts[0].x, pts[0].y);
+              for (let s = 1; s < pts.length - 1; s++) {
+                ctx.quadraticCurveTo(pts[s].x, pts[s].y, (pts[s].x + pts[s + 1].x) * 0.5, (pts[s].y + pts[s + 1].y) * 0.5);
+              }
+              ctx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
+            };
+            ctx.save();
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            // Wide soft golden corona bloom
+            ctx.globalAlpha = fade * 0.36;
+            ctx.strokeStyle = '#FFC82E';
+            ctx.lineWidth = 5.4;
+            traceSmooth();
+            ctx.stroke();
+            // Saturated electric gold arc body
+            ctx.globalAlpha = fade * 0.78;
+            ctx.strokeStyle = '#FFE46B';
+            ctx.lineWidth = 2.0;
+            traceSmooth();
+            ctx.stroke();
+            // Razor-thin white-hot core filament
+            ctx.globalAlpha = fade * 0.96;
+            ctx.strokeStyle = '#FFFFFF';
+            ctx.lineWidth = 0.85;
+            traceSmooth();
+            ctx.stroke();
+
+            // Delicate tapered secondary micro-branch off arc midpoint
+            if (frac > 0.35 && pts.length > 6) {
+              const bStart = pts[4];
+              const bAng = startAng + span * 0.42 + (frac > 0.65 ? 0.28 : -0.28);
+              const bMid = ptOnRim(bAng, 7.0 + frac * 3.5);
+              const bTip = ptOnRim(bAng + (frac > 0.65 ? 0.14 : -0.14), 10.5 + frac * 4.5);
+              ctx.globalAlpha = fade * 0.52;
+              ctx.strokeStyle = '#FFE888';
+              ctx.lineWidth = 1.1;
+              ctx.beginPath();
+              ctx.moveTo(bStart.x, bStart.y);
+              ctx.quadraticCurveTo(bMid.x, bMid.y, bTip.x, bTip.y);
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+
+          // 4. Orbiting ionized star-sparks with delicate 4-point cross flares
+          for (let i = 0; i < 8; i++) {
+            const seed = Math.sin(i * 33.1 + 7.9) * 19412.3;
+            const frac = seed - Math.floor(seed);
+            const a = t * (0.9 + frac * 0.5) * (i % 2 === 0 ? 1 : -1) + (i / 8) * Math.PI * 2;
+            const p = ptOnRim(a, 2.5 + Math.sin(t * 7 + i * 2.1) * 3.8);
+            const twinkle = 0.35 + 0.65 * Math.abs(Math.sin(t * (9 + frac * 7) + i * 3.1));
+            const sz = (1.6 + frac * 1.8) * twinkle;
+            ctx.globalAlpha = twinkle;
+            ctx.fillStyle = i % 2 === 0 ? '#FFFFFF' : '#FFE878';
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y - sz * 1.45);
+            ctx.lineTo(p.x + sz * 0.36, p.y - sz * 0.36);
+            ctx.lineTo(p.x + sz * 1.45, p.y);
+            ctx.lineTo(p.x + sz * 0.36, p.y + sz * 0.36);
+            ctx.lineTo(p.x, p.y + sz * 1.45);
+            ctx.lineTo(p.x - sz * 0.36, p.y + sz * 0.36);
+            ctx.lineTo(p.x - sz * 1.45, p.y);
+            ctx.lineTo(p.x - sz * 0.36, p.y - sz * 0.36);
             ctx.closePath();
             ctx.fill();
           }
-          // Rising embers
-          for (let i = 0; i < 8; i++) {
-            const cycle = (t * 0.85 + i * 0.17) % 1;
-            const ang = (i / 8) * Math.PI * 2 + 0.3;
-            const p = ptOnRim(ang, 2 + cycle * 11);
-            ctx.globalAlpha = (1 - cycle) * 0.9;
-            ctx.fillStyle = i % 2 === 0 ? '#FFE88A' : '#FF7824';
-            ctx.beginPath();
-            ctx.arc(p.x, p.y - cycle * 12, 1.4 + (1 - cycle) * 1.4, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        } else if (id === 'lightning_dragon') {
-          // Crackling jagged electric arcs snapping around the rim
-          ctx.globalCompositeOperation = 'lighter';
-          const bucket = Math.floor(t * 11); // crisp electric frame step (~90ms)
-          const arcs = 4;
-          for (let i = 0; i < arcs; i++) {
-            const seed = Math.sin(bucket * 12.9898 + i * 78.233) * 43758.5453;
-            const frac = seed - Math.floor(seed);
-            const startAng = frac * Math.PI * 2 + t * 1.1;
-            const span = 0.55 + (i % 2) * 0.3;
-            const segs = 7;
-            ctx.beginPath();
-            for (let s = 0; s <= segs; s++) {
-              const a = startAng + (s / segs) * span;
-              const jSeed = Math.sin(bucket * 4.1 + i * 19.3 + s * 31.7);
-              const jitter = (s === 0 || s === segs) ? 0 : jSeed * 6.5;
-              const p = ptOnRim(a, 2 + jitter);
-              if (s === 0) ctx.moveTo(p.x, p.y);
-              else ctx.lineTo(p.x, p.y);
-            }
-            ctx.strokeStyle = 'rgba(255, 206, 48, 0.72)';
-            ctx.lineWidth = 3.2;
-            ctx.stroke();
-            ctx.strokeStyle = '#FFFCE0';
-            ctx.lineWidth = 1.25;
-            ctx.stroke();
-          }
-          // Bright electric sparks
-          for (let i = 0; i < 6; i++) {
-            const a = t * 2.4 + (i / 6) * Math.PI * 2;
-            const p = ptOnRim(a, 3 + Math.sin(t * 15 + i) * 2.5);
-            ctx.globalAlpha = 0.65 + 0.35 * Math.sin(t * 22 + i * 3);
-            ctx.fillStyle = '#FFFAD0';
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, 1.8, 0, Math.PI * 2);
-            ctx.fill();
-          }
+          ctx.globalAlpha = 1;
         } else if (id === 'water_dragon') {
           // Flowing counter-rotating aqua tidal arcs & luminous droplets
           ctx.globalCompositeOperation = 'lighter';
@@ -953,6 +1249,203 @@
         ctx.restore();
       }
 
+      // Dragon-tinted radial Egg Charge Ring hugging the Hero medallion rim
+      function drawHeroEggChargeRing(cx, cy, rx, ry, pct, themePet, heroId, eggTintColor, time, flash) {
+        const startAng = -Math.PI * 0.5;
+        const endAng = startAng + Math.max(0, Math.min(1, pct)) * Math.PI * 2;
+        const cStart = themePet ? themePet.shellMid : (heroId === 'ban' ? '#C98A00' : '#18A8C9');
+        const cMid = themePet ? themePet.ring : eggTintColor;
+        const cEnd = '#FFF6C8';
+        const nearFull = pct >= 0.82;
+        const pulse = nearFull ? (0.5 + 0.5 * Math.sin(time * 7.5)) : (0.5 + 0.5 * Math.sin(time * 2.8));
+
+        ctx.save();
+        // 1. Subtle recessed dark-crystal ring track
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(6, 10, 26, 0.78)';
+        ctx.lineWidth = 5.4;
+        ctx.stroke();
+
+        // Hairline beveled metallic track border
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx + 2.4, ry + 2.4, 0, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(255, 242, 198, 0.16)';
+        ctx.lineWidth = 0.85;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx - 2.4, ry - 2.4, 0, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.10)';
+        ctx.lineWidth = 0.7;
+        ctx.stroke();
+
+        // 2. Dragon-colored glowing liquid/energy progress arc
+        if (pct > 0.008) {
+          const arcGrad = ctx.createLinearGradient(cx - rx, cy - ry, cx + rx, cy + ry);
+          arcGrad.addColorStop(0, cStart);
+          arcGrad.addColorStop(0.55, cMid);
+          arcGrad.addColorStop(1, cEnd);
+
+          // Soft ambient outer bloom pass
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, rx, ry, 0, startAng, endAng);
+          ctx.strokeStyle = cMid;
+          ctx.globalAlpha = 0.28 + flash * 0.4 + (nearFull ? pulse * 0.26 : 0);
+          ctx.lineWidth = 9.0 + (nearFull ? pulse * 2.2 : 0);
+          ctx.lineCap = 'round';
+          ctx.stroke();
+          ctx.restore();
+
+          // Crisp primary gradient arc
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, rx, ry, 0, startAng, endAng);
+          ctx.strokeStyle = arcGrad;
+          ctx.lineWidth = 4.2;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+
+          // Inner glossy highlight core
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, rx, ry, 0, startAng, endAng);
+          ctx.strokeStyle = `rgba(255, 255, 255, ${(0.52 + flash * 0.35 + (nearFull ? pulse * 0.24 : 0)).toFixed(3)})`;
+          ctx.lineWidth = 1.45;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+
+          // Glowing energy tip bead right at the leading edge of the charge ring
+          if (pct < 0.995) {
+            const tipX = cx + Math.cos(endAng) * rx;
+            const tipY = cy + Math.sin(endAng) * ry;
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            const beadR = (nearFull ? 6.8 : 5.4) + pulse * 1.4;
+            const beadG = ctx.createRadialGradient(tipX, tipY, 0.5, tipX, tipY, beadR);
+            beadG.addColorStop(0, '#FFFFFF');
+            beadG.addColorStop(0.4, cMid);
+            beadG.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = beadG;
+            ctx.beginPath();
+            ctx.arc(tipX, tipY, beadR, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.arc(tipX, tipY, 1.9, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Tiny subtle top diamond marker indicating 12-o'clock start/complete notch
+        const topY = cy - ry;
+        ctx.fillStyle = pct >= 0.99 ? '#FFFFFF' : (themePet ? themePet.core : '#FFE89E');
+        ctx.beginPath();
+        ctx.moveTo(cx, topY - 3.6);
+        ctx.lineTo(cx + 2.6, topY);
+        ctx.lineTo(cx, topY + 3.6);
+        ctx.lineTo(cx - 2.6, topY);
+        ctx.closePath();
+        ctx.fill();
+
+        // Subtle hatch burst ring flash
+        if (flash > 0.04) {
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, rx + 1.5, ry + 1.5, 0, 0, Math.PI * 2);
+          ctx.strokeStyle = cEnd;
+          ctx.globalAlpha = Math.min(0.9, flash * 0.72);
+          ctx.lineWidth = 3.5 + flash * 4;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Vector elemental mini-glyphs for the sculpted gold ring medallions (crisp at any DPR!)
+      function drawElementGlyph(c, petId, gx, gy, gr, color) {
+        c.save();
+        c.translate(gx, gy);
+        c.fillStyle = color;
+        c.strokeStyle = color;
+        c.lineCap = 'round';
+        c.lineJoin = 'round';
+        if (petId === 'water_dragon') {
+          c.beginPath();
+          c.moveTo(0, -gr * 0.92);
+          c.bezierCurveTo(gr * 0.72, -gr * 0.05, gr * 0.78, gr * 0.85, 0, gr * 0.88);
+          c.bezierCurveTo(-gr * 0.78, gr * 0.85, -gr * 0.72, -gr * 0.05, 0, -gr * 0.92);
+          c.closePath();
+          c.fill();
+          c.fillStyle = 'rgba(255,255,255,0.78)';
+          c.beginPath();
+          c.ellipse(-gr * 0.22, gr * 0.14, gr * 0.16, gr * 0.30, -0.35, 0, Math.PI * 2);
+          c.fill();
+        } else if (petId === 'earth_dragon') {
+          c.beginPath();
+          c.moveTo(-gr * 0.72, gr * 0.72);
+          c.quadraticCurveTo(-gr * 0.78, -gr * 0.52, gr * 0.74, -gr * 0.76);
+          c.quadraticCurveTo(gr * 0.62, gr * 0.66, -gr * 0.72, gr * 0.72);
+          c.closePath();
+          c.fill();
+          c.strokeStyle = 'rgba(10, 44, 18, 0.88)';
+          c.lineWidth = Math.max(0.85, gr * 0.17);
+          c.beginPath();
+          c.moveTo(-gr * 0.62, gr * 0.62);
+          c.quadraticCurveTo(-gr * 0.02, -gr * 0.04, gr * 0.50, -gr * 0.50);
+          c.stroke();
+        } else if (petId === 'fire_dragon') {
+          c.beginPath();
+          c.moveTo(0, -gr * 0.95);
+          c.bezierCurveTo(gr * 0.52, -gr * 0.36, gr * 0.84, gr * 0.20, gr * 0.52, gr * 0.72);
+          c.bezierCurveTo(gr * 0.26, gr * 0.96, -gr * 0.26, gr * 0.96, -gr * 0.52, gr * 0.72);
+          c.bezierCurveTo(-gr * 0.84, gr * 0.22, -gr * 0.52, -gr * 0.28, -gr * 0.12, -gr * 0.58);
+          c.quadraticCurveTo(-gr * 0.08, -gr * 0.26, 0, -gr * 0.95);
+          c.closePath();
+          c.fill();
+          c.fillStyle = '#FFF6C8';
+          c.beginPath();
+          c.moveTo(0, -gr * 0.24);
+          c.quadraticCurveTo(gr * 0.36, gr * 0.24, 0, gr * 0.68);
+          c.quadraticCurveTo(-gr * 0.36, gr * 0.24, 0, -gr * 0.24);
+          c.closePath();
+          c.fill();
+        } else if (petId === 'lightning_dragon') {
+          c.beginPath();
+          c.moveTo(gr * 0.18, -gr * 0.96);
+          c.lineTo(-gr * 0.56, gr * 0.08);
+          c.lineTo(-gr * 0.02, gr * 0.08);
+          c.lineTo(-gr * 0.22, gr * 0.96);
+          c.lineTo(gr * 0.58, -gr * 0.12);
+          c.lineTo(gr * 0.04, -gr * 0.12);
+          c.closePath();
+          c.fill();
+        } else if (petId === 'air_dragon') {
+          c.lineWidth = Math.max(1.0, gr * 0.23);
+          // Top wind curl
+          c.beginPath();
+          c.moveTo(-gr * 0.78, -gr * 0.28);
+          c.lineTo(gr * 0.34, -gr * 0.28);
+          c.arc(gr * 0.34, -gr * 0.54, gr * 0.26, Math.PI * 0.5, -Math.PI * 0.55, true);
+          c.stroke();
+          // Middle breeze
+          c.beginPath();
+          c.moveTo(-gr * 0.84, gr * 0.12);
+          c.lineTo(gr * 0.52, gr * 0.12);
+          c.arc(gr * 0.52, -gr * 0.08, gr * 0.20, Math.PI * 0.5, -Math.PI * 0.5, true);
+          c.stroke();
+          // Lower wind curl
+          c.beginPath();
+          c.moveTo(-gr * 0.58, gr * 0.48);
+          c.lineTo(gr * 0.18, gr * 0.48);
+          c.arc(gr * 0.18, gr * 0.68, gr * 0.20, -Math.PI * 0.5, Math.PI * 0.65, false);
+          c.stroke();
+        }
+        c.restore();
+      }
+
+      // Unified frame renderer is defined inside drawUpperStage() for all 10 gold-sapphire silhouettes.
+
+
       function drawUpperStage() {
         const cx = layout.eggX;
         const cy = layout.eggY;
@@ -973,6 +1466,591 @@
         const emptyImg = heroId === 'ban' ? heroEggImages.banEmpty : heroEggImages.helaineEmpty;
         const useEmptyImg = swapShoulderDragon && emptyImg && emptyImg.complete && emptyImg.naturalWidth > 0;
         const heroImg = useEmptyImg ? emptyImg : heroEggImages[heroId];
+
+      // Crisp AAA vector elemental glyph for crystal orbs (legible at 14-22px even when empty)
+      function drawOrbElementGlyph(c, petId, gx, gy, r, color, alpha) {
+        c.save();
+        c.translate(gx, gy);
+        c.globalAlpha = alpha;
+        c.fillStyle = color;
+        c.strokeStyle = color;
+        c.lineCap = 'round';
+        c.lineJoin = 'round';
+        const s = r * 0.52;
+        if (petId === 'water_dragon') {
+          c.beginPath();
+          c.moveTo(0, -s * 1.05);
+          c.bezierCurveTo(s * 0.75, -s * 0.15, s * 0.82, s * 0.85, 0, s * 0.98);
+          c.bezierCurveTo(-s * 0.82, s * 0.85, -s * 0.75, -s * 0.15, 0, -s * 1.05);
+          c.closePath();
+          c.fill();
+        } else if (petId === 'fire_dragon') {
+          c.beginPath();
+          c.moveTo(0, -s * 1.08);
+          c.bezierCurveTo(s * 0.45, -s * 0.45, s * 0.92, -s * 0.05, s * 0.65, s * 0.58);
+          c.bezierCurveTo(s * 0.42, s * 1.0, -s * 0.42, s * 1.0, -s * 0.65, s * 0.58);
+          c.bezierCurveTo(-s * 0.95, 0.0, -s * 0.45, -s * 0.35, -s * 0.22, -s * 0.62);
+          c.quadraticCurveTo(-s * 0.18, -s * 0.25, 0, -s * 1.08);
+          c.closePath();
+          c.fill();
+        } else if (petId === 'earth_dragon') {
+          c.beginPath();
+          c.moveTo(s * 0.1, -s * 1.0);
+          c.bezierCurveTo(s * 0.95, -s * 0.62, s * 0.9, s * 0.45, -s * 0.12, s * 0.92);
+          c.bezierCurveTo(-s * 0.92, s * 0.42, -s * 0.85, -s * 0.62, s * 0.1, -s * 1.0);
+          c.closePath();
+          c.fill();
+          c.strokeStyle = 'rgba(6, 40, 18, 0.72)';
+          c.lineWidth = Math.max(1, r * 0.08);
+          c.beginPath();
+          c.moveTo(0, -s * 0.55);
+          c.quadraticCurveTo(s * 0.06, s * 0.18, -s * 0.08, s * 0.75);
+          c.stroke();
+        } else if (petId === 'lightning_dragon') {
+          c.beginPath();
+          c.moveTo(s * 0.22, -s * 1.05);
+          c.lineTo(-s * 0.58, s * 0.08);
+          c.lineTo(s * 0.04, s * 0.08);
+          c.lineTo(-s * 0.28, s * 1.05);
+          c.lineTo(s * 0.62, -s * 0.14);
+          c.lineTo(0.0, -s * 0.14);
+          c.closePath();
+          c.fill();
+        } else {
+          // Air triple breeze swirl
+          c.lineWidth = Math.max(1.3, r * 0.13);
+          c.beginPath();
+          c.moveTo(-s * 0.78, -s * 0.25);
+          c.lineTo(s * 0.35, -s * 0.25);
+          c.arc(s * 0.35, -s * 0.54, s * 0.29, Math.PI * 0.5, -Math.PI * 0.7, true);
+          c.stroke();
+          c.beginPath();
+          c.moveTo(-s * 0.85, s * 0.12);
+          c.lineTo(s * 0.62, s * 0.12);
+          c.arc(s * 0.62, s * 0.36, s * 0.24, -Math.PI * 0.5, Math.PI * 0.65, false);
+          c.stroke();
+          c.beginPath();
+          c.moveTo(-s * 0.55, s * 0.52);
+          c.lineTo(s * 0.16, s * 0.52);
+          c.stroke();
+        }
+        c.restore();
+      }
+
+      const HUD_ELEM_PAL = {
+        water_dragon:     { deep: '#063B9A', mid: '#1796FF', bright: '#80EBFF', crest: '#F2FDFF', glow: '#55D4FF', emptyTint: 'rgba(24, 128, 240, 0.28)', glyph: '#9CEBFF' },
+        earth_dragon:     { deep: '#06451E', mid: '#169E46', bright: '#6CFF8A', crest: '#E6FFEC', glow: '#3EE66B', emptyTint: 'rgba(28, 168, 78, 0.28)',  glyph: '#92FFAC' },
+        fire_dragon:      { deep: '#7A0D18', mid: '#EE322E', bright: '#FFA83E', crest: '#FFF4CE', glow: '#FF6A3A', emptyTint: 'rgba(232, 62, 42, 0.28)',  glyph: '#FFC275' },
+        lightning_dragon: { deep: '#7E5600', mid: '#F5C116', bright: '#FFF57A', crest: '#FFFFF0', glow: '#FFE84D', emptyTint: 'rgba(236, 190, 28, 0.28)', glyph: '#FFF082' },
+        air_dragon:       { deep: '#49637E', mid: '#BBD7F0', bright: '#F4FAFF', crest: '#FFFFFF', glow: '#E2F2FF', emptyTint: 'rgba(188, 218, 245, 0.24)', glyph: '#F4FAFF' }
+      };
+
+      function drawSmoothElementFill(petId) {
+        if (!render._hudElemFill) render._hudElemFill = {};
+        const rec = getDragonRecord(petId);
+        const isUnlocked = Boolean(state.unlockedPets && state.unlockedPets[petId]);
+        const isMax = isUnlocked && rec.level >= 50;
+        const nextE = isMax ? 1 : (EXP_TO_NEXT[rec.level] || 1);
+        const targetFill = !isUnlocked ? 0 : (isMax ? 1 : Math.min(1, Math.max(0, rec.exp / nextE)));
+        const prevFill = Number.isFinite(render._hudElemFill[petId]) ? render._hudElemFill[petId] : targetFill;
+        const smooth = targetFill <= 0
+          ? (prevFill < 0.005 ? 0 : prevFill * 0.8)
+          : (Math.abs(targetFill - prevFill) < 0.002 ? targetFill : (prevFill + (targetFill - prevFill) * 0.14));
+        render._hudElemFill[petId] = smooth;
+        return { smooth, isUnlocked, isMax, rec };
+      }
+
+      function drawHeroInsideClip(heroImg, heroId, useEmptyImg, themePet, swapShoulderDragon, lastStage, cx, cy, pSize, breathY, flash, vigInner, vigOuter, pYOff = 0.45) {
+        if (!heroImg || !heroImg.complete || !(heroImg.naturalWidth > 0)) return;
+        const px = cx - pSize * 0.5;
+        const py = cy - pSize * pYOff + breathY;
+        ctx.drawImage(heroImg, px, py, pSize, pSize);
+        const eggCx = px + pSize * 0.50;
+        const eggCy = py + pSize * (useEmptyImg ? 0.675 : 0.69);
+        const eggRx = pSize * 0.094;
+        const eggRy = pSize * 0.132;
+        if (themePet) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.ellipse(eggCx, eggCy, eggRx, eggRy, 0, 0, Math.PI * 2);
+          ctx.clip();
+          ctx.globalCompositeOperation = 'color';
+          ctx.fillStyle = themePet.ring;
+          ctx.globalAlpha = 0.88;
+          ctx.fillRect(eggCx - eggRx - 4, eggCy - eggRy - 4, eggRx * 2 + 8, eggRy * 2 + 8);
+          ctx.globalCompositeOperation = 'screen';
+          const egG = ctx.createRadialGradient(eggCx - eggRx * 0.25, eggCy - eggRy * 0.2, 2, eggCx, eggCy, eggRy * 1.15);
+          egG.addColorStop(0, '#FFFFFF');
+          egG.addColorStop(0.38, themePet.ring);
+          egG.addColorStop(1, themePet.shellBot);
+          ctx.globalAlpha = 0.56;
+          ctx.fillStyle = egG;
+          ctx.fillRect(eggCx - eggRx - 4, eggCy - eggRy - 4, eggRx * 2 + 8, eggRy * 2 + 8);
+          ctx.restore();
+        }
+        if (flash > 0.02) {
+          ctx.fillStyle = `rgba(255, 250, 220, ${flash * 0.34})`;
+          ctx.fillRect(px - 8, py - 8, pSize + 16, pSize + 16);
+        }
+        const vig = ctx.createRadialGradient(cx, cy, vigInner, cx, cy, vigOuter);
+        vig.addColorStop(0, 'rgba(0,0,0,0)');
+        vig.addColorStop(1, 'rgba(5, 8, 20, 0.58)');
+        ctx.fillStyle = vig;
+        ctx.fillRect(cx - vigOuter - 4, cy - vigOuter - 4, (vigOuter + 4) * 2, (vigOuter + 4) * 2);
+        if (swapShoulderDragon && useEmptyImg) {
+          drawPerchedShoulderDragon(themePet, px + pSize * (heroId === 'ban' ? 0.742 : 0.752), py + pSize * (heroId === 'ban' ? 0.525 : 0.538), pSize, state.time, lastStage);
+        }
+      }
+
+      function drawHudCineBanner(cinePet, npY, t) {
+        if (!cinePet) return;
+        const cLabel = `${(t.dragonNames[cinePet.id] || cinePet.enName).toUpperCase()} · ${getFormName(state.dragonCine.stage || 0)}`;
+        const npH = 16;
+        const npW = Math.min(layout.w * 0.56, 186);
+        const npX = (layout.w - npW) / 2;
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(npX + 8, npY);
+        ctx.lineTo(npX + npW - 8, npY);
+        ctx.lineTo(npX + npW, npY + npH / 2);
+        ctx.lineTo(npX + npW - 8, npY + npH);
+        ctx.lineTo(npX + 8, npY + npH);
+        ctx.lineTo(npX, npY + npH / 2);
+        ctx.closePath();
+        const npG = ctx.createLinearGradient(npX, npY, npX, npY + npH);
+        npG.addColorStop(0, 'rgba(32, 38, 72, 0.96)');
+        npG.addColorStop(1, 'rgba(10, 12, 26, 0.98)');
+        ctx.fillStyle = npG;
+        ctx.fill();
+        ctx.strokeStyle = cinePet.ring;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.font = '900 9px "Cinzel", Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#FFFCE0';
+        ctx.fillText(cLabel, layout.w / 2, npY + npH / 2 + 0.6, npW - 22);
+        ctx.restore();
+      }
+
+      function drawHudExpPop(x, y, th, gainObj) {
+        const gAlpha = Math.min(1, gainObj.timer / 0.35);
+        const gLift = (1 - Math.min(1, gainObj.timer / 0.92)) * 10;
+        ctx.save();
+        ctx.globalAlpha = gAlpha;
+        ctx.font = '900 9.5px "Cinzel", Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineWidth = 2.6;
+        ctx.strokeStyle = 'rgba(4, 6, 16, 0.95)';
+        ctx.strokeText(`+${gainObj.amount}`, x, y - gLift);
+        ctx.fillStyle = th.crest;
+        ctx.fillText(`+${gainObj.amount}`, x, y - gLift);
+        ctx.restore();
+      }
+
+      function traceUnifiedHeroClip(c, hr, cx, cy) {
+        const rx = hr.holeRx + 2.0;
+        const ry = hr.holeRy + 2.0;
+        const shape = hr.clipShape || 'circle';
+        c.beginPath();
+        if (shape === 'arch') {
+          const topR = Math.min(rx, ry * 0.88);
+          c.moveTo(cx - rx, cy + ry);
+          c.lineTo(cx - rx, cy - ry + topR);
+          c.arc(cx, cy - ry + topR, rx, Math.PI, 0, false);
+          c.lineTo(cx + rx, cy + ry);
+          c.closePath();
+        } else if (shape === 'shield') {
+          c.moveTo(cx, cy - ry * 0.96);
+          c.quadraticCurveTo(cx + rx * 0.62, cy - ry * 0.84, cx + rx, cy - ry * 0.72);
+          c.bezierCurveTo(cx + rx * 1.02, cy + ry * 0.14, cx + rx * 0.86, cy + ry * 0.62, cx, cy + ry * 1.02);
+          c.bezierCurveTo(cx - rx * 0.86, cy + ry * 0.62, cx - rx * 1.02, cy + ry * 0.14, cx - rx, cy - ry * 0.72);
+          c.quadraticCurveTo(cx - rx * 0.62, cy - ry * 0.84, cx, cy - ry * 0.96);
+          c.closePath();
+        } else if (shape === 'octagon') {
+          const k = 0.42;
+          c.moveTo(cx - rx * k, cy - ry);
+          c.lineTo(cx + rx * k, cy - ry);
+          c.lineTo(cx + rx, cy - ry * k);
+          c.lineTo(cx + rx, cy + ry * k);
+          c.lineTo(cx + rx * k, cy + ry);
+          c.lineTo(cx - rx * k, cy + ry);
+          c.lineTo(cx - rx, cy + ry * k);
+          c.lineTo(cx - rx, cy - ry * k);
+          c.closePath();
+        } else if (shape === 'kite') {
+          c.moveTo(cx, cy - ry * 0.99);
+          c.quadraticCurveTo(cx + rx * 0.56, cy - ry * 0.78, cx + rx * 0.98, cy - ry * 0.62);
+          c.lineTo(cx + rx * 0.99, cy + ry * 0.16);
+          c.bezierCurveTo(cx + rx * 0.94, cy + ry * 0.62, cx + rx * 0.45, cy + ry * 0.88, cx, cy + ry * 1.02);
+          c.bezierCurveTo(cx - rx * 0.45, cy + ry * 0.88, cx - rx * 0.94, cy + ry * 0.62, cx - rx * 0.99, cy + ry * 0.16);
+          c.lineTo(cx - rx * 0.98, cy - ry * 0.62);
+          c.quadraticCurveTo(cx - rx * 0.56, cy - ry * 0.78, cx, cy - ry * 0.99);
+          c.closePath();
+        } else if (shape === 'hexagon') {
+          c.moveTo(cx, cy - ry * 1.04);
+          c.lineTo(cx + rx * 1.02, cy - ry * 0.52);
+          c.lineTo(cx + rx * 1.02, cy + ry * 0.52);
+          c.lineTo(cx, cy + ry * 1.04);
+          c.lineTo(cx - rx * 1.02, cy + ry * 0.52);
+          c.lineTo(cx - rx * 1.02, cy - ry * 0.52);
+          c.closePath();
+        } else if (shape === 'diamond') {
+          c.moveTo(cx, cy - ry * 1.02);
+          c.lineTo(cx + rx * 1.02, cy);
+          c.lineTo(cx, cy + ry * 1.02);
+          c.lineTo(cx - rx * 1.02, cy);
+          c.closePath();
+        } else if (shape === 'roundrect') {
+          const rad = Math.min(rx, ry) * 0.24;
+          c.roundRect(cx - rx, cy - ry, rx * 2, ry * 2, rad);
+        } else {
+          c.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+        }
+      }
+
+      function traceDiamondPath(c, x, y, r) {
+        c.beginPath();
+        c.moveTo(x, y - r);
+        c.lineTo(x + r * 0.86, y);
+        c.lineTo(x, y + r);
+        c.lineTo(x - r * 0.86, y);
+        c.closePath();
+      }
+
+      // Reusable tiny offscreen buffer for subtle luxury diagonal gold specular gleam
+      function getFrameSheenCanvas(frameImg, fw, fh, time) {
+        const cycle = (time * 0.18) % 1;
+        if (cycle > 0.28) return null; // calm rest between subtle luxury sweeps
+        const p = cycle / 0.28;
+        if (!render._frameSheenCv) {
+          render._frameSheenCv = document.createElement('canvas');
+        }
+        const cv = render._frameSheenCv;
+        const w = Math.max(16, Math.round(fw));
+        const h = Math.max(16, Math.round(fh));
+        if (cv.width !== w || cv.height !== h) {
+          cv.width = w;
+          cv.height = h;
+        }
+        const sc = cv.getContext('2d');
+        if (!sc) return null;
+        sc.clearRect(0, 0, w, h);
+        sc.globalCompositeOperation = 'source-over';
+        sc.drawImage(frameImg, 0, 0, w, h);
+        sc.globalCompositeOperation = 'source-in';
+        const sx = -w * 0.55 + p * (w * 2.1);
+        const g = sc.createLinearGradient(sx - w * 0.18, 0, sx + w * 0.18, h);
+        g.addColorStop(0, 'rgba(255, 246, 204, 0)');
+        g.addColorStop(0.5, 'rgba(255, 250, 224, 0.52)');
+        g.addColorStop(1, 'rgba(255, 246, 204, 0)');
+        sc.fillStyle = g;
+        sc.fillRect(0, 0, w, h);
+        sc.globalCompositeOperation = 'source-over';
+        return cv;
+      }
+
+      // Cohesive sculpted champagne-gold & deep midnight-sapphire 5-chamber crystal vial bar
+      function drawRelicElementBar(hr, cx, eggTargetY, wobbleX, time) {
+        const rb = hr.relicBar;
+        const elems = hr.elems || [];
+        if (!rb || elems.length === 0) return [];
+        const bx = rb.x + wobbleX;
+        const by = rb.y;
+        const bw = rb.w;
+        const bh = rb.h;
+        const outerR = Math.min(7, bh * 0.34);
+        const popQueue = [];
+
+        // 1. Sculpted gold outer chamfered bezel with soft drop shadow
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.62)';
+        ctx.shadowBlur = 9;
+        ctx.shadowOffsetY = 2.5;
+        const goldOuter = ctx.createLinearGradient(bx, by, bx, by + bh);
+        goldOuter.addColorStop(0.00, '#FFF3BE');
+        goldOuter.addColorStop(0.24, '#E8BE58');
+        goldOuter.addColorStop(0.55, '#B27716');
+        goldOuter.addColorStop(0.84, '#E5B952');
+        goldOuter.addColorStop(1.00, '#6E4508');
+        ctx.fillStyle = goldOuter;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, bw, bh, outerR);
+        ctx.fill();
+        ctx.restore();
+
+        // Crisp dark-bronze outer rim outline
+        ctx.save();
+        ctx.strokeStyle = 'rgba(34, 19, 3, 0.92)';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, bw, bh, outerR);
+        ctx.stroke();
+
+        // Delicate left & right gold diamond end-cap finials matching the sculpted portrait frames
+        const finR = Math.min(5.2, bh * 0.25);
+        [bx - 0.5, bx + bw + 0.5].forEach((fxCap) => {
+          const fyCap = by + bh * 0.5;
+          traceDiamondPath(ctx, fxCap, fyCap, finR);
+          const fg = ctx.createLinearGradient(fxCap, fyCap - finR, fxCap, fyCap + finR);
+          fg.addColorStop(0, '#FFF5C8');
+          fg.addColorStop(0.5, '#D9A034');
+          fg.addColorStop(1, '#784A09');
+          ctx.fillStyle = fg;
+          ctx.fill();
+          ctx.strokeStyle = '#3B2305';
+          ctx.lineWidth = 0.85;
+          ctx.stroke();
+          // Tiny sapphire rivet center
+          ctx.fillStyle = '#1D5CD6';
+          ctx.beginPath();
+          ctx.arc(fxCap, fyCap, finR * 0.34, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Subtle inner recessed midnight-sapphire enamel trough
+        const troughPad = 2.0;
+        ctx.fillStyle = '#060E26';
+        ctx.beginPath();
+        ctx.roundRect(bx + troughPad, by + troughPad, bw - troughPad * 2, bh - troughPad * 2, Math.max(3, outerR - 2));
+        ctx.fill();
+
+        // Subtle top-rim specular gold catchlight
+        ctx.strokeStyle = 'rgba(255, 251, 224, 0.55)';
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.moveTo(bx + outerR, by + 0.9);
+        ctx.lineTo(bx + bw - outerR, by + 0.9);
+        ctx.stroke();
+        ctx.restore();
+
+        // 2. Five recessed liquid-crystal element chambers
+        elems.forEach((el, idx) => {
+          const petId = el.petId;
+          const th = HUD_ELEM_PAL[petId] || HUD_ELEM_PAL.fire_dragon;
+          const { smooth, isUnlocked, isMax } = drawSmoothElementFill(petId);
+          const bf = isUnlocked && state.dragonBarFlash && state.dragonBarFlash[petId] ? state.dragonBarFlash[petId] : 0;
+          const cxCell = el.cellX + wobbleX;
+          const cyCell = el.cellY;
+          const cwCell = el.cellW;
+          const chCell = el.cellH;
+          const ex = el.x + wobbleX;
+          const ey = el.y;
+          const cellR = Math.min(3.5, chCell * 0.24);
+          const gainObj = isUnlocked && state.dragonBarGain && state.dragonBarGain[petId];
+          if (gainObj && gainObj.timer > 0) popQueue.push({ x: ex, y: by - 6, th, gainObj });
+
+          // Energy ribbon arcing gently upward to the hero's crystal egg when charging or Lv.50 MAX
+          if (isUnlocked && (isMax || bf > 0.08)) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.strokeStyle = th.bright;
+            ctx.shadowColor = th.glow;
+            ctx.shadowBlur = 6;
+            ctx.globalAlpha = Math.min(0.75, bf * 0.72 + (isMax ? 0.18 + 0.1 * Math.sin(time * 3.5 + idx) : 0));
+            ctx.lineWidth = isMax ? 1.2 : 1.8;
+            ctx.beginPath();
+            ctx.moveTo(ex, by);
+            ctx.quadraticCurveTo((ex + cx) * 0.5 + Math.sin(time * 2.5 + idx) * 5, (by + eggTargetY) * 0.5, cx, eggTargetY);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Chamber background glass well
+          ctx.save();
+          ctx.beginPath();
+          ctx.roundRect(cxCell, cyCell, cwCell, chCell, cellR);
+          const wellG = ctx.createLinearGradient(cxCell, cyCell, cxCell, cyCell + chCell);
+          wellG.addColorStop(0, '#050B1E');
+          wellG.addColorStop(1, '#0E1C42');
+          ctx.fillStyle = wellG;
+          ctx.fill();
+          ctx.clip();
+
+          // Soft colored interior glass tint
+          ctx.fillStyle = isUnlocked ? th.emptyTint : 'rgba(130, 158, 204, 0.10)';
+          ctx.fillRect(cxCell, cyCell, cwCell, chCell);
+
+          // Smooth vertical liquid-crystal fill rising bottom-to-top inside the glass vial
+          if (smooth > 0.01) {
+            const fillH = Math.max(2, chCell * smooth);
+            const topY = cyCell + chCell - fillH;
+            const liqG = ctx.createLinearGradient(cxCell, cyCell + chCell, cxCell, topY);
+            liqG.addColorStop(0.0, th.deep);
+            liqG.addColorStop(0.55, th.mid);
+            liqG.addColorStop(1.0, th.bright);
+            ctx.fillStyle = liqG;
+            ctx.fillRect(cxCell, topY, cwCell, fillH + 1);
+
+            // Luminous meniscus edge line right along the top liquid surface
+            if (smooth < 0.985) {
+              ctx.fillStyle = th.crest;
+              ctx.globalAlpha = 0.85;
+              ctx.fillRect(cxCell, topY, cwCell, 1.3);
+              ctx.globalAlpha = 1;
+            }
+          }
+
+          // Brief EXP gain flash inside chamber
+          if (bf > 0.02) {
+            ctx.fillStyle = `${th.crest}${Math.round(bf * 175).toString(16).padStart(2, '0')}`;
+            ctx.fillRect(cxCell, cyCell, cwCell, chCell);
+          }
+
+          // Crisp centered elemental glyph
+          if (isUnlocked) {
+            const glyphCol = smooth > 0.42 ? '#FFFFFF' : th.glyph;
+            const glyphAlpha = smooth > 0.42 ? 0.98 : 0.78;
+            ctx.save();
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
+            ctx.shadowBlur = 2.5;
+            drawOrbElementGlyph(ctx, petId, ex, ey, Math.min(cwCell, chCell) * 0.72, glyphCol, glyphAlpha);
+            ctx.restore();
+          } else {
+            // Clean subtle muted dot for locked dragons
+            ctx.fillStyle = 'rgba(182, 204, 240, 0.38)';
+            ctx.beginPath();
+            ctx.arc(ex, ey, 2.0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Top curved specular glass glare sheen across upper chamber
+          const glassG = ctx.createLinearGradient(cxCell, cyCell, cxCell, cyCell + chCell * 0.46);
+          glassG.addColorStop(0, 'rgba(255, 255, 255, 0.28)');
+          glassG.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          ctx.fillStyle = glassG;
+          ctx.fillRect(cxCell + 0.5, cyCell + 0.5, cwCell - 1, chCell * 0.46);
+          ctx.restore();
+
+          // Subtle recessed chamber rim highlight (warm gold when charged/MAX)
+          ctx.save();
+          ctx.beginPath();
+          ctx.roundRect(cxCell, cyCell, cwCell, chCell, cellR);
+          ctx.strokeStyle = isUnlocked && (isMax || bf > 0.06)
+            ? '#FFF4BA'
+            : isUnlocked
+              ? 'rgba(232, 192, 102, 0.42)'
+              : 'rgba(140, 168, 214, 0.2)';
+          ctx.lineWidth = isUnlocked && (isMax || bf > 0.06) ? 1.15 : 0.75;
+          ctx.stroke();
+          ctx.restore();
+
+          // Thin vertical sculpted gold divider between chambers
+          if (idx < elems.length - 1) {
+            const dx = cxCell + cwCell + rb.divGap * 0.5;
+            ctx.fillStyle = 'rgba(232, 190, 96, 0.65)';
+            ctx.fillRect(dx - 0.5, cyCell + 1.5, 1, chCell - 3);
+          }
+        });
+
+        return popQueue;
+      }
+
+      function drawUnifiedHeroFrame(hr, heroImg, heroId, useEmptyImg, themePet, cinePet, eggTintColor, swapShoulderDragon, lastStage, time, flash, t) {
+        const launchShake = (state.dragonCine && state.dragonCine.t / state.dragonCine.dur < 0.18) ? Math.sin(time * 58) * 3.0 : 0;
+        const wobbleX = launchShake || (state.hatchAnim ? Math.sin(state.hatchAnim.t * 40) * (2.0 + (state.hatchAnim.t / state.hatchAnim.dur) * 3.2) : 0);
+        const breathY = Math.sin(time * 2.1) * 1.3;
+        const fx = hr.fx + wobbleX;
+        const fy = hr.fy;
+        const fw = hr.fw;
+        const fh = hr.fh;
+        const cx = hr.holeCx + wobbleX;
+        const cy = hr.holeCy;
+        const holeR = Math.min(hr.holeRx, hr.holeRy);
+        const auraColor = themePet ? themePet.ring : eggTintColor;
+
+        // 1. Soft cohesive midnight-sapphire + active elemental volumetric aura behind frame
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const hR = Math.max(fw, fh) * 0.68;
+        const auraG = ctx.createRadialGradient(cx, cy, holeR * 0.4, cx, cy, hR);
+        auraG.addColorStop(0, themePet ? themePet.aura : 'rgba(90, 152, 255, 0.28)');
+        auraG.addColorStop(0.55, 'rgba(42, 82, 185, 0.14)');
+        auraG.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.globalAlpha = 0.48 + 0.12 * Math.sin(time * 2.2) + flash * 0.26;
+        ctx.fillStyle = auraG;
+        ctx.beginPath();
+        ctx.arc(cx, cy, hR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // 2. Crisp custom-shaped portrait clip seated tightly behind the sculpted gold inner lip
+        ctx.save();
+        traceUnifiedHeroClip(ctx, hr, cx, cy);
+        ctx.fillStyle = '#081028';
+        ctx.fill();
+        ctx.clip();
+        const pSize = Math.max(hr.holeRx, hr.holeRy) * (hr.pScale || 2.24);
+        drawHeroInsideClip(
+          heroImg, heroId, useEmptyImg, themePet, swapShoulderDragon, lastStage,
+          cx, cy, pSize, breathY, flash,
+          holeR * 0.62, Math.max(hr.holeRx, hr.holeRy) + 3,
+          hr.pYOff || 0.46
+        );
+        ctx.restore();
+
+        // Subtle animated glowing edge inside inner lip reacting to active element / flash
+        ctx.save();
+        traceUnifiedHeroClip(ctx, hr, cx, cy);
+        ctx.strokeStyle = auraColor;
+        ctx.shadowColor = auraColor;
+        ctx.shadowBlur = 4 + flash * 8;
+        ctx.globalAlpha = 0.28 + 0.1 * Math.sin(time * 2.6) + flash * 0.28;
+        ctx.lineWidth = 1.25;
+        ctx.stroke();
+        ctx.restore();
+
+        // 3. Sculpted 3D gold-and-sapphire frame WebP — 100% CLEAN & UNOBSTRUCTED
+        const frameImg = (typeof hudFrameImgs !== 'undefined' && hudFrameImgs) ? hudFrameImgs[hr.mode] : null;
+        if (frameImg && frameImg.complete && frameImg.naturalWidth > 0) {
+          ctx.save();
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.58)';
+          ctx.shadowBlur = 13;
+          ctx.shadowOffsetY = 3.5;
+          ctx.drawImage(frameImg, fx, fy, fw, fh);
+          ctx.restore();
+
+          // Subtle diagonal luxury specular glint (gentle so gold shadows & navy enamel stay crisp)
+          const sheen = getFrameSheenCanvas(frameImg, fw, fh, time);
+          if (sheen) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'screen';
+            ctx.globalAlpha = 0.16;
+            ctx.drawImage(sheen, fx, fy, fw, fh);
+            ctx.restore();
+          }
+        }
+
+        // 4. Unified 5-chamber sculpted gold-sapphire crystal EXP relic bar cleanly beneath the frame
+        const eggTargetY = cy + holeR * 0.42;
+        const popQueue = drawRelicElementBar(hr, cx, eggTargetY, wobbleX, time);
+
+        // 5. Notification badge on upper-right corner when any dragon levels up / unlocks
+        if (state.hasNewPet) {
+          const pulse = 0.72 + Math.sin(time * 6) * 0.28;
+          ctx.save();
+          ctx.fillStyle = '#FF5252';
+          ctx.shadowColor = '#FF5252';
+          ctx.shadowBlur = 7 * pulse;
+          ctx.beginPath();
+          ctx.arc(fx + fw - 8, fy + 10, 4.3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#FFF0D6';
+          ctx.lineWidth = 1.1;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        popQueue.forEach((p) => drawHudExpPop(p.x, p.y, p.th, p.gainObj));
+        drawHudCineBanner(cinePet, Math.round(Math.min(layout.boardY - 20, fy + fh - 4)), t);
+      }
+
+        // Integrated AAA 5-Element HUD modes (6 sculpted 3D gold-sapphire frames + unified crystal relic bar)
+        if (layout.heroRing && layout.heroRing.enabled) {
+          drawUnifiedHeroFrame(layout.heroRing, heroImg, heroId, useEmptyImg, themePet, cinePet, eggTintColor, swapShoulderDragon, lastStage, state.time, state.eggFlash, t);
+          return;
+        }
 
         // Draw selected Hero holding the unbroken glowing crystal egg seamlessly in the sanctuary
         if (heroImg && heroImg.complete && heroImg.naturalWidth > 0) {
@@ -1047,8 +2125,23 @@
           ctx.fill();
           ctx.restore();
 
-          // Dynamic Elemental Aura Ring matching the last summoned / active dragon (replaces dashed line!)
+          // Dynamic Elemental Aura Ring matching the last summoned / active dragon
           drawAvatarElementalAura(cx + wobbleX, cy - 2 + breathY, portraitSize * 0.445, portraitSize * 0.465, themePet, state.time, state.eggFlash, eggTintColor);
+
+          // Dragon-tinted radial Egg Charge Ring hugging the outer rim of the hero medallion!
+          const eggPctRing = Math.max(0, Math.min(1, state.eggDisplayCharge / state.eggMaxCharge));
+          drawHeroEggChargeRing(
+            cx + wobbleX,
+            cy - 2 + breathY,
+            portraitSize * 0.474,
+            portraitSize * 0.494,
+            eggPctRing,
+            themePet,
+            heroId,
+            eggTintColor,
+            state.time,
+            state.eggFlash
+          );
 
           // Draw exact painted dragon sprite cutout genuinely PERCHED on the hero's empty shoulder pauldron!
           if (swapShoulderDragon && useEmptyImg) {
@@ -1100,239 +2193,892 @@
           drawEggShape(cx, cy + breath * 3.2, r * (1 + state.eggPulse * 0.12), Math.sin(state.time * 1.4) * 0.035, 0, state.eggFlash * 0.72);
         }
 
-        // AAA Dark-Fantasy Dragon EXP & Evolution Meters (exact right-side position preserved, exact Dragon colors)
+        // Large 5-Element Liquid-Filling Dragon Crest (Water, Earth, Fire, Lightning, Air)
         const dStrip = layout.dragonStrip || {
-          x: layout.w - 112 - 8 - layout.safeRight,
-          y: layout.headerH + 6,
-          w: 112,
-          h: Math.max(17.5, Math.min(20.5, Math.floor((Math.max(102, layout.stageH - layout.headerH - 12) - 2.8 * 4) / 5))),
-          gap: 2.8
+          x: layout.w - 148 - 5 - layout.safeRight,
+          y: layout.headerH + 10,
+          w: 148,
+          h: 114
         };
-        const stripW = dStrip.w;
-        const stripGap = dStrip.gap;
-        const stripH = dStrip.h;
-        const stripX = dStrip.x;
-        const stripStartY = dStrip.y;
-        const shortNames = t.shortNames || { water_dragon: 'WATER', earth_dragon: 'EARTH', fire_dragon: 'FIRE', lightning_dragon: 'LIGHTNING', air_dragon: 'AIR' };
-        const ELEM_BAR_THEME = {
-          water_dragon:     { edge: '#32A8FF', dark: '#04225C', mid: '#0C6EE8', bright: '#68CBFF', spec: '#E6F7FF', text: '#D8F2FF' },
-          earth_dragon:     { edge: '#26DF7A', dark: '#023B1F', mid: '#099E52', bright: '#4BF29B', spec: '#E6FFF2', text: '#D9FFEA' },
-          fire_dragon:      { edge: '#FF2A4B', dark: '#4A0410', mid: '#C40C2B', bright: '#FF4769', spec: '#FFE0E6', text: '#FFE2E8' },
-          lightning_dragon: { edge: '#FFE31A', dark: '#4A3C00', mid: '#D4B200', bright: '#FFF04D', spec: '#FFFFE0', text: '#FFF9CC' },
-          air_dragon:       { edge: '#DCEEFF', dark: '#1B2B44', mid: '#7CA3CC', bright: '#D4EBFF', spec: '#FFFFFF', text: '#F2F9FF' }
+        const crestX = dStrip.x;
+        const crestY = dStrip.y;
+        const crestW = dStrip.w;
+        const crestH = dStrip.h;
+        const CREST_LIQUID_THEME = {
+          water_dragon:     { deep: '#0746A8', mid: '#1B9CFF', bright: '#7CE4FF', crest: '#F2FCFF', glow: '#55D0FF', glassTop: 'rgba(56, 166, 255, 0.24)', glassMid: 'rgba(20, 96, 204, 0.16)', glassBot: 'rgba(8, 42, 108, 0.22)', text: '#C4ECFF' },
+          earth_dragon:     { deep: '#04381A', mid: '#147A3C', bright: '#46B868', crest: '#D8F5E0', glow: '#2B9E52', glassTop: 'rgba(38, 138, 72, 0.28)', glassMid: 'rgba(12, 82, 42, 0.20)', glassBot: 'rgba(4, 34, 16, 0.28)', text: '#B9E8C7' },
+          fire_dragon:      { deep: '#6E0D1B', mid: '#F22E3C', bright: '#FF8E4D', crest: '#FFF4C8', glow: '#FF5E42', glassTop: 'rgba(255, 92, 74, 0.25)', glassMid: 'rgba(176, 28, 38, 0.16)', glassBot: 'rgba(72, 10, 18, 0.22)', text: '#FFD8D0' },
+          lightning_dragon: { deep: '#7A5400', mid: '#F7C214', bright: '#FFF275', crest: '#FFFFF0', glow: '#FFEB45', glassTop: 'rgba(255, 226, 78, 0.25)', glassMid: 'rgba(188, 138, 12, 0.16)', glassBot: 'rgba(76, 54, 4, 0.22)', text: '#FFF4B8' },
+          air_dragon:       { deep: '#3A5878', mid: '#A8CBEB', bright: '#EDF7FF', crest: '#FFFFFF', glow: '#E6F4FF', glassTop: 'rgba(200, 230, 255, 0.25)', glassMid: 'rgba(110, 152, 194, 0.16)', glassBot: 'rgba(42, 64, 92, 0.22)', text: '#EDF6FF' }
         };
-        const chamferRect = (c, x, y, w, h, ch) => {
+        const CREST_ORDER = ['water_dragon', 'earth_dragon', 'fire_dragon', 'lightning_dragon', 'air_dragon'];
+        if (dStrip.isEyeCrest) {
+          // Circular 5-element Dragon Eye emblem with living purple iris pulse & occasional blink animation
+          const eyeReady = Boolean(dragonEyeCrestImg && dragonEyeCrestImg.complete && dragonEyeCrestImg.naturalWidth > 0);
+          ctx.save();
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.58)';
+          ctx.shadowBlur = 10;
+          ctx.shadowOffsetY = 3;
+          if (eyeReady) {
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(dragonEyeCrestImg, crestX, crestY, crestW, crestH);
+          } else {
+            ctx.fillStyle = 'rgba(20, 26, 52, 0.9)';
+            ctx.beginPath();
+            ctx.arc(crestX + crestW * 0.5, crestY + crestH * 0.5, crestW * 0.45, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+
+          // Compute organic blink factor (0 = wide open, 1 = fully shut) with occasional double-blink
+          const tNow = state.time || 0;
+          if (!render._eyeBlink) {
+            render._eyeBlink = { nextAt: tNow + 2.6, startAt: -10, doubleLeft: 0 };
+          }
+          const eb = render._eyeBlink;
+          if (tNow >= eb.nextAt) {
+            eb.startAt = tNow;
+            if (eb.doubleLeft > 0) {
+              eb.doubleLeft -= 1;
+              eb.nextAt = tNow + 0.36;
+            } else {
+              eb.doubleLeft = Math.random() < 0.22 ? 1 : 0;
+              eb.nextAt = tNow + (eb.doubleLeft ? 0.36 : (3.6 + Math.random() * 3.4));
+            }
+          }
+          let blinkAmt = 0;
+          const bAge = tNow - eb.startAt;
+          if (bAge >= 0 && bAge < 0.27) {
+            if (bAge < 0.085) {
+              const p = bAge / 0.085;
+              blinkAmt = p * p;
+            } else if (bAge < 0.13) {
+              blinkAmt = 1;
+            } else {
+              const p = (bAge - 0.13) / 0.14;
+              blinkAmt = 1 - (1 - Math.pow(1 - p, 2));
+            }
+          }
+
+          // Almond-shaped purple dragon eye geometry aligned to trimmed 490x512 artwork
+          const eyeCx = crestX + crestW * 0.495;
+          const eyeCy = crestY + crestH * 0.482;
+          const eyeRx = crestW * 0.148;
+          const eyeRy = crestH * 0.102;
+          const eyeTilt = -0.14;
+
+          if (eyeReady) {
+            ctx.save();
+            ctx.translate(eyeCx, eyeCy);
+            ctx.rotate(eyeTilt);
+            // Clip strictly to the almond eye opening
+            ctx.beginPath();
+            ctx.moveTo(-eyeRx, 0);
+            ctx.quadraticCurveTo(0, -eyeRy * 1.92, eyeRx, 0);
+            ctx.quadraticCurveTo(0, eyeRy * 1.92, -eyeRx, 0);
+            ctx.closePath();
+            ctx.clip();
+
+            // Subtle living amethyst iris glow when eye is open
+            if (blinkAmt < 0.96) {
+              const irisBreath = (0.14 + Math.sin(tNow * 2.4) * 0.06) * (1 - blinkAmt);
+              ctx.globalCompositeOperation = 'screen';
+              const pGlow = ctx.createRadialGradient(0, 0, eyeRx * 0.08, 0, 0, eyeRx * 0.95);
+              pGlow.addColorStop(0, `rgba(225, 130, 255, ${irisBreath * 1.25})`);
+              pGlow.addColorStop(0.55, `rgba(168, 52, 245, ${irisBreath * 0.7})`);
+              pGlow.addColorStop(1, 'rgba(90, 12, 160, 0)');
+              ctx.fillStyle = pGlow;
+              ctx.fillRect(-eyeRx * 1.1, -eyeRy * 1.2, eyeRx * 2.2, eyeRy * 2.4);
+              ctx.globalCompositeOperation = 'source-over';
+            }
+
+            // Smooth dark scaly eyelids closing together from top and bottom during blink
+            if (blinkAmt > 0.01) {
+              const meetY = eyeRy * 0.06;
+              const topEdgeY = -eyeRy * 1.15 + (eyeRy * 1.15 + meetY) * blinkAmt;
+              const botEdgeY = eyeRy * 1.15 - (eyeRy * 1.15 - meetY) * blinkAmt;
+
+              // Upper eyelid
+              const uGrad = ctx.createLinearGradient(0, -eyeRy * 1.1, 0, topEdgeY);
+              uGrad.addColorStop(0, '#141d18');
+              uGrad.addColorStop(0.68, '#233028');
+              uGrad.addColorStop(1, '#090c0b');
+              ctx.fillStyle = uGrad;
+              ctx.beginPath();
+              ctx.moveTo(-eyeRx * 1.1, -eyeRy * 1.2);
+              ctx.lineTo(eyeRx * 1.1, -eyeRy * 1.2);
+              ctx.lineTo(eyeRx * 1.1, topEdgeY - eyeRy * 0.08);
+              ctx.quadraticCurveTo(0, topEdgeY + eyeRy * 0.32 * (1 - blinkAmt * 0.45), -eyeRx * 1.1, topEdgeY - eyeRy * 0.08);
+              ctx.closePath();
+              ctx.fill();
+
+              // Lower eyelid
+              const lGrad = ctx.createLinearGradient(0, botEdgeY, 0, eyeRy * 1.1);
+              lGrad.addColorStop(0, '#0a0e0c');
+              lGrad.addColorStop(0.32, '#222d26');
+              lGrad.addColorStop(1, '#121915');
+              ctx.fillStyle = lGrad;
+              ctx.beginPath();
+              ctx.moveTo(-eyeRx * 1.1, eyeRy * 1.2);
+              ctx.lineTo(eyeRx * 1.1, eyeRy * 1.2);
+              ctx.lineTo(eyeRx * 1.1, botEdgeY + eyeRy * 0.06);
+              ctx.quadraticCurveTo(0, botEdgeY - eyeRy * 0.16 * (1 - blinkAmt * 0.45), -eyeRx * 1.1, botEdgeY + eyeRy * 0.06);
+              ctx.closePath();
+              ctx.fill();
+
+              // Warm metallic seam glint when eyelids meet
+              if (blinkAmt > 0.72) {
+                const seamAlpha = Math.min(1, (blinkAmt - 0.72) / 0.28) * 0.58;
+                ctx.strokeStyle = `rgba(196, 162, 108, ${seamAlpha})`;
+                ctx.lineWidth = Math.max(0.8, crestW * 0.011);
+                ctx.beginPath();
+                ctx.moveTo(-eyeRx * 0.88, meetY);
+                ctx.quadraticCurveTo(0, meetY + eyeRy * 0.16, eyeRx * 0.88, meetY);
+                ctx.stroke();
+              }
+            }
+            ctx.restore();
+          }
+
+          // Subtle outer elemental EXP hit flash & floating +N popups on the matching circular segment
+          CREST_ORDER.forEach((petId) => {
+            const anchor = DRAGON_EYE_SEGMENT_ANCHORS[petId];
+            if (!anchor) return;
+            const isUnlocked = Boolean(state.unlockedPets && state.unlockedPets[petId]);
+            const th = CREST_LIQUID_THEME[petId];
+            const barFlash = isUnlocked && state.dragonBarFlash && state.dragonBarFlash[petId] ? state.dragonBarFlash[petId] : 0;
+            if (barFlash > 0.02) {
+              const fx = crestX + anchor.cu * crestW;
+              const fy = crestY + anchor.cv * crestH;
+              const fr = crestW * 0.18;
+              ctx.save();
+              ctx.globalCompositeOperation = 'screen';
+              const fg = ctx.createRadialGradient(fx, fy, 1, fx, fy, fr);
+              fg.addColorStop(0, `${th.crest}${Math.round(barFlash * 200).toString(16).padStart(2, '0')}`);
+              fg.addColorStop(0.55, `${th.glow}${Math.round(barFlash * 115).toString(16).padStart(2, '0')}`);
+              fg.addColorStop(1, 'rgba(255,255,255,0)');
+              ctx.fillStyle = fg;
+              ctx.beginPath();
+              ctx.arc(fx, fy, fr, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.restore();
+            }
+            const gainObj = isUnlocked && state.dragonBarGain && state.dragonBarGain[petId];
+            if (gainObj && gainObj.timer > 0) {
+              const gAlpha = Math.min(1, gainObj.timer / 0.35);
+              const gLift = (1 - Math.min(1, gainObj.timer / 0.92)) * 9;
+              const pxPop = crestX + anchor.cu * crestW;
+              const pyPop = crestY + anchor.vMin * crestH - 4 - gLift;
+              ctx.save();
+              ctx.globalAlpha = gAlpha;
+              ctx.font = '900 9.5px "Cinzel", Georgia, serif';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.lineWidth = 2.6;
+              ctx.strokeStyle = 'rgba(4, 6, 16, 0.95)';
+              const gLabel = `+${gainObj.amount}`;
+              ctx.strokeText(gLabel, pxPop, pyPop);
+              ctx.fillStyle = th.crest;
+              ctx.fillText(gLabel, pxPop, pyPop);
+              ctx.restore();
+            }
+          });
+
+          // Red notification dot when any dragon levels up or is newly unlocked
+          if (state.hasNewPet) {
+            const pulse = 0.72 + Math.sin(tNow * 6) * 0.28;
+            const dotX = crestX + crestW * 0.82;
+            const dotY = crestY + crestH * 0.14;
+            ctx.save();
+            ctx.fillStyle = '#FF5252';
+            ctx.shadowColor = '#FF5252';
+            ctx.shadowBlur = 7 * pulse;
+            ctx.beginPath();
+            ctx.arc(dotX, dotY, 4.3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#FFF0D6';
+            ctx.lineWidth = 1.1;
+            ctx.stroke();
+            ctx.restore();
+          }
+        } else {
+        if (!render._crestFill) render._crestFill = {};
+        if (!render._crestAreaLUT) render._crestAreaLUT = {};
+        const getCrestHeightFrac = (petId, ch, fillFrac) => {
+          if (fillFrac <= 0) return 0;
+          if (fillFrac >= 1) return 1;
+          let lut = render._crestAreaLUT[petId];
+          if (!lut) {
+            const poly = ch.poly;
+            const samples = 40;
+            const vSpan = Math.max(0.001, ch.vMax - ch.vMin);
+            const widths = new Array(samples);
+            let total = 0;
+            for (let s = 0; s < samples; s++) {
+              const v = ch.vMax - ((s + 0.5) / samples) * vSpan;
+              let minU = Infinity;
+              let maxU = -Infinity;
+              for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+                const u1 = poly[j][0], v1 = poly[j][1];
+                const u2 = poly[i][0], v2 = poly[i][1];
+                if ((v1 <= v && v2 > v) || (v2 <= v && v1 > v)) {
+                  const uInt = u1 + ((v - v1) / (v2 - v1)) * (u2 - u1);
+                  if (uInt < minU) minU = uInt;
+                  if (uInt > maxU) maxU = uInt;
+                }
+              }
+              const w = maxU > minU ? (maxU - minU) : 0;
+              widths[s] = w;
+              total += w;
+            }
+            lut = new Array(samples + 1);
+            lut[0] = 0;
+            let acc = 0;
+            for (let s = 0; s < samples; s++) {
+              acc += widths[s];
+              lut[s + 1] = total > 0 ? (acc / total) : ((s + 1) / samples);
+            }
+            render._crestAreaLUT[petId] = lut;
+          }
+          const n = lut.length - 1;
+          let hFrac = fillFrac;
+          for (let s = 1; s <= n; s++) {
+            if (lut[s] >= fillFrac) {
+              const a0 = lut[s - 1];
+              const a1 = lut[s];
+              const tSeg = a1 > a0 ? (fillFrac - a0) / (a1 - a0) : 0;
+              hFrac = (s - 1 + tSeg) / n;
+              break;
+            }
+          }
+          return Math.max(0.08, Math.min(1, hFrac));
+        };
+        const drawCrestPoly = (c, poly, ox, oy, ow, oh) => {
           c.beginPath();
-          c.moveTo(x + ch, y);
-          c.lineTo(x + w - ch, y);
-          c.lineTo(x + w, y + ch);
-          c.lineTo(x + w, y + h - ch);
-          c.lineTo(x + w - ch, y + h);
-          c.lineTo(x + ch, y + h);
-          c.lineTo(x, y + h - ch);
-          c.lineTo(x, y + ch);
+          for (let k = 0; k < poly.length; k++) {
+            const pxP = ox + poly[k][0] * ow;
+            const pyP = oy + poly[k][1] * oh;
+            if (k === 0) c.moveTo(pxP, pyP);
+            else c.lineTo(pxP, pyP);
+          }
           c.closePath();
         };
-        PETS.forEach((p, i) => {
-          const rec = getDragonRecord(p.id);
-          const isUnlockedBar = Boolean(state.unlockedPets && state.unlockedPets[p.id]);
-          const pendingE = (!isUnlockedBar && state.pendingDragonExp) ? (Number(state.pendingDragonExp[p.id]) || 0) : 0;
-          const displayExp = isUnlockedBar ? rec.exp : pendingE;
-          const tier = getDragonTier(rec.level);
-          const buffed = isDragonBuffed(p.id);
-          const barFlash = (state.dragonBarFlash && state.dragonBarFlash[p.id]) ? state.dragonBarFlash[p.id] : 0;
-          const gainObj = state.dragonBarGain && state.dragonBarGain[p.id];
-          const et = ELEM_BAR_THEME[p.id] || ELEM_BAR_THEME.water_dragon;
-          const nextE = rec.level >= 50 ? 1 : (EXP_TO_NEXT[rec.level] || 1);
-          const ep = rec.level >= 50 ? 1 : Math.min(1, displayExp / nextE);
-          const ry = stripStartY + i * (stripH + stripGap);
-          ctx.save();
 
-          // Forged dark-obsidian chamfered plate with subtle elemental wash
-          const fg = ctx.createLinearGradient(stripX, ry, stripX + stripW, ry + stripH);
-          fg.addColorStop(0, 'rgba(18, 22, 42, 0.94)');
-          fg.addColorStop(0.55, 'rgba(9, 12, 26, 0.96)');
-          fg.addColorStop(1, 'rgba(6, 8, 18, 0.98)');
-          chamferRect(ctx, stripX, ry, stripW, stripH, 4.2);
-          ctx.fillStyle = fg;
-          ctx.fill();
+        // Offscreen cache for static Dragon Crest back-glass cavities AND front glass bevel/facets/frame/title
+        // Keeps 100% pixel-identical AAA glass quality while eliminating heavy per-frame mobile WebView work!
+        const hideCrestLabel = Boolean(dStrip.hideLabel);
+        const dragonsLabel = (t && t.dragonsTitle) ? String(t.dragonsTitle).toUpperCase() : 'DRAGONS';
+        const dTitleY = Number.isFinite(dStrip.labelY) ? dStrip.labelY : (crestY + crestH + 10);
+        const cFrameReady = Boolean(dragonCrestFrameImg && dragonCrestFrameImg.complete && dragonCrestFrameImg.naturalWidth > 0);
+        const cFontReady = (typeof document !== 'undefined' && document.fonts && document.fonts.status === 'loaded') ? 1 : 0;
+        const cPadX = 16, cPadTop = 14, cPadBot = hideCrestLabel ? 14 : 28;
+        const cDrawW = crestW + cPadX * 2;
+        const cDrawH = crestH + cPadTop + cPadBot;
+        const cDpr = layout.dpr || 1;
+        const cLabelRelY = dTitleY - crestY;
+        const cCacheKey = `${crestW}x${crestH}@${cDpr}|${hideCrestLabel ? 'NOLABEL' : dragonsLabel}|${Math.round(cLabelRelY)}|${cFrameReady ? 1 : 0}|${cFontReady}`;
 
-          // Subtle inner elemental edge aura on the left side behind the crest
-          ctx.save();
-          chamferRect(ctx, stripX + 0.6, ry + 0.6, stripW - 1.2, stripH - 1.2, 3.8);
-          ctx.clip();
-          const leftGlow = ctx.createRadialGradient(stripX + 10, ry + stripH / 2, 1, stripX + 10, ry + stripH / 2, 26);
-          leftGlow.addColorStop(0, `${et.bright}42`);
-          leftGlow.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.fillStyle = leftGlow;
-          ctx.fillRect(stripX, ry, 36, stripH);
-          // Crisp top metallic specular bevel line
-          ctx.fillStyle = 'rgba(255, 248, 220, 0.14)';
-          ctx.fillRect(stripX + 5, ry + 0.8, stripW - 10, 0.85);
-          ctx.restore();
+        if (!render._crestLayerCache || render._crestLayerCache.key !== cCacheKey) {
+          const backOff = document.createElement('canvas');
+          backOff.width = Math.max(1, Math.ceil(cDrawW * cDpr));
+          backOff.height = Math.max(1, Math.ceil(cDrawH * cDpr));
+          const bc = backOff.getContext('2d');
 
-          // Outer forged metallic frame (flashes bright elemental white when EXP orb hits!)
-          chamferRect(ctx, stripX, ry, stripW, stripH, 4.2);
-          ctx.strokeStyle = barFlash > 0.08 ? et.spec : tier >= 3 ? '#B4FAFF' : tier === 2 ? '#FFE169' : buffed ? 'rgba(244, 206, 108, 0.62)' : `${et.edge}7A`;
-          ctx.lineWidth = barFlash > 0.08 ? (1.1 + barFlash * 0.9) : (tier >= 2 ? 1.25 : 0.95);
-          ctx.stroke();
+          const frontOff = document.createElement('canvas');
+          frontOff.width = Math.max(1, Math.ceil(cDrawW * cDpr));
+          frontOff.height = Math.max(1, Math.ceil(cDrawH * cDpr));
+          const fc = frontOff.getContext('2d');
 
-          if (barFlash > 0.02) {
-            ctx.save();
-            chamferRect(ctx, stripX + 0.5, ry + 0.5, stripW - 1, stripH - 1, 3.8);
-            ctx.fillStyle = `${et.bright}${Math.round(barFlash * 88).toString(16).padStart(2, '0')}`;
-            ctx.fill();
-            ctx.restore();
-          }
+          if (bc && fc) {
+            bc.scale(cDpr, cDpr);
+            fc.scale(cDpr, cDpr);
 
-          // Sharp faceted diamond elemental gem emblem (pure exact Dragon color, zero mud)
-          const gx = stripX + 10;
-          const gy = ry + stripH / 2;
-          const gr = Math.min(6.2, stripH * 0.34);
-          ctx.save();
-          // Outer tiny gold socket diamond
-          ctx.beginPath();
-          ctx.moveTo(gx, gy - gr - 1.1);
-          ctx.lineTo(gx + gr + 1.1, gy);
-          ctx.lineTo(gx, gy + gr + 1.1);
-          ctx.lineTo(gx - gr - 1.1, gy);
-          ctx.closePath();
-          ctx.fillStyle = '#0A0D1A';
-          ctx.fill();
-          ctx.strokeStyle = 'rgba(248, 214, 118, 0.72)';
-          ctx.lineWidth = 0.7;
-          ctx.stroke();
-          // Inner multi-facet jewel
-          ctx.beginPath();
-          ctx.moveTo(gx, gy - gr);
-          ctx.lineTo(gx + gr, gy);
-          ctx.lineTo(gx, gy + gr);
-          ctx.lineTo(gx - gr, gy);
-          ctx.closePath();
-          const dg = ctx.createLinearGradient(gx - gr, gy - gr, gx + gr, gy + gr);
-          dg.addColorStop(0, et.spec);
-          dg.addColorStop(0.32, et.bright);
-          dg.addColorStop(0.75, et.mid);
-          dg.addColorStop(1, et.dark);
-          ctx.fillStyle = dg;
-          ctx.fill();
-          // Crisp top-left crown facet glint
-          ctx.beginPath();
-          ctx.moveTo(gx, gy - gr * 0.85);
-          ctx.lineTo(gx + gr * 0.45, gy - gr * 0.15);
-          ctx.lineTo(gx, gy + gr * 0.05);
-          ctx.lineTo(gx - gr * 0.45, gy - gr * 0.15);
-          ctx.closePath();
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.46)';
-          ctx.fill();
-          ctx.restore();
+            // --- BACK CANVAS: Ambient drop shadow + all 5 smoked crystal empty cavities ---
+            bc.save();
+            bc.shadowColor = 'rgba(0, 0, 0, 0.55)';
+            bc.shadowBlur = 12;
+            bc.shadowOffsetY = 3;
+            bc.fillStyle = 'rgba(6, 10, 22, 0.01)';
+            bc.beginPath();
+            bc.ellipse(cPadX + crestW * 0.5, cPadTop + crestH * 0.54, crestW * 0.44, crestH * 0.34, 0, 0, Math.PI * 2);
+            bc.fill();
+            bc.restore();
 
-          // Top row: crisp Cinzel element name + gleaming metallic LV badge
-          const labelY = ry + stripH * 0.35;
-          ctx.textBaseline = 'middle';
-          ctx.textAlign = 'left';
-          ctx.font = '800 7px "Cinzel", Georgia, serif';
-          ctx.lineWidth = 1.8;
-          ctx.strokeStyle = 'rgba(4, 6, 16, 0.9)';
-          const elName = shortNames[p.id] || 'DRG';
-          ctx.strokeText(elName, stripX + 20.5, labelY, stripW - 50);
-          ctx.fillStyle = et.text;
-          ctx.fillText(elName, stripX + 20.5, labelY, stripW - 50);
+            // --- FRONT CANVAS: Glass walls, bevels, facets, reflection blades, golden lotus frame & title ---
+            CREST_ORDER.forEach((petId, idx) => {
+              const ch = DRAGON_CREST_CHAMBERS[petId];
+              if (!ch) return;
+              const th = CREST_LIQUID_THEME[petId];
+              const yTop = cPadTop + ch.vMin * crestH;
+              const yBot = cPadTop + ch.vMax * crestH;
+              const chH = Math.max(1, yBot - yTop);
+              const cX = cPadX + ch.cu * crestW;
+              const tipX = cPadX + ch.poly[0][0] * crestW;
+              const tipY = cPadTop + ch.poly[0][1] * crestH;
+              const spanW = crestW * 0.22;
 
-          ctx.textAlign = 'right';
-          ctx.font = '900 7.4px "Cinzel", Georgia, serif';
-          const lvTxt = rec.level >= 50 ? '◆50' : `LV.${rec.level}`;
-          const lvGrad = ctx.createLinearGradient(0, ry + 1, 0, ry + stripH * 0.62);
-          if (tier >= 3) {
-            lvGrad.addColorStop(0, '#FFFFFF');
-            lvGrad.addColorStop(1, '#8CF6FF');
-          } else {
-            lvGrad.addColorStop(0, '#FFF8CC');
-            lvGrad.addColorStop(1, '#F2C044');
-          }
-          ctx.strokeText(lvTxt, stripX + stripW - 5.5, labelY);
-          ctx.fillStyle = lvGrad;
-          ctx.fillText(lvTxt, stripX + stripW - 5.5, labelY);
+              // Back cavity
+              bc.save();
+              drawCrestPoly(bc, ch.poly, cPadX, cPadTop, crestW, crestH);
+              bc.clip();
+              const emptyG = bc.createLinearGradient(cX - spanW * 0.45, yTop, cX + spanW * 0.45, yBot);
+              emptyG.addColorStop(0, '#22314E');
+              emptyG.addColorStop(0.28, '#141E36');
+              emptyG.addColorStop(0.68, '#0B1224');
+              emptyG.addColorStop(1, '#060A16');
+              bc.fillStyle = emptyG;
+              bc.fillRect(cPadX, yTop - 4, crestW, chH + 8);
+              const glassTintG = bc.createLinearGradient(cX - spanW * 0.35, yTop, cX + spanW * 0.4, yBot);
+              glassTintG.addColorStop(0, th.glassTop);
+              glassTintG.addColorStop(0.5, th.glassMid);
+              glassTintG.addColorStop(1, th.glassBot);
+              bc.fillStyle = glassTintG;
+              bc.fillRect(cPadX, yTop - 4, crestW, chH + 8);
+              bc.beginPath();
+              bc.moveTo(tipX, tipY);
+              bc.lineTo(cX, cPadTop + ch.cv * crestH);
+              bc.lineTo(cX - spanW * 0.9, yBot + 4);
+              bc.lineTo(cPadX, yTop - 4);
+              bc.closePath();
+              bc.fillStyle = 'rgba(215, 238, 255, 0.08)';
+              bc.fill();
+              bc.restore();
 
-          // Recessed velvet EXP bar track with luminous 3-stop elemental fill & tip glint
-          const bxE = stripX + 20.5;
-          const byE = ry + stripH * 0.62;
-          const bwE = stripW - 26;
-          const bhE = Math.max(4.2, stripH * 0.24);
-          ctx.fillStyle = 'rgba(2, 4, 12, 0.86)';
-          roundRectPath(ctx, bxE, byE, bwE, bhE, bhE / 2);
-          ctx.fill();
-          ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
-          ctx.lineWidth = 0.6;
-          ctx.stroke();
+              // Front glass overlay (beveled rims, facets, diagonal specular blades, catchlight)
+              fc.save();
+              drawCrestPoly(fc, ch.poly, cPadX, cPadTop, crestW, crestH);
+              fc.clip();
 
-          if (ep > 0.01) {
-            const fillW = Math.max(bhE, bwE * ep);
-            ctx.save();
-            roundRectPath(ctx, bxE + 0.5, byE + 0.5, fillW - 1, bhE - 1, bhE / 2);
-            ctx.clip();
-            const eg = ctx.createLinearGradient(bxE, byE, bxE + bwE, byE);
-            eg.addColorStop(0, et.dark);
-            eg.addColorStop(0.28, et.mid);
-            eg.addColorStop(0.82, et.bright);
-            eg.addColorStop(1, et.spec);
-            ctx.fillStyle = eg;
-            ctx.fillRect(bxE, byE, fillW, bhE);
-            // Crisp upper glass specular strip
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.34)';
-            ctx.fillRect(bxE, byE, fillW, bhE * 0.42);
-            // Gentle travelling sheen
-            const sCycle = ((state.time * 0.42 + i * 0.19) % 1);
-            if (sCycle < 0.45) {
-              const sxG = bxE - 12 + (sCycle / 0.45) * (fillW + 24);
-              const sgB = ctx.createLinearGradient(sxG - 10, byE, sxG + 10, byE);
-              sgB.addColorStop(0, 'rgba(255,255,255,0)');
-              sgB.addColorStop(0.5, 'rgba(255,255,255,0.62)');
-              sgB.addColorStop(1, 'rgba(255,255,255,0)');
-              ctx.fillStyle = sgB;
-              ctx.fillRect(bxE, byE, fillW, bhE);
+              drawCrestPoly(fc, ch.poly, cPadX, cPadTop, crestW, crestH);
+              fc.strokeStyle = 'rgba(4, 8, 20, 0.78)';
+              fc.lineWidth = 4.6;
+              fc.stroke();
+              drawCrestPoly(fc, ch.poly, cPadX, cPadTop, crestW, crestH);
+              fc.strokeStyle = 'rgba(224, 244, 255, 0.42)';
+              fc.lineWidth = 1.9;
+              fc.stroke();
+
+              fc.save();
+              fc.globalCompositeOperation = 'screen';
+              const p0 = ch.poly[0], p1 = ch.poly[1], pLast = ch.poly[ch.poly.length - 1];
+              let pBot = ch.poly[Math.floor(ch.poly.length / 2)];
+              let maxDistSq = -1;
+              for (let k = 1; k < ch.poly.length; k++) {
+                const dxV = ch.poly[k][0] - p0[0];
+                const dyV = ch.poly[k][1] - p0[1];
+                const dSq = dxV * dxV + dyV * dyV;
+                if (dSq > maxDistSq) { maxDistSq = dSq; pBot = ch.poly[k]; }
+              }
+              const tipPx = cPadX + p0[0] * crestW;
+              const tipPy = cPadTop + p0[1] * crestH;
+              const botPx = cPadX + pBot[0] * crestW;
+              const botPy = cPadTop + pBot[1] * crestH;
+              const midPtX = tipPx + (botPx - tipPx) * 0.34;
+              const midPtY = tipPy + (botPy - tipPy) * 0.34;
+
+              fc.beginPath();
+              fc.moveTo(tipPx, tipPy);
+              fc.lineTo(cPadX + pLast[0] * crestW, cPadTop + pLast[1] * crestH);
+              fc.lineTo(midPtX, midPtY);
+              fc.closePath();
+              const facetLG = fc.createLinearGradient(cPadX + pLast[0] * crestW, cPadTop + pLast[1] * crestH, midPtX, midPtY);
+              facetLG.addColorStop(0, 'rgba(255, 255, 255, 0.48)');
+              facetLG.addColorStop(0.55, 'rgba(215, 242, 255, 0.18)');
+              facetLG.addColorStop(1, 'rgba(255, 255, 255, 0.02)');
+              fc.fillStyle = facetLG;
+              fc.fill();
+
+              fc.beginPath();
+              fc.moveTo(tipPx, tipPy);
+              fc.lineTo(cPadX + p1[0] * crestW, cPadTop + p1[1] * crestH);
+              fc.lineTo(midPtX, midPtY);
+              fc.closePath();
+              fc.fillStyle = 'rgba(220, 240, 255, 0.18)';
+              fc.fill();
+
+              fc.strokeStyle = 'rgba(255, 255, 255, 0.38)';
+              fc.lineWidth = 0.9;
+              fc.beginPath();
+              fc.moveTo(tipPx, tipPy);
+              fc.lineTo(midPtX, midPtY);
+              fc.lineTo(botPx, botPy);
+              fc.moveTo(cPadX + pLast[0] * crestW, cPadTop + pLast[1] * crestH);
+              fc.lineTo(midPtX, midPtY);
+              fc.lineTo(cPadX + p1[0] * crestW, cPadTop + p1[1] * crestH);
+              fc.stroke();
+
+              fc.save();
+              fc.translate(cX, cPadTop + ch.cv * crestH);
+              fc.rotate((idx - 2) * 0.28 - 0.18);
+              const specBlade = fc.createLinearGradient(-spanW * 0.42, -chH * 0.4, -spanW * 0.18, chH * 0.4);
+              specBlade.addColorStop(0, 'rgba(255, 255, 255, 0.68)');
+              specBlade.addColorStop(0.45, 'rgba(230, 248, 255, 0.26)');
+              specBlade.addColorStop(1, 'rgba(255, 255, 255, 0)');
+              fc.fillStyle = specBlade;
+              roundRectPath(fc, -spanW * 0.48, -chH * 0.44, Math.max(2.2, spanW * 0.20), chH * 0.82, 2);
+              fc.fill();
+              fc.fillStyle = 'rgba(255, 255, 255, 0.26)';
+              roundRectPath(fc, spanW * 0.26, -chH * 0.30, Math.max(1.2, spanW * 0.08), chH * 0.50, 1.5);
+              fc.fill();
+              fc.restore();
+
+              const gGlintX = tipPx + (midPtX - tipPx) * 0.52 - spanW * 0.12;
+              const gGlintY = tipPy + (midPtY - tipPy) * 0.52;
+              fc.fillStyle = 'rgba(255, 255, 255, 0.90)';
+              fc.beginPath();
+              fc.arc(gGlintX, gGlintY, Math.max(1.0, 1.45 * (crestH / 100)), 0, Math.PI * 2);
+              fc.fill();
+              fc.restore();
+
+              fc.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+              fc.lineWidth = 1.1;
+              fc.beginPath();
+              fc.moveTo(cPadX + pLast[0] * crestW, cPadTop + pLast[1] * crestH);
+              fc.lineTo(tipPx, tipPy);
+              fc.lineTo(cPadX + p1[0] * crestW, cPadTop + p1[1] * crestH);
+              fc.stroke();
+
+              fc.restore();
+            });
+
+            // Royal golden lotus frame baked into front canvas
+            if (cFrameReady) {
+              fc.save();
+              fc.imageSmoothingEnabled = true;
+              fc.imageSmoothingQuality = 'high';
+              fc.drawImage(dragonCrestFrameImg, cPadX, cPadTop, crestW, crestH);
+              fc.restore();
+            } else {
+              CREST_ORDER.forEach((petId) => {
+                const ch = DRAGON_CREST_CHAMBERS[petId];
+                if (!ch) return;
+                drawCrestPoly(fc, ch.poly, cPadX, cPadTop, crestW, crestH);
+                fc.strokeStyle = 'rgba(248, 214, 118, 0.78)';
+                fc.lineWidth = 1.4;
+                fc.stroke();
+              });
             }
-            ctx.restore();
-            // Bright edge bead at progress head
-            if (ep > 0.04 && ep < 0.99) {
-              ctx.fillStyle = et.spec;
-              ctx.beginPath();
-              ctx.arc(bxE + fillW - 1, byE + bhE / 2, bhE * 0.42, 0, Math.PI * 2);
-              ctx.fill();
+
+            // Ornate localized title baked into front canvas (hidden when crest is in clean icon-only mode)
+            if (!hideCrestLabel) {
+              const dTitleCxC = cPadX + crestW * 0.5;
+              const dTitleYC = cPadTop + cLabelRelY;
+              const dFontSizeC = crestW >= 122 ? 10.5 : crestW >= 102 ? 9.5 : 8.5;
+              fc.save();
+              fc.font = `900 ${dFontSizeC}px "Cinzel", Georgia, serif`;
+              fc.textAlign = 'center';
+              fc.textBaseline = 'middle';
+              fc.lineJoin = 'round';
+              fc.lineWidth = 3.2;
+              fc.strokeStyle = 'rgba(4, 6, 16, 0.94)';
+              fc.strokeText(dragonsLabel, dTitleCxC, dTitleYC, crestW + 8);
+              const dtGrad = fc.createLinearGradient(0, dTitleYC - dFontSizeC * 0.55, 0, dTitleYC + dFontSizeC * 0.55);
+              dtGrad.addColorStop(0, '#FFFBE0');
+              dtGrad.addColorStop(0.5, '#FFE074');
+              dtGrad.addColorStop(1, '#C98916');
+              fc.fillStyle = dtGrad;
+              fc.shadowColor = 'rgba(255, 204, 72, 0.42)';
+              fc.shadowBlur = 5;
+              fc.fillText(dragonsLabel, dTitleCxC, dTitleYC, crestW + 8);
+              const measuredW = Math.min(crestW + 4, fc.measureText(dragonsLabel).width);
+              const sideOffset = measuredW * 0.5 + 6;
+              if (crestW >= 96 && sideOffset + 3 < crestW * 0.56) {
+                fc.shadowBlur = 0;
+                fc.fillStyle = '#FFE074';
+                [-1, 1].forEach((dir) => {
+                  const dxD = dTitleCxC + dir * sideOffset;
+                  fc.beginPath();
+                  fc.moveTo(dxD, dTitleYC - 2.3);
+                  fc.lineTo(dxD + 2.3, dTitleYC);
+                  fc.lineTo(dxD, dTitleYC + 2.3);
+                  fc.lineTo(dxD - 2.3, dTitleYC);
+                  fc.closePath();
+                  fc.fill();
+                });
+              }
+              fc.restore();
             }
           }
-          // Coalesced real-time +N EXP tick popping right beside the hit bar
+
+          render._crestLayerCache = { key: cCacheKey, back: backOff, front: frontOff, drawW: cDrawW, drawH: cDrawH, padX: cPadX, padTop: cPadTop };
+        }
+
+        const cCache = render._crestLayerCache;
+        // Single blit for ambient shadow + all 5 empty crystal cavities
+        ctx.drawImage(cCache.back, crestX - cCache.padX, crestY - cCache.padTop, cCache.drawW, cCache.drawH);
+
+        // Layer 2: Live animated sloshing elemental liquid (clipped only when liquid or flash is visible!)
+        const flashPopQueue = [];
+        CREST_ORDER.forEach((petId, idx) => {
+          const ch = DRAGON_CREST_CHAMBERS[petId];
+          if (!ch) return;
+          const rec = getDragonRecord(petId);
+          const isUnlocked = Boolean(state.unlockedPets && state.unlockedPets[petId]);
+          const isMax = isUnlocked && rec.level >= 50;
+          const displayExp = isUnlocked ? rec.exp : 0;
+          const nextE = isMax ? 1 : (EXP_TO_NEXT[rec.level] || 1);
+          const targetEp = !isUnlocked ? 0 : (isMax ? 1 : Math.min(1, Math.max(0, displayExp / nextE)));
+          const targetHFrac = getCrestHeightFrac(petId, ch, targetEp);
+          const prevHFrac = Number.isFinite(render._crestFill[petId]) ? render._crestFill[petId] : targetHFrac;
+          const smoothH = targetHFrac <= 0
+            ? (prevHFrac < 0.005 ? 0 : prevHFrac * 0.8)
+            : (Math.abs(targetHFrac - prevHFrac) < 0.002 ? targetHFrac : (prevHFrac + (targetHFrac - prevHFrac) * 0.14));
+          render._crestFill[petId] = smoothH;
+
+          const th = CREST_LIQUID_THEME[petId];
+          const barFlash = isUnlocked && state.dragonBarFlash && state.dragonBarFlash[petId] ? state.dragonBarFlash[petId] : 0;
+          const gainObj = isUnlocked && state.dragonBarGain && state.dragonBarGain[petId];
           if (gainObj && gainObj.timer > 0) {
-            const gAlpha = Math.min(1, gainObj.timer / 0.35);
-            const gLift = (1 - Math.min(1, gainObj.timer / 0.92)) * 4;
-            ctx.save();
-            ctx.globalAlpha = gAlpha;
-            ctx.font = '900 9px "Cinzel", Georgia, serif';
-            ctx.textAlign = 'right';
-            ctx.textBaseline = 'middle';
-            ctx.lineWidth = 2.4;
-            ctx.strokeStyle = 'rgba(4, 6, 16, 0.95)';
-            const gLabel = `+${gainObj.amount}`;
-            ctx.strokeText(gLabel, stripX - 4, ry + stripH / 2 - gLift);
-            ctx.fillStyle = et.spec;
-            ctx.fillText(gLabel, stripX - 4, ry + stripH / 2 - gLift);
-            ctx.restore();
+            flashPopQueue.push({ petId, ch, th, gainObj });
           }
+
+          if (smoothH <= 0.008 && barFlash <= 0.02) return;
+
+          ctx.save();
+          drawCrestPoly(ctx, ch.poly, crestX, crestY, crestW, crestH);
+          ctx.clip();
+
+          const yTop = crestY + ch.vMin * crestH;
+          const yBot = crestY + ch.vMax * crestH;
+          const chH = Math.max(1, yBot - yTop);
+          const cX = crestX + ch.cu * crestW;
+          const spanW = crestW * 0.22;
+
+          // === AAA CRYSTAL GLASS LAYER 2: Translucent Backlit Liquid + 3D Meniscus Pool ===
+          if (smoothH > 0.008) {
+            const sloshAmp = (isMax ? 1.55 : (1.25 + barFlash * 2.4)) * (crestH / 100);
+            const baseLevelY = yBot - chH * smoothH;
+            const wavePhase = state.time * (2.6 + idx * 0.35) + idx * 1.3;
+            const xLeft = crestX;
+            const xRight = crestX + crestW;
+            const steps = 18;
+            const liquidH = Math.max(4, yBot - baseLevelY);
+            const poolRx = spanW * (0.62 + 0.25 * (1 - Math.abs(smoothH - 0.5) * 1.2));
+            const poolRy = Math.max(2.0, Math.min(5.2, crestH * 0.044));
+
+            // Back half of 3D elliptical liquid surface pool (gives real perspective looking into glass vial!)
+            if (smoothH < 0.985) {
+              ctx.save();
+              ctx.beginPath();
+              ctx.ellipse(cX, baseLevelY, poolRx * 1.15, poolRy, 0, 0, Math.PI * 2);
+              const poolG = ctx.createRadialGradient(cX, baseLevelY, 0.5, cX, baseLevelY, poolRx * 1.15);
+              poolG.addColorStop(0, th.crest);
+              poolG.addColorStop(0.55, th.bright);
+              poolG.addColorStop(1, th.mid);
+              ctx.globalAlpha = 0.88;
+              ctx.fillStyle = poolG;
+              ctx.fill();
+              ctx.restore();
+            }
+
+            // Build liquid body path with sinusoidal front meniscus wave
+            ctx.beginPath();
+            ctx.moveTo(xLeft, yBot + 4);
+            for (let s = 0; s <= steps; s++) {
+              const tW = s / steps;
+              const wx = xLeft + tW * crestW;
+              const wy = baseLevelY
+                + Math.sin(wavePhase + tW * Math.PI * 5.2) * sloshAmp
+                + Math.cos(wavePhase * 1.45 - tW * Math.PI * 3.1) * (sloshAmp * 0.42);
+              ctx.lineTo(wx, wy);
+            }
+            ctx.lineTo(xRight, yBot + 4);
+            ctx.closePath();
+
+            // Rich translucent vertical liquid body gradient (bright glowing heart, deeper refractive base)
+            const lg = ctx.createLinearGradient(cX, baseLevelY, cX, yBot);
+            lg.addColorStop(0, th.bright);
+            lg.addColorStop(0.24, th.mid);
+            lg.addColorStop(0.72, th.deep);
+            lg.addColorStop(1, th.mid);
+            ctx.fillStyle = lg;
+            ctx.fill();
+
+            // Inner backlit glowing core + elemental particles clipped inside liquid
+            ctx.save();
+            ctx.clip();
+
+            // Internal luminous backlight core (like light glowing through real potion liquid!)
+            const coreG = ctx.createRadialGradient(cX, baseLevelY + liquidH * 0.46, 1, cX, baseLevelY + liquidH * 0.46, Math.max(spanW, liquidH) * 0.72);
+            coreG.addColorStop(0, th.crest);
+            coreG.addColorStop(0.28, `${th.bright}99`);
+            coreG.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.save();
+            ctx.globalCompositeOperation = 'screen';
+            ctx.globalAlpha = 0.65;
+            ctx.fillStyle = coreG;
+            ctx.fillRect(crestX, baseLevelY - 4, crestW, liquidH + 8);
+            ctx.restore();
+
+            // Subtle dark edge refraction hugging glass sides so liquid feels curved inside cylinder/crystal
+            const sideRefrG = ctx.createLinearGradient(cX - spanW * 0.85, baseLevelY, cX + spanW * 0.85, baseLevelY);
+            sideRefrG.addColorStop(0, 'rgba(0, 0, 0, 0.36)');
+            sideRefrG.addColorStop(0.22, 'rgba(0, 0, 0, 0)');
+            sideRefrG.addColorStop(0.78, 'rgba(0, 0, 0, 0)');
+            sideRefrG.addColorStop(1, 'rgba(0, 0, 0, 0.36)');
+            ctx.fillStyle = sideRefrG;
+            ctx.fillRect(crestX, baseLevelY - 4, crestW, liquidH + 8);
+
+            // Real elemental interior details
+            if (petId === 'water_dragon' || petId === 'earth_dragon') {
+              // Glossy rimmed translucent bubbles with crisp white specular dot
+              for (let b = 0; b < 5; b++) {
+                const bt = ((state.time * (0.34 + b * 0.08) + b * 0.27 + idx * 0.19) % 1);
+                const bxP = cX + Math.sin(state.time * 1.8 + b * 2.1) * spanW * 0.38 + (b - 2) * (spanW * 0.13);
+                const byP = yBot - bt * liquidH;
+                const brP = Math.max(1.2, (1.55 + (b % 3) * 0.55) * (crestH / 100));
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.20)';
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+                ctx.lineWidth = 0.65;
+                ctx.beginPath();
+                ctx.arc(bxP, byP, brP, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.fillStyle = '#FFFFFF';
+                ctx.beginPath();
+                ctx.arc(bxP - brP * 0.34, byP - brP * 0.34, Math.max(0.45, brP * 0.32), 0, Math.PI * 2);
+                ctx.fill();
+              }
+            } else if (petId === 'fire_dragon') {
+              // Swirling inner flame ribbon + rising embers
+              ctx.save();
+              ctx.globalCompositeOperation = 'screen';
+              ctx.strokeStyle = 'rgba(255, 214, 94, 0.65)';
+              ctx.lineWidth = 1.9 * (crestH / 100);
+              ctx.beginPath();
+              for (let s = 0; s <= 10; s++) {
+                const ft = s / 10;
+                const fyW = yBot - ft * liquidH;
+                const fxW = cX + Math.sin(state.time * 5.2 + ft * 6.5) * (spanW * 0.24 * (1 - ft * 0.4));
+                if (s === 0) ctx.moveTo(fxW, fyW);
+                else ctx.lineTo(fxW, fyW);
+              }
+              ctx.stroke();
+              ctx.restore();
+              for (let f = 0; f < 5; f++) {
+                const ft = ((state.time * (0.58 + f * 0.1) + f * 0.21) % 1);
+                const fxP = cX + Math.sin(state.time * 4.1 + f * 2.6) * spanW * 0.32;
+                const fyP = yBot - ft * liquidH;
+                const frP = Math.max(0.9, (1.6 - ft * 0.7) * (crestH / 100));
+                ctx.fillStyle = ft > 0.5 ? '#FFF8CC' : '#FFC454';
+                ctx.beginPath();
+                ctx.arc(fxP, fyP, frP, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            } else if (petId === 'lightning_dragon') {
+              // Branched electric lightning arcs inside golden potion
+              const boltFlick = Math.sin(state.time * 24 + idx) > -0.35;
+              if (boltFlick) {
+                ctx.save();
+                ctx.shadowColor = '#FFFFFF';
+                ctx.shadowBlur = 4;
+                ctx.strokeStyle = 'rgba(255, 255, 240, 0.95)';
+                ctx.lineWidth = 1.25;
+                ctx.beginPath();
+                ctx.moveTo(cX + Math.sin(state.time * 13) * 2.5, baseLevelY + 1);
+                const mx1 = cX - 3.6 + Math.cos(state.time * 19) * 2.2;
+                const my1 = baseLevelY + liquidH * 0.36;
+                const mx2 = cX + 2.8 + Math.sin(state.time * 17) * 2.2;
+                const my2 = baseLevelY + liquidH * 0.68;
+                ctx.lineTo(mx1, my1);
+                ctx.lineTo(mx2, my2);
+                ctx.lineTo(cX - 1.2, yBot - 1);
+                ctx.stroke();
+                ctx.lineWidth = 0.7;
+                ctx.beginPath();
+                ctx.moveTo(mx1, my1);
+                ctx.lineTo(mx1 - 4.2, my1 + liquidH * 0.2);
+                ctx.moveTo(mx2, my2);
+                ctx.lineTo(mx2 + 4.0, my2 + liquidH * 0.16);
+                ctx.stroke();
+                ctx.restore();
+              }
+            } else if (petId === 'air_dragon') {
+              // Ethereal silver mist swirls + twinkling frost star glints
+              ctx.save();
+              ctx.globalCompositeOperation = 'screen';
+              ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+              ctx.lineWidth = 2.4 * (crestH / 100);
+              ctx.beginPath();
+              for (let s = 0; s <= 10; s++) {
+                const at = s / 10;
+                const ayW = yBot - at * liquidH;
+                const axW = cX + Math.cos(state.time * 2.4 + at * 5.2) * spanW * 0.30;
+                if (s === 0) ctx.moveTo(axW, ayW);
+                else ctx.lineTo(axW, ayW);
+              }
+              ctx.stroke();
+              ctx.restore();
+              for (let a = 0; a < 5; a++) {
+                const at = ((state.time * (0.3 + a * 0.06) + a * 0.31) % 1);
+                const axP = cX + Math.cos(state.time * 1.9 + a * 1.8) * spanW * 0.38;
+                const ayP = yBot - at * liquidH;
+                const pulseA = 0.4 + 0.6 * Math.abs(Math.sin(state.time * 3.8 + a * 1.7));
+                ctx.fillStyle = `rgba(255, 255, 255, ${pulseA.toFixed(2)})`;
+                ctx.beginPath();
+                ctx.arc(axP, ayP, 1.3 * (crestH / 100), 0, Math.PI * 2);
+                ctx.fill();
+              }
+            }
+
+            // LV.50 MAX: subtle diagonal holographic card-foil sweep matching .album-card.stage-legend::before!
+            if (isMax) {
+              const holoCycle = (state.time * 0.38) % 1;
+              const diagShift = -crestW * 0.45 + holoCycle * (crestW * 1.9);
+              ctx.save();
+              ctx.globalCompositeOperation = 'screen';
+              const hFoil = ctx.createLinearGradient(
+                crestX + diagShift - 24, yTop,
+                crestX + diagShift + 30, yBot
+              );
+              hFoil.addColorStop(0.0, 'rgba(255, 255, 255, 0)');
+              hFoil.addColorStop(0.24, 'rgba(125, 247, 255, 0.36)');
+              hFoil.addColorStop(0.46, 'rgba(255, 255, 255, 0.64)');
+              hFoil.addColorStop(0.66, 'rgba(255, 160, 240, 0.38)');
+              hFoil.addColorStop(0.84, 'rgba(255, 236, 130, 0.30)');
+              hFoil.addColorStop(1.0, 'rgba(255, 255, 255, 0)');
+              ctx.fillStyle = hFoil;
+              ctx.fillRect(crestX, yTop - 4, crestW, chH + 8);
+              ctx.restore();
+
+              const spPhase = state.time * 3.1 + idx * 1.6;
+              const spAlpha = 0.28 + 0.72 * Math.pow(Math.abs(Math.sin(spPhase)), 2);
+              const spX = cX + Math.sin(idx * 2.1 + 0.5) * (spanW * 0.24);
+              const spY = yTop + chH * (0.28 + 0.32 * Math.abs(Math.cos(idx * 1.7)));
+              const spR = (2.1 + spAlpha * 1.4) * (crestH / 100);
+              ctx.save();
+              ctx.globalAlpha = spAlpha;
+              ctx.fillStyle = '#FFFFFF';
+              ctx.shadowColor = '#8CF7FF';
+              ctx.shadowBlur = 5;
+              ctx.beginPath();
+              ctx.moveTo(spX, spY - spR);
+              ctx.lineTo(spX + spR * 0.32, spY - spR * 0.32);
+              ctx.lineTo(spX + spR, spY);
+              ctx.lineTo(spX + spR * 0.32, spY + spR * 0.32);
+              ctx.lineTo(spX, spY + spR);
+              ctx.lineTo(spX - spR * 0.32, spY + spR * 0.32);
+              ctx.lineTo(spX - spR, spY);
+              ctx.lineTo(spX - spR * 0.32, spY - spR * 0.32);
+              ctx.closePath();
+              ctx.fill();
+              ctx.restore();
+            }
+            ctx.restore();
+
+            // Crisp bright front meniscus line right along the top of the liquid
+            if (smoothH < 0.985) {
+              ctx.beginPath();
+              for (let s = 0; s <= steps; s++) {
+                const tW = s / steps;
+                const wx = xLeft + tW * crestW;
+                const wy = baseLevelY
+                  + Math.sin(wavePhase + tW * Math.PI * 5.2) * sloshAmp
+                  + Math.cos(wavePhase * 1.45 - tW * Math.PI * 3.1) * (sloshAmp * 0.42);
+                if (s === 0) ctx.moveTo(wx, wy);
+                else ctx.lineTo(wx, wy);
+              }
+              ctx.strokeStyle = th.crest;
+              ctx.lineWidth = 2.0;
+              ctx.shadowColor = th.glow;
+              ctx.shadowBlur = 5;
+              ctx.stroke();
+              ctx.shadowBlur = 0;
+              ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+              ctx.lineWidth = 0.9;
+              ctx.stroke();
+            }
+          }
+
+          // Impact flash pulse when an EXP orb hits this chamber
+          if (barFlash > 0.02) {
+            ctx.fillStyle = `${th.crest}${Math.round(barFlash * 170).toString(16).padStart(2, '0')}`;
+            ctx.fillRect(crestX, yTop - 4, crestW, chH + 8);
+          }
+
           ctx.restore();
         });
 
-        // Dedicated Ornate Egg Charge Bar (separated cleanly from Hero Nameplate!)
-        const bx = layout.barX;
-        const by = layout.barY;
-        const bw = layout.barW;
-        const bh = layout.barH;
-        const br = bh / 2;
+        // Single blit for beveled glass walls, diamond facets, specular blades, golden lotus frame & localized title!
+        ctx.drawImage(cCache.front, crestX - cCache.padX, crestY - cCache.padTop, cCache.drawW, cCache.drawH);
 
-        // Floating sculpted Hero Nameplate Crest directly above the Egg Bar
-        const npW = Math.min(bw * 0.72, cinePet ? 186 : 114);
+        // LV.50 MAX: subtle outer holographic foil sweep over the whole crest silhouette (card-style!)
+        const anyMaxCrest = CREST_ORDER.some((id) => state.unlockedPets && state.unlockedPets[id] && getDragonRecord(id).level >= 50);
+        if (anyMaxCrest) {
+          const holoCycleFrame = (state.time * 0.34) % 1;
+          const diagFrame = -crestW * 0.4 + holoCycleFrame * (crestW * 1.8);
+          ctx.save();
+          ctx.beginPath();
+          ctx.ellipse(crestX + crestW * 0.5, crestY + crestH * 0.48, crestW * 0.49, crestH * 0.46, 0, 0, Math.PI * 2);
+          ctx.clip();
+          ctx.globalCompositeOperation = 'screen';
+          const fSheen = ctx.createLinearGradient(
+            crestX + diagFrame - 18, crestY,
+            crestX + diagFrame + 22, crestY + crestH
+          );
+          fSheen.addColorStop(0.0, 'rgba(255,255,255,0)');
+          fSheen.addColorStop(0.32, 'rgba(130,244,255,0.22)');
+          fSheen.addColorStop(0.50, 'rgba(255,255,255,0.34)');
+          fSheen.addColorStop(0.68, 'rgba(220,150,255,0.20)');
+          fSheen.addColorStop(1.0, 'rgba(255,255,255,0)');
+          ctx.fillStyle = fSheen;
+          ctx.fillRect(crestX, crestY, crestW, crestH);
+          ctx.restore();
+        }
+
+        // Red notification dot (matching Quests button) when any dragon levels up or is newly unlocked
+        if (state.hasNewPet) {
+          const pulse = 0.72 + Math.sin(state.time * 6) * 0.28;
+          const dotX = crestX + crestW * 0.84;
+          const dotY = crestY + crestH * 0.16;
+          ctx.save();
+          ctx.fillStyle = '#FF5252';
+          ctx.shadowColor = '#FF5252';
+          ctx.shadowBlur = 7 * pulse;
+          ctx.beginPath();
+          ctx.arc(dotX, dotY, 4.3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#FFF0D6';
+          ctx.lineWidth = 1.1;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Floating +N EXP tick popping above the hit crystal chamber
+        flashPopQueue.forEach(({ ch, th, gainObj }) => {
+          const gAlpha = Math.min(1, gainObj.timer / 0.35);
+          const gLift = (1 - Math.min(1, gainObj.timer / 0.92)) * 9;
+          const pxPop = crestX + ch.cu * crestW;
+          const pyPop = crestY + ch.vMin * crestH - 5 - gLift;
+          ctx.save();
+          ctx.globalAlpha = gAlpha;
+          ctx.font = '900 9.5px "Cinzel", Georgia, serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.lineWidth = 2.6;
+          ctx.strokeStyle = 'rgba(4, 6, 16, 0.95)';
+          const gLabel = `+${gainObj.amount}`;
+          ctx.strokeText(gLabel, pxPop, pyPop);
+          ctx.fillStyle = th.crest;
+          ctx.fillText(gLabel, pxPop, pyPop);
+          ctx.restore();
+        });
+        } // end lotus crest branch
+
+        // Sculpted Hero Nameplate + integrated compact egg charge counter chip (no bulky rectangular bar!)
+        const pct = Math.max(0, Math.min(1, state.eggDisplayCharge / state.eggMaxCharge));
+        const nearFullEgg = pct >= 0.82;
+        const counterText = `${Math.floor(state.eggCharge)}/${state.eggMaxCharge}`;
+        const nameLabel = cinePet
+          ? `${(t.dragonNames[cinePet.id] || cinePet.enName).toUpperCase()} · ${getFormName(state.dragonCine.stage || 0)}`
+          : hero.name.toUpperCase();
+
         const npH = 16;
+        const npW = Math.min(layout.w * 0.56, cinePet ? 186 : 122);
         const npX = (layout.w - npW) / 2;
-        const npY = by - npH - 3;
+        const npY = Math.round(layout.barY - 12);
+
         ctx.save();
         ctx.beginPath();
         ctx.moveTo(npX + 8, npY);
@@ -1343,15 +3089,15 @@
         ctx.lineTo(npX, npY + npH / 2);
         ctx.closePath();
         const npGrad = ctx.createLinearGradient(npX, npY, npX, npY + npH);
-        npGrad.addColorStop(0, 'rgba(32, 38, 72, 0.94)');
-        npGrad.addColorStop(1, 'rgba(10, 12, 26, 0.96)');
+        npGrad.addColorStop(0, 'rgba(32, 38, 72, 0.96)');
+        npGrad.addColorStop(1, 'rgba(10, 12, 26, 0.98)');
         ctx.fillStyle = npGrad;
         ctx.fill();
-        ctx.strokeStyle = cinePet ? cinePet.ring : 'rgba(238, 198, 102, 0.78)';
-        ctx.lineWidth = 1.15;
+        ctx.strokeStyle = cinePet ? cinePet.ring : (themePet ? themePet.ring : 'rgba(238, 198, 102, 0.82)');
+        ctx.lineWidth = 1.2;
         ctx.stroke();
         // Tiny side diamonds on nameplate wings
-        ctx.fillStyle = cinePet ? cinePet.core : '#FFE68C';
+        ctx.fillStyle = cinePet ? cinePet.core : (themePet ? themePet.core : '#FFE68C');
         ctx.beginPath();
         ctx.arc(npX + 7, npY + npH / 2, 1.5, 0, Math.PI * 2);
         ctx.arc(npX + npW - 7, npY + npH / 2, 1.5, 0, Math.PI * 2);
@@ -1361,54 +3107,81 @@
         ctx.textBaseline = 'middle';
         const npTextGrad = ctx.createLinearGradient(0, npY + 2, 0, npY + npH - 2);
         npTextGrad.addColorStop(0, '#FFFCE0');
-        npTextGrad.addColorStop(1, cinePet ? cinePet.ring : '#F0C054');
+        npTextGrad.addColorStop(1, cinePet ? cinePet.ring : (themePet ? themePet.ring : '#F0C054'));
         ctx.fillStyle = npTextGrad;
         ctx.shadowColor = 'rgba(0,0,0,0.9)';
         ctx.shadowBlur = 3;
-        const nameLabel = cinePet
-          ? `${(t.dragonNames[cinePet.id] || cinePet.enName).toUpperCase()} · ${getFormName(state.dragonCine.stage || 0)}`
-          : hero.name.toUpperCase();
-        ctx.fillText(nameLabel, layout.w / 2, npY + npH / 2 + 0.6);
+        ctx.fillText(nameLabel, layout.w / 2, npY + npH / 2 + 0.6, npW - 22);
         ctx.restore();
 
-        // Egg Progress Bar Frame
-        ctx.fillStyle = 'rgba(6, 10, 28, 0.9)';
-        roundRectPath(ctx, bx, by, bw, bh, br);
+        // Enlarged dragon-tinted egg counter badge anchored cleanly above the 8x8 board (reclaiming the removed combo pip space)
+        const npBottom = npY + npH;
+        const maxAvailGap = Math.max(18, layout.boardY - npBottom);
+        const chipH = Math.min(19, Math.max(15, maxAvailGap - 3));
+        const isCompactChip = chipH < 17;
+        const chipFont = `900 ${isCompactChip ? 9.5 : 11}px "Cinzel", Georgia, serif`;
+        ctx.save();
+        ctx.font = chipFont;
+        const cTxtW = ctx.measureText(counterText).width;
+        const iconPadLeft = isCompactChip ? 17 : 21;
+        const chipW = Math.round(cTxtW + iconPadLeft + (isCompactChip ? 8 : 11));
+        const chipX = Math.round((layout.w - chipW) / 2);
+        const chipY = Math.min(
+          Math.round(layout.boardY - chipH - 2),
+          Math.max(npBottom + 1, Math.round(layout.boardY - chipH - 5))
+        );
+        const chipGrad = ctx.createLinearGradient(chipX, chipY, chipX, chipY + chipH);
+        chipGrad.addColorStop(0, 'rgba(18, 25, 54, 0.96)');
+        chipGrad.addColorStop(1, 'rgba(7, 11, 26, 0.98)');
+        ctx.fillStyle = chipGrad;
+        roundRectPath(ctx, chipX, chipY, chipW, chipH, chipH / 2);
         ctx.fill();
-        ctx.strokeStyle = eggTintColor;
-        ctx.globalAlpha = 0.72;
-        ctx.lineWidth = 1.3;
+        ctx.strokeStyle = nearFullEgg ? '#FFF2A8' : eggTintColor;
+        ctx.shadowColor = nearFullEgg ? 'rgba(255, 240, 150, 0.5)' : eggTintColor;
+        ctx.shadowBlur = nearFullEgg ? 8 : 5;
+        ctx.globalAlpha = nearFullEgg ? 0.98 : 0.88;
+        ctx.lineWidth = 1.25;
         ctx.stroke();
+        ctx.shadowBlur = 0;
         ctx.globalAlpha = 1;
 
-        const pct = Math.max(0, Math.min(1, state.eggDisplayCharge / state.eggMaxCharge));
-        if (pct > 0.01) {
-          const fw = Math.max(bh, bw * pct);
-          ctx.save();
-          roundRectPath(ctx, bx + 1.5, by + 1.5, fw - 3, bh - 3, br);
-          ctx.clip();
-          const fg = ctx.createLinearGradient(bx, by, bx + bw, by);
-          fg.addColorStop(0, themePet ? themePet.shellMid : heroId === 'ban' ? '#C98A00' : '#18A8C9');
-          fg.addColorStop(0.65, eggTintColor);
-          fg.addColorStop(1, '#FFF4BA');
-          ctx.fillStyle = fg;
-          ctx.fillRect(bx, by, fw, bh);
-          ctx.fillStyle = 'rgba(255,255,255,0.34)';
-          ctx.fillRect(bx, by + 1, fw, bh * 0.36);
-          ctx.restore();
-        }
+        // Glowing egg icon on left of chip matching last summoned dragon
+        const eggScale = isCompactChip ? 0.92 : 1.15;
+        const exI = chipX + (isCompactChip ? 9.5 : 11.5);
+        const eyI = chipY + chipH * 0.5 + 0.2;
+        ctx.fillStyle = themePet ? themePet.ring : eggTintColor;
+        ctx.beginPath();
+        ctx.moveTo(exI, eyI - 4.1 * eggScale);
+        ctx.bezierCurveTo(
+          exI + 3.0 * eggScale, eyI - 3.6 * eggScale,
+          exI + 3.6 * eggScale, eyI + 0.6 * eggScale,
+          exI + 3.0 * eggScale, eyI + 2.4 * eggScale
+        );
+        ctx.bezierCurveTo(
+          exI + 2.2 * eggScale, eyI + 4.1 * eggScale,
+          exI - 2.2 * eggScale, eyI + 4.1 * eggScale,
+          exI - 3.0 * eggScale, eyI + 2.4 * eggScale
+        );
+        ctx.bezierCurveTo(
+          exI - 3.6 * eggScale, eyI + 0.6 * eggScale,
+          exI - 3.0 * eggScale, eyI - 3.6 * eggScale,
+          exI, eyI - 4.1 * eggScale
+        );
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.72)';
+        ctx.beginPath();
+        ctx.ellipse(exI - 0.9 * eggScale, eyI - 1.1 * eggScale, 0.9 * eggScale, 1.6 * eggScale, 0.35, 0, Math.PI * 2);
+        ctx.fill();
 
-        // Dedicated crisp egg counter inside bar
-        ctx.save();
-        ctx.font = '800 9.5px "Cinzel", Georgia, serif';
-        ctx.textAlign = 'center';
+        // Crisp numeric egg charge readout
+        ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
-        ctx.lineWidth = 2.4;
-        ctx.strokeStyle = 'rgba(5, 8, 22, 0.9)';
-        const eggLabel = `${t.egg}  ${Math.floor(state.eggCharge)} / ${state.eggMaxCharge}`;
-        ctx.strokeText(eggLabel, bx + bw / 2, by + bh / 2 + 0.6);
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillText(eggLabel, bx + bw / 2, by + bh / 2 + 0.6);
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = 'rgba(4, 6, 16, 0.85)';
+        ctx.strokeText(counterText, chipX + iconPadLeft, chipY + chipH * 0.5 + 0.6);
+        ctx.fillStyle = nearFullEgg ? '#FFF8C4' : '#FFFFFF';
+        ctx.fillText(counterText, chipX + iconPadLeft, chipY + chipH * 0.5 + 0.6);
         ctx.restore();
       }
 
@@ -1640,12 +3413,17 @@
           const hPiece = state.tray[hm.slotIndex];
           if (hPiece && !hPiece.used) {
             const isGuided = state.introPhase === 'GUIDED';
+            const introMove = (isGuided && typeof getCurrentIntroMove === 'function') ? getCurrentIntroMove() : null;
+            const ghostCells = (introMove && Array.isArray(introMove.cells)) ? introMove.cells : hPiece.cells;
             const pulse = 0.55 + 0.45 * Math.sin(state.time * 6.5);
             ctx.save();
             if (isGuided) {
-              for (const [dr, dc] of hPiece.cells) {
-                const hx = x + pad + (hm.c + dc) * step;
-                const hy = y + pad + (hm.r + dr) * step;
+              for (const [dr, dc] of ghostCells) {
+                const rr = hm.r + dr;
+                const cc = hm.c + dc;
+                if (rr < 0 || rr >= GRID_SIZE || cc < 0 || cc >= GRID_SIZE) continue;
+                const hx = x + pad + cc * step;
+                const hy = y + pad + rr * step;
                 drawGem(hPiece.color, hx, hy, cs, 0.28 + 0.14 * pulse);
               }
             }
@@ -1653,9 +3431,12 @@
             ctx.fillStyle = isGuided ? `rgba(255, 232, 118, ${0.20 * pulse})` : `rgba(255, 224, 96, ${0.14 * pulse})`;
             ctx.lineWidth = isGuided ? 2.8 : 2.2;
             ctx.setLineDash([5, 4]);
-            for (const [dr, dc] of hPiece.cells) {
-              const hx = x + pad + (hm.c + dc) * step;
-              const hy = y + pad + (hm.r + dr) * step;
+            for (const [dr, dc] of ghostCells) {
+              const rr = hm.r + dr;
+              const cc = hm.c + dc;
+              if (rr < 0 || rr >= GRID_SIZE || cc < 0 || cc >= GRID_SIZE) continue;
+              const hx = x + pad + cc * step;
+              const hy = y + pad + rr * step;
               roundRectPath(ctx, hx + 1.5, hy + 1.5, cs - 3, cs - 3, Math.max(4.5, cs * 0.19));
               ctx.fill();
               ctx.stroke();
@@ -2096,16 +3877,18 @@
 
           ctx.save();
 
-          // Outer aura glow (dragon-themed frame accent across all 3; full living aura on SUMMON!)
-          if (isSummon) {
-            ctx.shadowColor = themePet ? themePet.ring : 'rgba(246, 204, 102, 0.72)';
-            ctx.shadowBlur = affordable ? (10 + pulse * 10) : 4;
-          } else if (themePet) {
-            ctx.shadowColor = themePet.aura;
-            ctx.shadowBlur = 6 + pulse * 3;
-          } else {
-            ctx.shadowColor = 'rgba(20, 32, 88, 0.55)';
-            ctx.shadowBlur = 6;
+          // Outer aura glow (skip expensive GPU blur passes on mobile touch GPUs)
+          if (!_IS_MOBILE_TOUCH) {
+            if (isSummon) {
+              ctx.shadowColor = themePet ? themePet.ring : 'rgba(246, 204, 102, 0.72)';
+              ctx.shadowBlur = affordable ? (10 + pulse * 10) : 4;
+            } else if (themePet) {
+              ctx.shadowColor = themePet.aura;
+              ctx.shadowBlur = 6 + pulse * 3;
+            } else {
+              ctx.shadowColor = 'rgba(20, 32, 88, 0.55)';
+              ctx.shadowBlur = 6;
+            }
           }
 
           // Button body fill
@@ -3250,7 +5033,7 @@
         ctx.fillText('ADMIN PANEL', am.x + 18, am.y + 26);
         ctx.fillStyle = 'rgba(200, 212, 232, 0.7)';
         ctx.font = '700 11px -apple-system, sans-serif';
-        ctx.fillText(state.unlimitedGold ? 'Gold: UNLIMITED (∞)' : `Gold: ${state.gold.toLocaleString()} G`, am.x + 18, am.y + 46);
+        ctx.fillText(state.unlimitedGold ? 'Gold: UNLIMITED (∞)' : `Gold: ${fmtNum(state.gold)} G`, am.x + 18, am.y + 46);
 
         // Close X
         const cb = am.closeBtn;
@@ -3648,7 +5431,7 @@
         ctx.fillText(`+${state.levelReward} G  KAZANDIN`, layout.w / 2, cy + 148);
         ctx.fillStyle = 'rgba(200,220,255,0.75)';
         ctx.font = '700 12px -apple-system, sans-serif';
-        ctx.fillText(`Skor: ${state.score.toLocaleString('tr-TR')}`, layout.w / 2, cy + 174);
+        ctx.fillText(`Skor: ${fmtNum(state.score)}`, layout.w / 2, cy + 174);
 
         const bx = cx + 32;
         const bw = cw - 64;
@@ -3674,6 +5457,56 @@
         const piece = state.tray[hm.slotIndex];
         if (!slot || !piece || piece.used) return;
 
+        const needsRot = Boolean(isGuidedIntro && piece.rotatable && piece.requiresRotate);
+        if (needsRot) {
+          const pulse = 0.5 + 0.5 * Math.sin(state.time * 6.5);
+          const tapOff = Math.sin(state.time * 6.5) * 4;
+          const rx = slot.cx;
+          const ry = slot.cy;
+          ctx.save();
+          // Golden rotating arrow ring around the block
+          const ringR = Math.max(28, layout.cellSize * 0.92);
+          ctx.strokeStyle = `rgba(255, 224, 102, ${0.72 + pulse * 0.28})`;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(rx, ry, ringR, -Math.PI * 0.72 + state.time * 1.4, Math.PI * 0.45 + state.time * 1.4);
+          ctx.stroke();
+          // Arrowhead at leading end of arc
+          const tipA = Math.PI * 0.45 + state.time * 1.4;
+          const ax = rx + Math.cos(tipA) * ringR;
+          const ay = ry + Math.sin(tipA) * ringR;
+          ctx.fillStyle = '#FFE880';
+          ctx.beginPath();
+          ctx.moveTo(ax + Math.cos(tipA + 1.55) * 7, ay + Math.sin(tipA + 1.55) * 7);
+          ctx.lineTo(ax + Math.cos(tipA - 0.55) * 6, ay + Math.sin(tipA - 0.55) * 6);
+          ctx.lineTo(ax + Math.cos(tipA - 2.35) * 6, ay + Math.sin(tipA - 2.35) * 6);
+          ctx.closePath();
+          ctx.fill();
+          // Tapping pulse circle + pointer hand
+          ctx.strokeStyle = '#FFF3B0';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.arc(rx, ry, 14 + pulse * 10, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(255, 240, 168, 0.28)';
+          ctx.fill();
+          const hx = rx + 2;
+          const hy = ry + 2 + tapOff;
+          ctx.fillStyle = '#FFFFFF';
+          ctx.strokeStyle = '#182046';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(hx, hy);
+          ctx.lineTo(hx + 5, hy + 23);
+          ctx.lineTo(hx + 12, hy + 17);
+          ctx.lineTo(hx + 20, hy + 15);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+          return;
+        }
+
         const target = cellCenter(hm.r + (piece.rows - 1) / 2, hm.c + (piece.cols - 1) / 2);
         const u = (state.time * (isGuidedIntro ? 0.72 : 0.65)) % 1;
         const moveU = Math.max(0, Math.min(1, (u - 0.12) / 0.68));
@@ -3687,9 +5520,9 @@
         // Glowing touch ring
         ctx.strokeStyle = isGuidedIntro ? '#FFF09E' : '#FFE478';
         ctx.lineWidth = isGuidedIntro ? 3 : 2.4;
-        if (isGuidedIntro) {
+        if (isGuidedIntro && !_IS_MOBILE_TOUCH) {
           ctx.shadowColor = 'rgba(255, 224, 102, 0.95)';
-          ctx.shadowBlur = 16;
+          ctx.shadowBlur = 14;
         }
         ctx.beginPath();
         ctx.arc(hx, hy, (isGuidedIntro ? 18 : 14) + Math.sin(state.time * 8) * 3.5, 0, Math.PI * 2);
@@ -4009,7 +5842,20 @@
         ctx.translate(cx, cy);
         ctx.shadowColor = 'rgba(255, 208, 64, 0.45)';
         ctx.shadowBlur = 6;
-        // Outer metallic gold bevel
+        if (dragonCoinImg && dragonCoinImg.complete && dragonCoinImg.naturalWidth > 0) {
+          ctx.beginPath();
+          ctx.arc(0, 0, r, 0, Math.PI * 2);
+          ctx.closePath();
+          ctx.clip();
+          ctx.drawImage(dragonCoinImg, -r, -r, r * 2, r * 2);
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = 'rgba(255, 226, 132, 0.65)';
+          ctx.lineWidth = 0.8;
+          ctx.stroke();
+          ctx.restore();
+          return;
+        }
+        // Fallback vector coin if image not ready yet
         const rg = ctx.createLinearGradient(-r, -r, r, r);
         rg.addColorStop(0, '#FFF5B8');
         rg.addColorStop(0.45, '#EBB83E');
@@ -4065,17 +5911,18 @@
 
         const earnedEntries = (ga && Array.isArray(ga.entries)) ? ga.entries : [];
         const totalRunExp = earnedEntries.length > 0
-          ? earnedEntries.reduce((sum, e) => sum + e.gain, 0)
+          ? earnedEntries.reduce((sum, e) => sum + (e.isOwned ? e.gain : 0), 0)
           : Math.max(0, Math.round(Number(state.runDragonExp) || 0));
+        layout.goUnlockBtns = [];
 
-        const cw = Math.min(layout.w - 28, 340);
-        const padX = 20;
+        const cw = Math.min(layout.w - 28, 344);
+        const padX = 18;
         const innerW = cw - padX * 2;
         const topPad = 76;
         const scoreBoxH = 74;
         const multiRow = earnedEntries.length > 0;
         const expHeaderH = 23;
-        const expRowH = 32;
+        const expRowH = 34;
         const expBoxH = multiRow ? (expHeaderH + earnedEntries.length * expRowH + 8) : 60;
         const secH = 46;
         const primH = 48;
@@ -4159,52 +6006,56 @@
 
         ctx.font = '900 24px "Cinzel", Georgia, serif';
         ctx.fillStyle = '#FFFFFF';
-        ctx.fillText(Math.round(state.score).toLocaleString(), midX - innerW / 4, py + 45);
+        ctx.fillText(fmtNum(Math.round(state.score)), midX - innerW / 4, py + 45);
         const bestGrad = ctx.createLinearGradient(0, py + 30, 0, py + 58);
         bestGrad.addColorStop(0, '#FFF6C8');
         bestGrad.addColorStop(1, '#E5B242');
         ctx.fillStyle = bestGrad;
-        ctx.fillText(Math.round(state.bestScore).toLocaleString(), midX + innerW / 4, py + 45);
+        ctx.fillText(fmtNum(Math.round(state.bestScore)), midX + innerW / 4, py + 45);
 
-        // Overlapping NEW BEST / gap pill on bottom border of score box
+        // Overlapping NEW BEST / gap pill on bottom border — show gap ONLY if score >= 70% of Best!
         const bestAtStart = Math.max(0, Number(state.runBestAtStart) || 0);
+        const bestRef = Math.max(bestAtStart, Number(state.bestScore) || 0);
         const isNewBest = state.score > 0 && state.score >= bestAtStart && state.score >= state.bestScore;
         const gap = Math.max(0, state.bestScore - state.score);
-        const pillText = isNewBest ? `★ ${t.goNewBest}` : t.goBestGap(gap.toLocaleString());
-        ctx.font = '800 10.5px "Plus Jakarta Sans", -apple-system, sans-serif';
-        const pillW = Math.min(innerW - 24, Math.max(118, ctx.measureText(pillText).width + 26));
-        const pillH = 22;
-        const pillX = midX - pillW / 2;
-        const pillY = py + scoreBoxH - pillH / 2;
-        ctx.save();
-        if (isNewBest) {
-          if (!REDUCED_MOTION) {
-            ctx.shadowColor = 'rgba(255, 214, 92, 0.55)';
-            ctx.shadowBlur = 10;
+        const showBestGapPill = !isNewBest && bestRef > 0 && state.score >= bestRef * 0.70;
+        if (isNewBest || showBestGapPill) {
+          const pillText = isNewBest ? `★ ${t.goNewBest}` : t.goBestGap(fmtNum(gap));
+          ctx.font = '800 10.5px "Plus Jakarta Sans", -apple-system, sans-serif';
+          const pillW = Math.min(innerW - 24, Math.max(118, ctx.measureText(pillText).width + 26));
+          const pillH = 22;
+          const pillX = midX - pillW / 2;
+          const pillY = py + scoreBoxH - pillH / 2;
+          ctx.save();
+          if (isNewBest) {
+            if (!REDUCED_MOTION) {
+              ctx.shadowColor = 'rgba(255, 214, 92, 0.55)';
+              ctx.shadowBlur = 10;
+            }
+            const nbGrad = ctx.createLinearGradient(pillX, pillY, pillX, pillY + pillH);
+            nbGrad.addColorStop(0, '#FFF1A8');
+            nbGrad.addColorStop(0.55, '#E4B13E');
+            nbGrad.addColorStop(1, '#B88016');
+            ctx.fillStyle = nbGrad;
+            roundRectPath(ctx, pillX, pillY, pillW, pillH, 11);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = 'rgba(255, 248, 210, 0.78)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            ctx.fillStyle = '#241600';
+          } else {
+            ctx.fillStyle = '#101836';
+            roundRectPath(ctx, pillX, pillY, pillW, pillH, 11);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255, 218, 128, 0.52)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            ctx.fillStyle = '#FFE496';
           }
-          const nbGrad = ctx.createLinearGradient(pillX, pillY, pillX, pillY + pillH);
-          nbGrad.addColorStop(0, '#FFF1A8');
-          nbGrad.addColorStop(0.55, '#E4B13E');
-          nbGrad.addColorStop(1, '#B88016');
-          ctx.fillStyle = nbGrad;
-          roundRectPath(ctx, pillX, pillY, pillW, pillH, 11);
-          ctx.fill();
-          ctx.shadowBlur = 0;
-          ctx.strokeStyle = 'rgba(255, 248, 210, 0.78)';
-          ctx.lineWidth = 1;
-          ctx.stroke();
-          ctx.fillStyle = '#241600';
-        } else {
-          ctx.fillStyle = '#101836';
-          roundRectPath(ctx, pillX, pillY, pillW, pillH, 11);
-          ctx.fill();
-          ctx.strokeStyle = 'rgba(255, 218, 128, 0.52)';
-          ctx.lineWidth = 1;
-          ctx.stroke();
-          ctx.fillStyle = '#FFE496';
+          ctx.fillText(pillText, midX, pillY + pillH / 2 + 0.5);
+          ctx.restore();
         }
-        ctx.fillText(pillText, midX, pillY + pillH / 2 + 0.5);
-        ctx.restore();
 
         // Dynamic element theme matching GEMS palette
         const ELEM_THEME = {
@@ -4227,17 +6078,104 @@
         const ebw = innerW - 28;
         const ebx = px + 14;
 
+        const drawHoloMaxBar = (bx, by, bw, bh, rad, phaseOffset = 0) => {
+          const phase = REDUCED_MOTION ? 0 : ((state.time * 0.36 + phaseOffset) % 1);
+          const pulse = REDUCED_MOTION ? 0.5 : (0.5 + 0.5 * Math.sin(state.time * 2.8 + phaseOffset * 6.283));
+          ctx.save();
+          // Outer diamond-holo glow (cyan -> lavender matching stage-legend album cards)
+          if (!REDUCED_MOTION) {
+            ctx.shadowColor = pulse > 0.5 ? 'rgba(130, 244, 255, 0.80)' : 'rgba(200, 146, 255, 0.72)';
+            ctx.shadowBlur = 7 + pulse * 3;
+          }
+          // Full-width holographic prism gradient
+          const span = bw * 1.65;
+          const gx0 = bx - phase * span * 0.6;
+          const holoG = ctx.createLinearGradient(gx0, by, gx0 + span, by);
+          holoG.addColorStop(0.00, '#5ef2ff');
+          holoG.addColorStop(0.16, '#e8ffff');
+          holoG.addColorStop(0.32, '#c892ff');
+          holoG.addColorStop(0.48, '#ff8fe8');
+          holoG.addColorStop(0.64, '#ffe97d');
+          holoG.addColorStop(0.80, '#7effd4');
+          holoG.addColorStop(1.00, '#5ef2ff');
+          ctx.fillStyle = holoG;
+          roundRectPath(ctx, bx, by, bw, bh, rad);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+
+          // Clipped moving diagonal holographic sheen sweep + inner glass highlight
+          ctx.save();
+          roundRectPath(ctx, bx, by, bw, bh, rad);
+          ctx.clip();
+
+          if (!REDUCED_MOTION) {
+            const sweepPhase = (state.time * 0.52 + phaseOffset * 0.9) % 1;
+            const sx = bx - bw * 0.45 + sweepPhase * (bw * 1.9);
+            const sw = Math.max(24, bw * 0.28);
+            const shG = ctx.createLinearGradient(sx - sw, by, sx + sw, by + bh);
+            shG.addColorStop(0.00, 'rgba(255, 255, 255, 0)');
+            shG.addColorStop(0.28, 'rgba(125, 247, 255, 0.42)');
+            shG.addColorStop(0.50, 'rgba(255, 255, 255, 0.88)');
+            shG.addColorStop(0.72, 'rgba(255, 160, 240, 0.44)');
+            shG.addColorStop(1.00, 'rgba(255, 236, 130, 0)');
+            ctx.fillStyle = shG;
+            ctx.fillRect(bx, by, bw, bh);
+          }
+
+          // Top crystalline highlight strip
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
+          ctx.fillRect(bx, by, bw, Math.max(1.2, bh * 0.26));
+          ctx.restore();
+
+          // Luminous diamond-holo rim
+          const rimG = ctx.createLinearGradient(bx, by, bx + bw, by);
+          rimG.addColorStop(0.0, 'rgba(232, 255, 255, 0.85)');
+          rimG.addColorStop(0.5, 'rgba(200, 146, 255, 0.78)');
+          rimG.addColorStop(1.0, 'rgba(255, 233, 125, 0.82)');
+          ctx.strokeStyle = rimG;
+          ctx.lineWidth = 0.85;
+          roundRectPath(ctx, bx, by, bw, bh, rad);
+          ctx.stroke();
+          ctx.restore();
+        };
+
+        const drawHoloMaxText = (txt, rx, cy, maxW, font, phaseOffset = 0) => {
+          ctx.save();
+          ctx.textAlign = 'right';
+          ctx.font = font;
+          const tw = Math.min(maxW, Math.max(38, ctx.measureText(txt).width));
+          const tx0 = rx - tw;
+          const pulse = REDUCED_MOTION ? 0.6 : (0.5 + 0.5 * Math.sin(state.time * 3.1 + phaseOffset * 6.283));
+          if (!REDUCED_MOTION) {
+            ctx.shadowColor = pulse > 0.5 ? 'rgba(140, 247, 255, 0.92)' : 'rgba(215, 158, 255, 0.88)';
+            ctx.shadowBlur = 7 + pulse * 3;
+          }
+          const shift = REDUCED_MOTION ? 0 : (((state.time * 0.42 + phaseOffset) % 1) * tw * 0.8);
+          const tg = ctx.createLinearGradient(tx0 - shift, cy, rx + tw * 0.4 - shift, cy);
+          tg.addColorStop(0.00, '#FFFFFF');
+          tg.addColorStop(0.28, '#9DF8FF');
+          tg.addColorStop(0.50, '#FFFFFF');
+          tg.addColorStop(0.72, '#FFE98A');
+          tg.addColorStop(0.88, '#F6B2FF');
+          tg.addColorStop(1.00, '#FFFFFF');
+          ctx.fillStyle = tg;
+          ctx.fillText(txt, rx, cy, maxW);
+          ctx.restore();
+        };
+
         if (multiRow) {
-          // Header row with total earned EXP
+          // Header row with total earned EXP (hidden when +0 EXP)
           ctx.textAlign = 'left';
           ctx.font = '800 10.2px "Plus Jakarta Sans", -apple-system, sans-serif';
           ctx.fillStyle = '#E8F0FF';
           ctx.fillText(t.goDragonExpLabel, px + 14, dy + 12.5);
 
-          ctx.textAlign = 'right';
-          ctx.font = '800 11px "Plus Jakarta Sans", -apple-system, sans-serif';
-          ctx.fillStyle = '#52F5A2';
-          ctx.fillText(`+${totalRunExp.toLocaleString()} EXP`, px + innerW - 14, dy + 12.5);
+          if (totalRunExp > 0) {
+            ctx.textAlign = 'right';
+            ctx.font = '800 11px "Plus Jakarta Sans", -apple-system, sans-serif';
+            ctx.fillStyle = '#52F5A2';
+            ctx.fillText(`+${fmtNum(totalRunExp)} EXP`, px + innerW - 14, dy + 12.5);
+          }
 
           ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
           ctx.lineWidth = 0.8;
@@ -4272,8 +6210,9 @@
             if (entry.isOwned) {
               const curDec = expTotalToLevelAndExp(curTotal);
               const curLv = curDec.level;
-              if (curLv >= 50) {
-                basePct = entry.startLv >= 50 ? 1 : 0;
+              const isMaxedNow = curLv >= 50;
+              if (isMaxedNow) {
+                basePct = 0;
                 segPct = 1;
                 infoTxt = t.goLvMax ? t.goLvMax(50) : 'Lv.50 · MAX';
               } else {
@@ -4281,7 +6220,7 @@
                 basePct = curLv === entry.startLv ? Math.max(0, Math.min(1, entry.startExp / need)) : 0;
                 segPct = Math.max(0, Math.min(1, curDec.exp / need));
                 const remExp = Math.max(0, Math.ceil(need - curDec.exp));
-                infoTxt = t.goLvExpLeft ? t.goLvExpLeft(curLv, remExp.toLocaleString()) : `Lv.${curLv} · ${remExp}`;
+                infoTxt = t.goLvExpLeft ? t.goLvExpLeft(curLv, fmtNum(remExp)) : `Lv.${curLv} · ${fmtNum(remExp)}`;
               }
               didLevelUpNow = entry.leveledUp && curLv > entry.startLv;
               if (didLevelUpNow && !REDUCED_MOTION) {
@@ -4290,105 +6229,167 @@
                   lvFlash = 1 - sinceEnd / 0.65;
                 }
               }
-            } else {
-              const need1 = Math.max(1, EXP_TO_NEXT[1] || 20);
-              basePct = Math.max(0, Math.min(1, entry.startExp / need1));
-              segPct = Math.max(0, Math.min(1, curTotal / need1));
-              infoTxt = t.goLvPending ? t.goLvPending(1) : 'Lv.1 · Locked';
-            }
 
-            // Subtle golden glow wash on the row when leveling up
-            if (lvFlash > 0.02) {
-              ctx.save();
-              ctx.fillStyle = `rgba(255, 224, 102, ${(lvFlash * 0.14).toFixed(3)})`;
-              roundRectPath(ctx, px + 6, ry + 1, innerW - 12, expRowH - 2, 7);
-              ctx.fill();
-              ctx.restore();
-            }
-
-            drawGameOverElementIcon(px + 20, ry + 10.5, entry.pid, elT.main, elT.light);
-
-            // Dragon name (left) + optional brief golden level-up badge
-            ctx.textAlign = 'left';
-            ctx.font = '700 10.2px "Plus Jakarta Sans", -apple-system, sans-serif';
-            const gainTxt = `+${entry.gain.toLocaleString()} EXP`;
-            ctx.font = '800 10.2px "Plus Jakarta Sans", -apple-system, sans-serif';
-            const gainW = ctx.measureText(gainTxt).width;
-            ctx.font = '700 10.2px "Plus Jakarta Sans", -apple-system, sans-serif';
-
-            const lvBadgeTxt = didLevelUpNow ? (t.goLvUpBadge ? t.goLvUpBadge(entry.endLv) : `↑ Lv.${entry.endLv}!`) : '';
-            const badgeReserve = lvBadgeTxt ? (ctx.measureText(lvBadgeTxt).width + 8) : 0;
-            const maxNameW = Math.max(58, innerW - 46 - gainW - badgeReserve - 8);
-            ctx.fillStyle = '#E8F0FF';
-            ctx.fillText(dName, px + 32, ry + 10.5, maxNameW);
-
-            if (lvBadgeTxt) {
-              const nameShownW = Math.min(ctx.measureText(dName).width, maxNameW);
-              const bxLv = px + 32 + nameShownW + 6;
-              ctx.save();
-              if (!REDUCED_MOTION && lvFlash > 0.05) {
-                ctx.shadowColor = 'rgba(255, 224, 102, 0.72)';
-                ctx.shadowBlur = 7 * lvFlash;
+              // Subtle golden glow wash on the row when leveling up
+              if (lvFlash > 0.02) {
+                ctx.save();
+                ctx.fillStyle = `rgba(255, 224, 102, ${(lvFlash * 0.14).toFixed(3)})`;
+                roundRectPath(ctx, px + 6, ry + 1, innerW - 12, expRowH - 2, 7);
+                ctx.fill();
+                ctx.restore();
               }
-              ctx.font = '800 9.6px "Plus Jakarta Sans", -apple-system, sans-serif';
-              ctx.fillStyle = '#FFE46B';
-              ctx.fillText(lvBadgeTxt, bxLv, ry + 10.5);
-              ctx.restore();
-            }
 
-            // Right-aligned earned EXP for this dragon
-            ctx.textAlign = 'right';
-            ctx.font = '800 10.2px "Plus Jakarta Sans", -apple-system, sans-serif';
-            ctx.fillStyle = elT.bright;
-            ctx.fillText(gainTxt, px + innerW - 14, ry + 10.5);
+              drawGameOverElementIcon(px + 20, ry + 11.5, entry.pid, elT.main, elT.light);
 
-            // Progress bar (left side) showing base level progress + bright animated gain
-            const barY = ry + 19.5;
-            const barH = 5.5;
-            ctx.fillStyle = 'rgba(12, 18, 42, 0.94)';
-            roundRectPath(ctx, ebx, barY, barW, barH, 2.75);
-            ctx.fill();
-            ctx.strokeStyle = lvFlash > 0.05 ? `rgba(255, 224, 102, ${(0.35 + lvFlash * 0.55).toFixed(2)})` : 'rgba(255, 255, 255, 0.09)';
-            ctx.lineWidth = lvFlash > 0.05 ? 1.0 : 0.6;
-            ctx.stroke();
+              const showGainTxt = entry.gain > 0 || !isMaxedNow;
+              const gainTxt = `+${fmtNum(entry.gain)} EXP`;
+              ctx.textAlign = 'left';
+              ctx.font = '800 10.2px "Plus Jakarta Sans", -apple-system, sans-serif';
+              const gainW = showGainTxt ? ctx.measureText(gainTxt).width : 0;
+              ctx.font = '700 10.2px "Plus Jakarta Sans", -apple-system, sans-serif';
 
-            // Base progress before this match (slightly softer)
-            if (basePct > 0.01) {
-              ctx.save();
-              ctx.globalAlpha = 0.58;
-              ctx.fillStyle = elT.main;
-              roundRectPath(ctx, ebx, barY, Math.max(4, barW * basePct), barH, 2.75);
-              ctx.fill();
-              ctx.restore();
-            }
+              const lvBadgeTxt = didLevelUpNow ? (t.goLvUpBadge ? t.goLvUpBadge(entry.endLv) : `↑ Lv.${entry.endLv}!`) : '';
+              const badgeReserve = lvBadgeTxt ? (ctx.measureText(lvBadgeTxt).width + 8) : 0;
+              const maxNameW = Math.max(58, innerW - 46 - gainW - badgeReserve - 8);
+              ctx.fillStyle = isMaxedNow ? '#F4FAFF' : '#E8F0FF';
+              ctx.fillText(dName, px + 32, ry + 11.5, maxNameW);
 
-            // Total animated progress (highlights newly gained portion brightly)
-            if (segPct > 0.01) {
-              ctx.save();
-              if (!REDUCED_MOTION && (activeFill || lvFlash > 0.05)) {
-                ctx.shadowColor = lvFlash > 0.05 ? 'rgba(255, 228, 107, 0.68)' : elT.bright;
-                ctx.shadowBlur = lvFlash > 0.05 ? 8 : 5;
+              if (lvBadgeTxt) {
+                const nameShownW = Math.min(ctx.measureText(dName).width, maxNameW);
+                const bxLv = px + 32 + nameShownW + 6;
+                ctx.save();
+                if (!REDUCED_MOTION && lvFlash > 0.05) {
+                  ctx.shadowColor = 'rgba(255, 224, 102, 0.72)';
+                  ctx.shadowBlur = 7 * lvFlash;
+                }
+                ctx.font = '800 9.6px "Plus Jakarta Sans", -apple-system, sans-serif';
+                ctx.fillStyle = '#FFE46B';
+                ctx.fillText(lvBadgeTxt, bxLv, ry + 11.5);
+                ctx.restore();
               }
-              const ebg = ctx.createLinearGradient(ebx, barY, ebx + barW, barY);
-              if (lvFlash > 0.15) {
-                ebg.addColorStop(0, elT.bright);
-                ebg.addColorStop(0.6, '#FFE678');
-                ebg.addColorStop(1, '#FFFFFF');
+
+              // Right-aligned earned EXP for this dragon (hidden for LV.50 dragons with 0 gain)
+              if (showGainTxt) {
+                ctx.textAlign = 'right';
+                ctx.font = '800 10.2px "Plus Jakarta Sans", -apple-system, sans-serif';
+                ctx.fillStyle = entry.gain > 0 ? elT.bright : 'rgba(176, 192, 224, 0.56)';
+                ctx.fillText(gainTxt, px + innerW - 14, ry + 11.5);
+              }
+
+              // Progress bar (left side)
+              const barH = isMaxedNow ? 6.2 : 5.5;
+              const barY = ry + (isMaxedNow ? 20.6 : 21);
+              if (isMaxedNow) {
+                drawHoloMaxBar(ebx, barY, barW, barH, barH / 2, i * 0.19);
+                drawHoloMaxText(
+                  infoTxt,
+                  px + innerW - 14,
+                  barY + barH / 2 + 0.3,
+                  infoW,
+                  '800 9.3px "Plus Jakarta Sans", -apple-system, sans-serif',
+                  i * 0.21
+                );
               } else {
-                ebg.addColorStop(0, elT.main);
-                ebg.addColorStop(1, elT.bright);
+                ctx.fillStyle = 'rgba(12, 18, 42, 0.94)';
+                roundRectPath(ctx, ebx, barY, barW, barH, 2.75);
+                ctx.fill();
+                ctx.strokeStyle = lvFlash > 0.05 ? `rgba(255, 224, 102, ${(0.35 + lvFlash * 0.55).toFixed(2)})` : 'rgba(255, 255, 255, 0.09)';
+                ctx.lineWidth = lvFlash > 0.05 ? 1.0 : 0.6;
+                ctx.stroke();
+
+                if (basePct > 0.01) {
+                  ctx.save();
+                  ctx.globalAlpha = 0.58;
+                  ctx.fillStyle = elT.main;
+                  roundRectPath(ctx, ebx, barY, Math.max(4, barW * basePct), barH, 2.75);
+                  ctx.fill();
+                  ctx.restore();
+                }
+                if (segPct > 0.01) {
+                  ctx.save();
+                  if (!REDUCED_MOTION && (activeFill || lvFlash > 0.05)) {
+                    ctx.shadowColor = lvFlash > 0.05 ? 'rgba(255, 228, 107, 0.68)' : elT.bright;
+                    ctx.shadowBlur = lvFlash > 0.05 ? 8 : 5;
+                  }
+                  const ebg = ctx.createLinearGradient(ebx, barY, ebx + barW, barY);
+                  if (lvFlash > 0.15) {
+                    ebg.addColorStop(0, elT.bright);
+                    ebg.addColorStop(0.6, '#FFE678');
+                    ebg.addColorStop(1, '#FFFFFF');
+                  } else {
+                    ebg.addColorStop(0, elT.main);
+                    ebg.addColorStop(1, elT.bright);
+                  }
+                  ctx.fillStyle = ebg;
+                  roundRectPath(ctx, ebx, barY, Math.max(4, barW * segPct), barH, 2.75);
+                  ctx.fill();
+                  ctx.restore();
+                }
+
+                // Level + remaining EXP right beside the bar
+                ctx.textAlign = 'right';
+                ctx.font = didLevelUpNow ? '800 9.1px "Plus Jakarta Sans", -apple-system, sans-serif' : '600 9.0px "Plus Jakarta Sans", -apple-system, sans-serif';
+                ctx.fillStyle = didLevelUpNow ? '#FFE47A' : 'rgba(210, 226, 255, 0.86)';
+                ctx.fillText(infoTxt, px + innerW - 14, barY + barH / 2 + 0.3, infoW);
               }
-              ctx.fillStyle = ebg;
-              roundRectPath(ctx, ebx, barY, Math.max(4, barW * segPct), barH, 2.75);
+            } else {
+              // Locked dragon: empty 0% bar, NO EXP gain, clickable UNLOCK THE DRAGON ad box on the right
+              drawGameOverElementIcon(px + 20, ry + 11.5, entry.pid, elT.main, elT.light);
+
+              const unlockLabel = t.goUnlockDragon || 'UNLOCK THE DRAGON';
+              const ubW = Math.min(138, Math.max(106, Math.round(innerW * 0.45)));
+              const ubH = 22;
+              const ubX = px + innerW - 12 - ubW;
+              const ubY = ry + (expRowH - ubH) / 2;
+              const maxNameW = Math.max(54, ubX - (px + 32) - 8);
+
+              ctx.textAlign = 'left';
+              ctx.font = '700 10.2px "Plus Jakarta Sans", -apple-system, sans-serif';
+              ctx.fillStyle = 'rgba(204, 216, 240, 0.72)';
+              ctx.fillText(dName, px + 32, ry + 11.5, maxNameW);
+
+              // Empty dark progress bar track (strictly 0% fill)
+              const lockedBarW = Math.max(48, ubX - ebx - 10);
+              const barY = ry + 21;
+              const barH = 5.0;
+              ctx.fillStyle = 'rgba(12, 18, 42, 0.78)';
+              roundRectPath(ctx, ebx, barY, lockedBarW, barH, 2.5);
               ctx.fill();
+              ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+              ctx.lineWidth = 0.6;
+              ctx.stroke();
+
+              // Golden-rimmed clickable Unlock the Dragon pill button
+              layout.goUnlockBtns.push({ pid: entry.pid, x: ubX, y: ubY, w: ubW, h: ubH });
+              ctx.save();
+              const ug = ctx.createLinearGradient(ubX, ubY, ubX, ubY + ubH);
+              ug.addColorStop(0, '#FFF1A8');
+              ug.addColorStop(0.55, '#E4B13E');
+              ug.addColorStop(1, '#B37B12');
+              ctx.fillStyle = ug;
+              roundRectPath(ctx, ubX, ubY, ubW, ubH, 7);
+              ctx.fill();
+              ctx.strokeStyle = 'rgba(255, 247, 204, 0.85)';
+              ctx.lineWidth = 0.9;
+              ctx.stroke();
+
+              // Mini video play triangle icon on the left side of the pill
+              const iconCx = ubX + 10;
+              const iconCy = ubY + ubH / 2;
+              ctx.fillStyle = '#241600';
+              ctx.beginPath();
+              ctx.moveTo(iconCx - 2.6, iconCy - 3.6);
+              ctx.lineTo(iconCx - 2.6, iconCy + 3.6);
+              ctx.lineTo(iconCx + 3.8, iconCy);
+              ctx.closePath();
+              ctx.fill();
+
+              ctx.textAlign = 'center';
+              ctx.font = '800 8.2px "Plus Jakarta Sans", -apple-system, sans-serif';
+              ctx.fillStyle = '#241600';
+              ctx.fillText(unlockLabel, ubX + 10 + (ubW - 14) / 2, ubY + ubH / 2 + 0.5, ubW - 22);
               ctx.restore();
             }
-
-            // Level + remaining EXP right beside the bar
-            ctx.textAlign = 'right';
-            ctx.font = didLevelUpNow ? '800 9.1px "Plus Jakarta Sans", -apple-system, sans-serif' : '600 9.0px "Plus Jakarta Sans", -apple-system, sans-serif';
-            ctx.fillStyle = didLevelUpNow ? '#FFE47A' : 'rgba(210, 226, 255, 0.86)';
-            ctx.fillText(infoTxt, px + innerW - 14, barY + barH / 2 + 0.3, infoW);
           }
         } else {
           // Fallback single row when +0 EXP earned (shows closest non-maxed owned dragon or egg charge)
@@ -4423,7 +6424,7 @@
             if (bestCandidate) {
               trackedPetId = bestCandidate.pid;
               const dName = (t.dragonNames && t.dragonNames[bestCandidate.pid]) || PET_MAP[bestCandidate.pid].enName;
-              evoText = t.goNextEvo(dName, bestCandidate.needTotal.toLocaleString());
+              evoText = t.goNextEvo(dName, fmtNum(bestCandidate.needTotal));
               evoPct = bestCandidate.pct;
             } else {
               trackedPetId = ownedIds[0];
@@ -4440,34 +6441,41 @@
           ctx.fillStyle = '#E8F0FF';
           ctx.fillText(t.goDragonExpLabel, px + 33, dy + 17);
 
-          ctx.textAlign = 'right';
-          ctx.font = '800 11.5px "Plus Jakarta Sans", -apple-system, sans-serif';
-          ctx.fillStyle = totalRunExp > 0 ? elTheme.bright : '#94A3B8';
-          ctx.fillText(`+${totalRunExp.toLocaleString()} EXP`, px + innerW - 14, dy + 17);
+          const allOwnedMax = ownedIds.length > 0 && evoPct >= 1 && evoText === t.goAllMax;
+          if (totalRunExp > 0) {
+            ctx.textAlign = 'right';
+            ctx.font = '800 11.5px "Plus Jakarta Sans", -apple-system, sans-serif';
+            ctx.fillStyle = elTheme.bright;
+            ctx.fillText(`+${fmtNum(totalRunExp)} EXP`, px + innerW - 14, dy + 17);
+          }
 
           ctx.textAlign = 'left';
           ctx.font = '600 10.5px "Plus Jakarta Sans", -apple-system, sans-serif';
-          ctx.fillStyle = 'rgba(220, 232, 255, 0.88)';
+          ctx.fillStyle = allOwnedMax ? '#FFFFFF' : 'rgba(220, 232, 255, 0.88)';
           ctx.fillText(evoText, px + 14, dy + 34, innerW - 28);
 
           const eby = dy + 44;
-          ctx.fillStyle = 'rgba(12, 18, 42, 0.92)';
-          roundRectPath(ctx, ebx, eby, ebw, 7, 3.5);
-          ctx.fill();
-          ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
-          ctx.lineWidth = 0.8;
-          ctx.stroke();
-          if (evoPct > 0.01) {
-            const ebg = ctx.createLinearGradient(ebx, eby, ebx + ebw, eby);
-            ebg.addColorStop(0, elTheme.main);
-            ebg.addColorStop(1, elTheme.bright);
-            ctx.fillStyle = ebg;
-            roundRectPath(ctx, ebx, eby, Math.max(7, ebw * evoPct), 7, 3.5);
+          if (allOwnedMax) {
+            drawHoloMaxBar(ebx, eby, ebw, 7, 3.5, 0);
+          } else {
+            ctx.fillStyle = 'rgba(12, 18, 42, 0.92)';
+            roundRectPath(ctx, ebx, eby, ebw, 7, 3.5);
             ctx.fill();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+            ctx.lineWidth = 0.8;
+            ctx.stroke();
+            if (evoPct > 0.01) {
+              const ebg = ctx.createLinearGradient(ebx, eby, ebx + ebw, eby);
+              ebg.addColorStop(0, elTheme.main);
+              ebg.addColorStop(1, elTheme.bright);
+              ctx.fillStyle = ebg;
+              roundRectPath(ctx, ebx, eby, Math.max(7, ebw * evoPct), 7, 3.5);
+              ctx.fill();
+            }
           }
         }
 
-        // Enlarged Gold summary with gleaming coin icon counting 0 -> earned + Best Combo (safe at 360px in all 4 languages)
+        // Gold summary (with dragon coin image counting 0 -> earned) OR centered enlarged Max Combo when no gold earned
         const sy = dy + expBoxH + summaryTopGap;
         const runGold = Math.max(0, Math.round(Number(state.runGoldEarned) || 0));
         const runMaxCombo = Math.max(0, Math.round(Number(state.runMaxCombo) || 0));
@@ -4483,61 +6491,69 @@
           }
         }
 
-        const goldLabel = t.goGoldSummary ? t.goGoldSummary(dispGold.toLocaleString()) : `+${dispGold} Gold`;
-        const comboLabel = t.goComboSummary ? t.goComboSummary(runMaxCombo) : `Combo ×${runMaxCombo}`;
+        const showGold = runGold > 0;
         const showCombo = runMaxCombo >= 2;
+        const comboLabel = t.goComboSummary ? t.goComboSummary(fmtNum(runMaxCombo)) : `Combo ×${fmtNum(runMaxCombo)}`;
 
-        const coinR = 8.2;
-        const coinGap = 6;
-        let goldFontPx = 14.5;
-        let comboFontPx = 10.5;
-        ctx.font = `800 ${goldFontPx}px "Plus Jakarta Sans", -apple-system, sans-serif`;
-        let goldTxtW = ctx.measureText(goldLabel).width;
-        ctx.font = `700 ${comboFontPx}px "Plus Jakarta Sans", -apple-system, sans-serif`;
-        const dotW = showCombo ? (ctx.measureText('·').width + 16) : 0;
-        let comboTxtW = showCombo ? ctx.measureText(comboLabel).width : 0;
-        const totalRowW = coinR * 2 + coinGap + goldTxtW + dotW + comboTxtW;
-        if (totalRowW > innerW - 4) {
-          const shrink = (innerW - 4) / Math.max(1, totalRowW);
-          goldFontPx = Math.max(11.5, goldFontPx * shrink);
-          comboFontPx = Math.max(9.2, comboFontPx * shrink);
+        if (showGold) {
+          const goldLabel = t.goGoldSummary ? t.goGoldSummary(fmtNum(dispGold)) : `+${fmtNum(dispGold)} Gold`;
+          const coinR = 9.4;
+          const coinGap = 6;
+          let goldFontPx = 15.0;
+          let comboFontPx = 11.0;
+          ctx.font = `800 ${goldFontPx}px "Plus Jakarta Sans", -apple-system, sans-serif`;
+          let goldTxtW = ctx.measureText(goldLabel).width;
+          ctx.font = `700 ${comboFontPx}px "Plus Jakarta Sans", -apple-system, sans-serif`;
+          const dotW = showCombo ? (ctx.measureText('·').width + 16) : 0;
+          let comboTxtW = showCombo ? ctx.measureText(comboLabel).width : 0;
+          const totalRowW = coinR * 2 + coinGap + goldTxtW + dotW + comboTxtW;
+          if (totalRowW > innerW - 4) {
+            const shrink = (innerW - 4) / Math.max(1, totalRowW);
+            goldFontPx = Math.max(11.5, goldFontPx * shrink);
+            comboFontPx = Math.max(9.2, comboFontPx * shrink);
+            ctx.font = `800 ${goldFontPx.toFixed(1)}px "Plus Jakarta Sans", -apple-system, sans-serif`;
+            goldTxtW = ctx.measureText(goldLabel).width;
+            ctx.font = `700 ${comboFontPx.toFixed(1)}px "Plus Jakarta Sans", -apple-system, sans-serif`;
+            comboTxtW = showCombo ? ctx.measureText(comboLabel).width : 0;
+          }
+          const goldBlockW = coinR * 2 + coinGap + goldTxtW;
+          const finalTotalW = goldBlockW + (showCombo ? dotW + comboTxtW : 0);
+          const rowLeftX = midX - finalTotalW / 2;
+
+          ctx.save();
+          const goldCenterX = rowLeftX + goldBlockW / 2;
+          ctx.translate(goldCenterX, sy);
+          ctx.scale(goldPop, goldPop);
+          drawMiniGoldCoin(-goldBlockW / 2 + coinR, 0, coinR);
+          ctx.textAlign = 'left';
           ctx.font = `800 ${goldFontPx.toFixed(1)}px "Plus Jakarta Sans", -apple-system, sans-serif`;
-          goldTxtW = ctx.measureText(goldLabel).width;
-          ctx.font = `700 ${comboFontPx.toFixed(1)}px "Plus Jakarta Sans", -apple-system, sans-serif`;
-          comboTxtW = showCombo ? ctx.measureText(comboLabel).width : 0;
-        }
-        const goldBlockW = coinR * 2 + coinGap + goldTxtW;
-        const finalTotalW = goldBlockW + (showCombo ? dotW + comboTxtW : 0);
-        const rowLeftX = midX - finalTotalW / 2;
-
-        // Animated gold block with gleaming coin icon
-        ctx.save();
-        const goldCenterX = rowLeftX + goldBlockW / 2;
-        ctx.translate(goldCenterX, sy);
-        ctx.scale(goldPop, goldPop);
-        drawMiniGoldCoin(-goldBlockW / 2 + coinR, 0, coinR);
-        ctx.textAlign = 'left';
-        ctx.font = `800 ${goldFontPx.toFixed(1)}px "Plus Jakarta Sans", -apple-system, sans-serif`;
-        if (runGold > 0) {
-          ctx.shadowColor = 'rgba(255, 212, 72, 0.42)';
+          ctx.shadowColor = 'rgba(255, 212, 72, 0.45)';
           ctx.shadowBlur = 7;
           ctx.fillStyle = '#FFE47A';
-        } else {
-          ctx.fillStyle = '#94A3B8';
-        }
-        ctx.fillText(goldLabel, -goldBlockW / 2 + coinR * 2 + coinGap, 0.8);
-        ctx.restore();
+          ctx.fillText(goldLabel, -goldBlockW / 2 + coinR * 2 + coinGap, 0.8);
+          ctx.restore();
 
-        if (showCombo) {
+          if (showCombo) {
+            ctx.textAlign = 'center';
+            ctx.font = '700 11px "Plus Jakarta Sans", -apple-system, sans-serif';
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+            ctx.fillText('·', rowLeftX + goldBlockW + dotW / 2, sy + 0.5);
+
+            ctx.textAlign = 'left';
+            ctx.font = `700 ${comboFontPx.toFixed(1)}px "Plus Jakarta Sans", -apple-system, sans-serif`;
+            ctx.fillStyle = '#9CEEFF';
+            ctx.fillText(comboLabel, rowLeftX + goldBlockW + dotW, sy + 0.5);
+          }
+        } else if (showCombo) {
+          // No gold earned: center and enlarge Max Combo prominently
+          ctx.save();
           ctx.textAlign = 'center';
-          ctx.font = '700 11px "Plus Jakarta Sans", -apple-system, sans-serif';
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
-          ctx.fillText('·', rowLeftX + goldBlockW + dotW / 2, sy + 0.5);
-
-          ctx.textAlign = 'left';
-          ctx.font = `700 ${comboFontPx.toFixed(1)}px "Plus Jakarta Sans", -apple-system, sans-serif`;
-          ctx.fillStyle = '#9CEEFF';
-          ctx.fillText(comboLabel, rowLeftX + goldBlockW + dotW, sy + 0.5);
+          ctx.font = '800 16.5px "Cinzel", Georgia, serif';
+          ctx.shadowColor = 'rgba(92, 224, 255, 0.45)';
+          ctx.shadowBlur = 10;
+          ctx.fillStyle = '#A8F2FF';
+          ctx.fillText(comboLabel, midX, sy + 0.5, innerW - 12);
+          ctx.restore();
         }
 
         // Double gold-rimmed pill buttons matching reference image_52d7faf0.png faithfully in Cinzel
@@ -4713,65 +6729,47 @@
       }
 
       function render() {
-        ctx.save();
-        ctx.setTransform(layout.dpr, 0, 0, layout.dpr, 0, 0);
-
-        if (!REDUCED_MOTION && state.shakeTime > 0 && state.shakeDuration > 0) {
-          const mag = state.shakePower * (state.shakeTime / state.shakeDuration);
-          ctx.translate((Math.random() - 0.5) * 2 * mag, (Math.random() - 0.5) * 2 * mag);
+        if (!ctx) return;
+        if (
+          !layout.w || !layout.h || layout.w <= 1 || layout.h <= 1 ||
+          !canvas || canvas.width <= 0 || canvas.height <= 0
+        ) {
+          if (typeof computeLayout === 'function') computeLayout();
         }
+        ctx.save();
+        try {
+          ctx.setTransform(layout.dpr || 1, 0, 0, layout.dpr || 1, 0, 0);
 
-        drawBackground();
-        drawHeaderHUD();
-        drawUpperStage();
-        drawShockwaves();
-        drawBoard();
-        drawPowerStrip();
-        drawDock();
-        drawOnboardingHand();
-        drawReturningAndDragged();
-        drawDragonCinematic();
-        drawProjectilesAndLightnings();
-        drawOrbs();
-        drawParticles();
-        drawFloatingTexts();
-        drawComboBanner();
-        drawAdminPanel();
-        drawHatchRevealModal();
-        drawGameOverModal();
-        drawToast();
+          if (!REDUCED_MOTION && state.shakeTime > 0 && state.shakeDuration > 0) {
+            const mag = state.shakePower * (state.shakeTime / state.shakeDuration);
+            ctx.translate((Math.random() - 0.5) * 2 * mag, (Math.random() - 0.5) * 2 * mag);
+          }
 
-        ctx.restore();
+          drawBackground();
+          drawHeaderHUD();
+          drawUpperStage();
+          drawShockwaves();
+          drawBoard();
+          drawPowerStrip();
+          drawDock();
+          drawOnboardingHand();
+          drawReturningAndDragged();
+          drawDragonCinematic();
+          drawProjectilesAndLightnings();
+          drawOrbs();
+          drawParticles();
+          drawFloatingTexts();
+          drawComboBanner();
+          drawAdminPanel();
+          drawHatchRevealModal();
+          drawGameOverModal();
+          drawToast();
+        } finally {
+          ctx.restore();
+        }
       }
 
       function drawComboBanner() {
-        // Subtle 3-pip combo streak indicator along top center of the board (always visible during active streak!)
-        if (state.combo >= 1 && state.streakTurnsLeft > 0) {
-          const totalPips = Math.max(3, state.streakTurnsLeft);
-          const pipGap = 11;
-          const startX = layout.boardX + layout.boardW / 2 - ((totalPips - 1) * pipGap) / 2;
-          const pipY = layout.boardY - 7;
-          const tierColors = ['#3AE8FF', '#3EFFA4', '#FFD43B', '#FF7C29', '#D25BFF', '#FFE066'];
-          const pipColor = tierColors[Math.min(tierColors.length - 1, Math.max(0, (state.comboBestRank || 1) - 1))];
-          ctx.save();
-          for (let i = 0; i < totalPips; i++) {
-            const lit = i < state.streakTurnsLeft;
-            const px = startX + i * pipGap;
-            ctx.beginPath();
-            ctx.arc(px, pipY, lit ? 3.4 : 2.6, 0, Math.PI * 2);
-            if (lit) {
-              ctx.fillStyle = pipColor;
-              ctx.shadowColor = pipColor;
-              ctx.shadowBlur = 8;
-              ctx.fill();
-            } else {
-              ctx.shadowBlur = 0;
-              ctx.fillStyle = 'rgba(255,255,255,0.18)';
-              ctx.fill();
-            }
-          }
-          ctx.restore();
-        }
         const b = state.comboBanner;
         if (!b) return;
         const u = b.t / b.dur;

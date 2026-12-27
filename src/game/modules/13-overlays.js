@@ -48,6 +48,7 @@
         settingsStyleIcon: document.getElementById('settingsStyleIcon'),
         settingsStyleName: document.getElementById('settingsStyleName'),
         settingsStyleMenu: document.getElementById('settingsStyleMenu'),
+        settingsHudFrameLabel: document.getElementById('settingsHudFrameLabel'),
         blockStylePickerOverlay: document.getElementById('blockStylePickerOverlay'),
         bspTitle: document.getElementById('bspTitle'),
         bspSub: document.getElementById('bspSub'),
@@ -81,10 +82,8 @@
         shopGrid: document.getElementById('shopGrid'),
         shopPromoBtn: document.getElementById('shopPromoBtn'),
         shopPromoBtnLabel: document.getElementById('shopPromoBtnLabel'),
+        shopAdminBtn: document.getElementById('shopAdminBtn'),
         loadingScreen: document.getElementById('loadingScreen'),
-        loadingFill: document.getElementById('loadingFill'),
-        loadingPct: document.getElementById('loadingPct'),
-        loadingSub: document.getElementById('loadingSub'),
         privacyOpenBtn: document.getElementById('privacyOpenBtn'),
         privacyOverlay: document.getElementById('privacyOverlay'),
         privacyTitle: document.getElementById('privacyTitle'),
@@ -99,6 +98,19 @@
         qDailyPane: document.getElementById('qDailyPane'),
         qSeasonPane: document.getElementById('qSeasonPane'),
         qBadgesPane: document.getElementById('qBadgesPane'),
+        rankingOverlay: document.getElementById('rankingOverlay'),
+        rankTitle: document.getElementById('rankTitle'),
+        rankCloseBtn: document.getElementById('rankCloseBtn'),
+        rankWeekBadge: document.getElementById('rankWeekBadge'),
+        rankResetTimer: document.getElementById('rankResetTimer'),
+        rankTabScoreBtn: document.getElementById('rankTabScoreBtn'),
+        rankTabArenaBtn: document.getElementById('rankTabArenaBtn'),
+        rankArenaInfoStrip: document.getElementById('rankArenaInfoStrip'),
+        rankArenaRulesTxt: document.getElementById('rankArenaRulesTxt'),
+        rankArenaCapChip: document.getElementById('rankArenaCapChip'),
+        rankRewardsTitle: document.getElementById('rankRewardsTitle'),
+        rankBody: document.getElementById('rankBody'),
+        rankFooterMe: document.getElementById('rankFooterMe'),
         heroBackBtn: document.getElementById('heroBackBtn'),
         heroEnterHint: document.getElementById('heroEnterHint'),
         helaineCardMeta: document.getElementById('helaineCardMeta'),
@@ -168,11 +180,19 @@
         delCaptchaInput: document.getElementById('delCaptchaInput'),
         delErrorText: document.getElementById('delErrorText'),
         delCancelBtn: document.getElementById('delCancelBtn'),
-        delConfirmBtn: document.getElementById('delConfirmBtn')
+        delConfirmBtn: document.getElementById('delConfirmBtn'),
+        restartConfirmOverlay: document.getElementById('restartConfirmOverlay'),
+        restartConfirmTitle: document.getElementById('restartConfirmTitle'),
+        restartConfirmBody: document.getElementById('restartConfirmBody'),
+        restartConfirmCloseBtn: document.getElementById('restartConfirmCloseBtn'),
+        restartConfirmNoBtn: document.getElementById('restartConfirmNoBtn'),
+        restartConfirmYesBtn: document.getElementById('restartConfirmYesBtn')
       };
 
       let adIntervalTimer = null;
       let loadingIntervalTimer = null;
+      let loadingPhaseTimer = null;
+      let loadingFlashTimer = null;
       let shopOpenedFromGameOver = false;
       let promoOpenedFromShop = false;
 
@@ -247,6 +267,11 @@
         if (titleArtNode && currentArtBase !== targetArt) {
           titleArtNode.setAttribute('src', targetArt);
         }
+        const titleArtBgNode = document.getElementById('titleArtBg');
+        const currentBgBase = (titleArtBgNode?.getAttribute('src') || '').replace(/[?&]_rt=\d+/, '');
+        if (titleArtBgNode && currentBgBase !== targetArt) {
+          titleArtBgNode.setAttribute('src', targetArt);
+        }
         const titlePlayTextCutout = document.getElementById('titlePlayTextCutout');
         const currentBtnBase = (titlePlayTextCutout?.getAttribute('src') || '').replace(/[?&]_rt=\d+/, '');
         if (titlePlayTextCutout && currentBtnBase !== targetBtnText) {
@@ -297,6 +322,8 @@
         if (dom.settingsLangLabel) dom.settingsLangLabel.textContent = t.language;
         if (dom.settingsBlockStyleLabel) dom.settingsBlockStyleLabel.textContent = t.blockStyle;
         if (dom.settingsStyleMenu) dom.settingsStyleMenu.setAttribute('aria-label', t.blockStyle);
+        if (dom.settingsHudFrameLabel) dom.settingsHudFrameLabel.textContent = t.hudFrameStyle || 'Portrait Frame';
+        if (typeof syncHudFrameUI === 'function') syncHudFrameUI();
         if (dom.bspTitle) dom.bspTitle.textContent = t.pickBlockStyleTitle;
         if (dom.bspSub) dom.bspSub.textContent = t.pickBlockStyleSub;
         if (dom.bspConfirmBtn) dom.bspConfirmBtn.textContent = t.pickBlockStyleConfirm;
@@ -319,6 +346,10 @@
         if (dom.delCaptchaLabel) dom.delCaptchaLabel.textContent = t.delCaptchaLabel;
         if (dom.delCancelBtn) dom.delCancelBtn.textContent = t.delCancelBtn;
         if (dom.delConfirmBtn) dom.delConfirmBtn.textContent = delBusy ? t.delDeleting : t.delConfirmBtn;
+        if (dom.restartConfirmTitle) dom.restartConfirmTitle.textContent = t.restartConfirmTitle;
+        if (dom.restartConfirmBody) dom.restartConfirmBody.textContent = t.restartConfirmBody;
+        if (dom.restartConfirmNoBtn) dom.restartConfirmNoBtn.textContent = t.restartNo;
+        if (dom.restartConfirmYesBtn) dom.restartConfirmYesBtn.textContent = t.restartYes;
         if (dom.authBackToHeroBtn) {
           dom.authBackToHeroBtn.textContent = `← ${state.authReturnTo === 'TITLE' ? t.authBackToTitle : t.authBackToHero}`;
         }
@@ -379,38 +410,47 @@
         syncSettingsUI();
       }
 
+      const VALID_SCREENS = new Set(['TITLE', 'LOADING', 'HERO_SELECT', 'AUTH', 'NICKNAME', 'PLAYING']);
       function setScreen(screenName) {
-        state.screen = screenName;
-        dom.titleScreen.classList.toggle('active', screenName === 'TITLE');
-        if (screenName === 'TITLE' && typeof layoutTitlePlayHotspot === 'function') layoutTitlePlayHotspot();
-        if (screenName === 'TITLE' && dom.titleSignInBtn) {
+        const nextScreen = VALID_SCREENS.has(screenName) ? screenName : 'TITLE';
+        state.screen = nextScreen;
+        dom.titleScreen.classList.toggle('active', nextScreen === 'TITLE');
+        if (nextScreen === 'TITLE' && typeof layoutTitlePlayHotspot === 'function') layoutTitlePlayHotspot();
+        if (nextScreen === 'TITLE' && dom.titleSignInBtn) {
           dom.titleSignInBtn.style.display = hasActiveAuthUser() ? 'none' : 'inline-flex';
         }
-        if (screenName !== 'TITLE') dom.titleScreen.classList.remove('title-leaving');
+        if (nextScreen !== 'TITLE') dom.titleScreen.classList.remove('title-leaving');
+        if (nextScreen !== 'TITLE' && nextScreen !== 'LOADING' && titlePlayTimer) {
+          clearTimeout(titlePlayTimer);
+          titlePlayTimer = null;
+          titlePlayTransitioning = false;
+        }
         if (dom.loadingScreen) {
-          dom.loadingScreen.classList.toggle('active', screenName === 'LOADING');
-          if (screenName !== 'LOADING') dom.loadingScreen.classList.remove('loading-cinematic-enter');
+          dom.loadingScreen.classList.toggle('active', nextScreen === 'LOADING');
+          if (nextScreen !== 'LOADING') {
+            dom.loadingScreen.classList.remove('loading-cinematic-enter', 'is-surging');
+          }
         }
-        dom.heroSelectScreen.classList.toggle('active', screenName === 'HERO_SELECT');
-        if (screenName !== 'HERO_SELECT') dom.heroSelectScreen.classList.remove('cinematic-reveal');
-        if (dom.authScreen) dom.authScreen.classList.toggle('active', screenName === 'AUTH');
+        dom.heroSelectScreen.classList.toggle('active', nextScreen === 'HERO_SELECT');
+        if (nextScreen !== 'HERO_SELECT') dom.heroSelectScreen.classList.remove('cinematic-reveal');
+        if (dom.authScreen) dom.authScreen.classList.toggle('active', nextScreen === 'AUTH');
         if (dom.nicknameScreen) {
-          dom.nicknameScreen.classList.toggle('active', screenName === 'NICKNAME');
-          if (screenName !== 'NICKNAME') dom.nicknameScreen.classList.remove('cinematic-reveal');
+          dom.nicknameScreen.classList.toggle('active', nextScreen === 'NICKNAME');
+          if (nextScreen !== 'NICKNAME') dom.nicknameScreen.classList.remove('cinematic-reveal');
         }
-        if (screenName !== 'PLAYING') {
+        if (nextScreen !== 'PLAYING') {
           state.drag = null;
           state.bombMode = false;
         }
-        if (screenName !== 'NICKNAME') {
+        if (nextScreen !== 'NICKNAME') {
           if (typeof setNickLangMenuOpen === 'function') setNickLangMenuOpen(false);
           if (typeof detachNickAutoplayRetry === 'function') detachNickAutoplayRetry();
           try { sound.stopNickVoice(); } catch (_) {}
         }
-        if (screenName === 'HERO_SELECT') {
+        if (nextScreen === 'HERO_SELECT') {
           renderHeroSelectCards();
         }
-        if (screenName === 'AUTH') {
+        if (nextScreen === 'AUTH') {
           try { sound.stopNickVoice(); } catch (_) {}
           syncAuthScreenUI();
           try {
@@ -418,15 +458,23 @@
             sound.preloadNickVoices(hId, state.lang);
           } catch (_) {}
         }
-        if (screenName === 'NICKNAME') {
+        if (nextScreen === 'NICKNAME') {
           try { sound.stopNickVoice(); } catch (_) {}
           const hId = state.selectedHero === 'ban' ? 'ban' : 'helaine';
           pickAndPlayNickLine(hId, false);
         }
-        if (screenName === 'LOADING' || screenName === 'PLAYING') {
+        if (nextScreen === 'LOADING' || nextScreen === 'PLAYING') {
           try { ensureGameplaySpritesPreloaded(); } catch (_) {}
         }
-        if (screenName === 'PLAYING') {
+        if (nextScreen === 'PLAYING') {
+          if (typeof computeLayout === 'function') {
+            try { computeLayout(); } catch (_) {}
+            requestAnimationFrame(() => {
+              if (state.screen === 'PLAYING') {
+                try { computeLayout(); } catch (_) {}
+              }
+            });
+          }
           try { sound.preloadVoices(); } catch (_) {}
           if (state.introPhase === 'NONE' && state.introDone && !state.introPendingBlockPicker && !hasChosenBlockStyle() && state.introPostAuthDone) {
             setTimeout(() => {
@@ -455,7 +503,12 @@
         }
         if (dom.introStepPill) {
           if (isPlayingIntro && state.introPhase === 'GUIDED') {
-            dom.introStepPill.textContent = t.introStepHint(Math.min(5, state.introStep + 1), 5);
+            const p1 = state.tray && state.tray[1];
+            const needsRot = Boolean(p1 && !p1.used && p1.rotatable && p1.requiresRotate);
+            const stepNo = Math.min(5, state.introStep + 1);
+            dom.introStepPill.textContent = needsRot && typeof t.introRotateHint === 'function'
+              ? t.introRotateHint(stepNo, 5)
+              : t.introStepHint(stepNo, 5);
             dom.introStepPill.classList.add('active');
           } else if (isPlayingIntro && state.introPhase === 'TRAP') {
             dom.introStepPill.textContent = t.introTrapHint;
@@ -820,6 +873,7 @@
         if (!state.stats.heroMaxLevels) state.stats.heroMaxLevels = { helaine: 1, ban: 1 };
         state.stats.heroMaxLevels[chosen] = Math.max(Number(state.stats.heroMaxLevels[chosen]) || 1, state.heroLevel);
         state.heroConfirmedV6 = true;
+        ensureHeroStarterDragons(chosen);
         saveProgress();
         syncSettingsUI();
         sound.playPickup();
@@ -1037,7 +1091,7 @@
           <div class="rpg-card">
             <div class="rpg-card-head">
               <span class="rpg-sec-title">${t.combatStatsTitle}</span>
-              <span class="cp-badge">${t.cpLabel(dStats.cp.toLocaleString())}</span>
+              <span class="cp-badge">${t.cpLabel(fmtNum(dStats.cp))}</span>
             </div>
             ${unlocked ? `
               <div class="points-banner ${availPts > 0 ? '' : 'zero'}">
@@ -1167,7 +1221,7 @@
           <div class="rpg-card hero-rpg-card">
             <div class="rpg-card-head">
               <span class="rpg-sec-title" style="font-family:'Cinzel',Georgia,serif;">${t.combatStatsTitle}</span>
-              <span class="cp-badge">${t.cpLabel(hStats.cp.toLocaleString())}</span>
+              <span class="cp-badge">${t.cpLabel(fmtNum(hStats.cp))}</span>
             </div>
             <div class="points-banner ${availPts > 0 ? '' : 'zero'}">
               <span>✦ ${t.statPointsLeft(availPts)}</span>
@@ -1257,18 +1311,18 @@
           <div class="team-mode-bar">
             <button class="team-mode-btn atk ${!isDef ? 'active' : ''}" type="button" data-team-mode="atk">
               <span class="tmb-title">${t.teamAtkTab}</span>
-              <span class="tmb-cp">${t.cpLabel(atkCp.toLocaleString())}</span>
+              <span class="tmb-cp">${t.cpLabel(fmtNum(atkCp))}</span>
             </button>
             <button class="team-mode-btn def ${isDef ? 'active' : ''}" type="button" data-team-mode="def">
               <span class="tmb-title">${t.teamDefTab}</span>
-              <span class="tmb-cp">${t.cpLabel(defCp.toLocaleString())}</span>
+              <span class="tmb-cp">${t.cpLabel(fmtNum(defCp))}</span>
             </button>
           </div>
 
           <div class="rpg-card">
             <div class="rpg-card-head">
               <span class="rpg-sec-title">${isDef ? t.teamDefTab : t.teamAtkTab}</span>
-              <span class="cp-badge">${t.teamTotalCp(totalCp.toLocaleString())}</span>
+              <span class="cp-badge">${t.teamTotalCp(fmtNum(totalCp))}</span>
             </div>
             <div class="team-hero-banner ${isDef ? 'def' : 'atk'}">
               <img src="${hero.eggImg}" alt="${hero.name}" referrerpolicy="no-referrer" />
@@ -1374,9 +1428,10 @@
         dom.settingsHeroName.textContent = hero.name;
         dom.settingsHeroBuff.textContent = `${hId === 'ban' ? t.banBuff : t.helaineBuff} (+10% EXP)`;
 
-        document.querySelectorAll('.lang-btn').forEach((btn) => {
+        document.querySelectorAll('.lang-btn:not(.hud-frame-btn)').forEach((btn) => {
           btn.classList.toggle('active', btn.getAttribute('data-lang') === state.lang);
         });
+        if (typeof syncHudFrameUI === 'function') syncHudFrameUI();
 
         const setToggle = (el, isOn) => {
           el.classList.toggle('on', isOn);
@@ -1581,7 +1636,28 @@
         if (dom.watchAdGoldRow) dom.watchAdGoldRow.classList.remove('show');
         syncSettingsUI();
         syncBlockStyleUI();
+        syncHudFrameUI();
         dom.settingsOverlay.classList.add('active');
+      }
+
+      function syncHudFrameUI() {
+        const t = tr();
+        const cur = typeof normalizeHudFrameStyle === 'function' ? normalizeHudFrameStyle(activeHudFrame) : 'eclipse';
+        const labels = {
+          eclipse: t.hudFrameEclipse || 'Eclipse Moon',
+          aegis: t.hudFrameAegis || 'Winged Aegis',
+          chalice: t.hudFrameChalice || 'Royal Mirror',
+          seraph: t.hudFrameSeraph || 'Seraph Wings',
+          hexcore: t.hudFrameHexcore || 'Hex Relic',
+          crown: t.hudFrameCrown || "King's Crown"
+        };
+        document.querySelectorAll('.hud-frame-btn').forEach((btn) => {
+          const val = btn.getAttribute('data-hud-frame');
+          const active = val === cur;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-checked', active ? 'true' : 'false');
+          btn.textContent = labels[val] || val;
+        });
       }
 
       function closeSettingsOverlay() {
@@ -1744,7 +1820,7 @@
               <span class="sfn">${t.foodNames[f.id]}</span>
               <span class="sfx">+${f.exp} EXP · ${t.foodOwned(state.foods[f.id] || 0)}</span>
               <span class="sfl ${rem <= 0 ? 'empty' : ''}">${t.foodLeftToday(rem, f.dailyLimit)}</span>
-              <span class="sfp"><img class="sfp-coin" src="./assets/game/dragon_coin.webp?v=1" alt="" referrerpolicy="no-referrer" />${f.cost}</span>
+              <span class="sfp"><img class="sfp-coin" src="./assets/game/dragon_coin.webp?v=3" alt="" referrerpolicy="no-referrer" />${f.cost}</span>
             `;
             btn.addEventListener('click', () => {
               if (buyFoodItem(f.id)) renderShopCards();
@@ -1823,6 +1899,7 @@
         state.modal = 'SHOP';
         state.bombMode = false;
         renderShopCards();
+        if (dom.shopAdminBtn) dom.shopAdminBtn.hidden = !state.adminUnlocked;
         dom.shopOverlay.classList.add('active');
       }
 
@@ -1907,6 +1984,57 @@
             const rolledStage = Math.random() < 0.50 ? 1 : 2;
             showToast(`AIR DRAGON · ${getFormName(rolledStage)}`, rolledStage === 2 ? '8×8!' : '6×6!');
             startDragonPowerCinematic(PET_MAP.air_dragon, false, rolledStage, true);
+          }
+        }, 60);
+      }
+
+      function startUnlockDragonAd(petId) {
+        if (!petId || !PET_MAP[petId]) return;
+        if (state.unlockedPets && state.unlockedPets[petId]) return;
+        sound.unlock();
+        if (adIntervalTimer) return;
+        const t = tr();
+        const dName = (t.dragonNames && t.dragonNames[petId]) || PET_MAP[petId].enName;
+        state.modal = 'AD';
+        dom.adTitle.textContent = t.adUnlockTitle || 'Unlocking Dragon';
+        dom.adSubText.textContent = t.adUnlockSub || dName;
+        dom.adProgressBar.style.width = '0%';
+        dom.adTimerText.textContent = '3s';
+        dom.adOverlay.classList.add('active');
+
+        const start = performance.now();
+        const totalMs = 2600;
+        adIntervalTimer = setInterval(() => {
+          const elapsed = performance.now() - start;
+          dom.adProgressBar.style.width = `${Math.min(100, (elapsed / totalMs) * 100)}%`;
+          dom.adTimerText.textContent = `${Math.max(0, Math.ceil((totalMs - elapsed) / 1000))}s`;
+          if (elapsed >= totalMs) {
+            clearInterval(adIntervalTimer);
+            adIntervalTimer = null;
+            dom.adOverlay.classList.remove('active');
+            dom.adTitle.textContent = t.adTitle;
+            dom.adSubText.textContent = t.adSub;
+            if (!state.unlockedPets || typeof state.unlockedPets !== 'object') state.unlockedPets = {};
+            state.unlockedPets[petId] = { level: 1, exp: 0, count: 1 };
+            state.hasNewPet = true;
+            if (state.pendingDragonExp) delete state.pendingDragonExp[petId];
+            if (state.goAnim && Array.isArray(state.goAnim.entries)) {
+              const target = state.goAnim.entries.find((e) => e.pid === petId);
+              if (target) {
+                target.isOwned = true;
+                target.gain = 0;
+                target.startLv = 1;
+                target.endLv = 1;
+                target.startExp = 0;
+                target.endExp = 0;
+                target.startTotal = 0;
+                target.endTotal = 0;
+              }
+            }
+            saveProgress();
+            sound.playCoin();
+            state.modal = 'GAME_OVER';
+            showToast(t.goDragonUnlocked ? t.goDragonUnlocked(dName) : `${dName} Unlocked!`, 'Lv.1');
           }
         }, 60);
       }
@@ -2258,7 +2386,99 @@
         renderQuestsOverlay();
       }
 
+      const _badgeClaimLocks = {};
+      function buildBadgeCardInnerHtml(cat, t) {
+        const claimedCount = Math.max(0, Math.min(5, Math.floor(Number(state.badgeTiers[cat.id]) || 0)));
+        const mastered = claimedCount >= 5;
+        const activeTierIdx = mastered ? 4 : claimedCount;
+        const tierKey = BADGE_TIER_KEYS[activeTierIdx] || 'bronze';
+        const goal = cat.goals[activeTierIdx];
+        const val = getBadgeProgressValue(cat);
+        const done = !mastered && val >= goal;
+        const reward = cat.rewards[activeTierIdx];
+        const prevGoal = activeTierIdx === 0 ? 0 : cat.goals[activeTierIdx - 1];
+        const tierSpan = Math.max(1, goal - prevGoal);
+        const pct = mastered
+          ? 100
+          : Math.max(0, Math.min(100, Math.round(((Math.max(0, Math.min(val, goal) - (val > prevGoal ? prevGoal : 0))) / tierSpan) * 100)));
+        const dispPct = val >= goal ? 100 : (val <= 0 ? 0 : Math.max(2, pct));
+        const title = (t.badgeCatNames && t.badgeCatNames[cat.id]) || cat.id;
+        const descFn = t.badgeCatDesc && t.badgeCatDesc[cat.id];
+        const desc = mastered ? '' : (typeof descFn === 'function' ? descFn(goal) : `${val}/${goal}`);
+        let pips = '';
+        for (let i = 0; i < 5; i++) {
+          pips += `<span class="bt-pip ${i < claimedCount ? `done t${i}` : ''}"></span>`;
+        }
+        const sparkles = activeTierIdx === 4
+          ? `<span class="badge-sparkle s1">✦</span><span class="badge-sparkle s2">✧</span><span class="badge-sparkle s3">✦</span>`
+          : '';
+        const rowCls = `quest-row badge-card tier-${tierKey} ${mastered ? 'mastered claimed' : done ? 'ready' : ''}`;
+        const btnCls = `quest-btn ${mastered ? 'claimed' : done ? 'ready' : ''}`;
+        const btnTxt = mastered ? (t.badgeMasterBtn || 'MAX ★') : done ? t.badgeClaimBtn : t.badgeLockedBtn;
+        return {
+          claimedCount,
+          tierKey,
+          mastered,
+          done,
+          rowCls,
+          btnCls,
+          btnTxt,
+          sparkles,
+          title,
+          pips,
+          desc,
+          reward,
+          dispPct,
+          progTxt: `${fmtNum(Math.min(val, goal))}/${fmtNum(goal)}`
+        };
+      }
+
+      function updateBadgeCardInPlace(catId) {
+        if (!dom.qBadgesPane) return false;
+        const card = dom.qBadgesPane.querySelector(`.badge-card[data-bcard="${catId}"]`);
+        const cat = BADGE_CATEGORIES.find((x) => x.id === catId);
+        if (!card || !cat) return false;
+        const t = tr();
+        const vm = buildBadgeCardInnerHtml(cat, t);
+        card.className = `${vm.rowCls} badge-pop`;
+        // Update sparkles without tearing down existing icon <img>
+        card.querySelectorAll('.badge-sparkle').forEach((n) => n.remove());
+        if (vm.sparkles) card.insertAdjacentHTML('afterbegin', vm.sparkles);
+        const nameEl = card.querySelector('.quest-name');
+        if (nameEl) nameEl.innerHTML = `${vm.title}<span class="badge-tier-pips">${vm.pips}</span>`;
+        const rewEl = card.querySelector('.quest-rew-line');
+        if (rewEl) {
+          rewEl.innerHTML = vm.mastered
+            ? ''
+            : `<span class="quest-rew-chip">${vm.desc}</span><span class="quest-rew-chip">${qfSvg('gold', 12)} +${vm.reward}G</span>`;
+        }
+        const fillEl = card.querySelector('.quest-prog-fill');
+        if (fillEl) fillEl.style.width = `${vm.mastered ? 100 : vm.dispPct}%`;
+        const txtEl = card.querySelector('.quest-prog-txt');
+        if (txtEl) txtEl.textContent = vm.progTxt;
+        const btn = card.querySelector(`button[data-bcat="${catId}"]`);
+        if (btn) {
+          btn.className = vm.btnCls;
+          btn.textContent = vm.btnTxt;
+          btn.disabled = !vm.done;
+        }
+        // Update header counter pill in-place
+        const pill = dom.qBadgesPane.querySelector('.q-sec-pill');
+        if (pill) {
+          let totalClaimed = 0;
+          for (const c of BADGE_CATEGORIES) {
+            totalClaimed += Math.max(0, Math.min(5, Math.floor(Number(state.badgeTiers[c.id]) || 0)));
+          }
+          pill.textContent = `${totalClaimed} / ${BADGE_CATEGORIES.length * 5}`;
+        }
+        setTimeout(() => card.classList.remove('badge-pop'), 220);
+        return true;
+      }
+
       function claimBadge(catId) {
+        if (!catId) return;
+        const nowMs = performance.now();
+        if (_badgeClaimLocks[catId] && nowMs - _badgeClaimLocks[catId] < 120) return;
         const cat = BADGE_CATEGORIES.find((x) => x.id === catId);
         if (!cat) return;
         const curTier = Math.max(0, Math.min(5, Math.floor(Number(state.badgeTiers[catId]) || 0)));
@@ -2266,18 +2486,22 @@
         const goal = cat.goals[curTier];
         const val = getBadgeProgressValue(cat);
         if (val < goal) return;
+        _badgeClaimLocks[catId] = nowMs;
         const t = tr();
         const reward = cat.rewards[curTier] || 50;
         state.badgeTiers[catId] = curTier + 1;
         addGold(reward);
-        saveProgress();
+        if (typeof scheduleSaveProgress === 'function') scheduleSaveProgress(350);
+        else saveProgress();
         if (curTier >= 3) sound.playAchievement();
         else sound.playCoin();
-        haptic([20, 14, 28]);
+        haptic([18, 12, 22]);
         const title = (t.badgeCatNames && t.badgeCatNames[catId]) || catId;
         const tierLabel = (t.badgeTierLabels && t.badgeTierLabels[curTier]) || '';
         showToast(`${title} · ${tierLabel}`, `+${reward} G`);
-        renderQuestsOverlay();
+        if (!updateBadgeCardInPlace(catId)) {
+          renderQuestsOverlay();
+        }
       }
 
       function formatShortRewardHtml(entry) {
@@ -2630,7 +2854,7 @@
                   <div class="quest-rew-line"><span class="quest-rew-chip" style="color:#ffe47a;">${qfSvg('crown', 12)} +${m.rewardPassXp} PASS XP</span></div>
                   <div class="quest-prog-wrap">
                     <div class="quest-prog-track"><div class="quest-prog-fill" style="width:${pct}%"></div></div>
-                    <span class="quest-prog-txt">${m.progress.toLocaleString()}/${m.target.toLocaleString()}</span>
+                    <span class="quest-prog-txt">${fmtNum(m.progress)}/${fmtNum(m.target)}</span>
                   </div>
                 </div>
                 <button class="${btnCls}" type="button" data-smidx="${idx}" ${done && !m.claimed ? '' : 'disabled'}>${btnLbl}</button>
@@ -2741,57 +2965,24 @@
           };
 
           const badgesHtml = BADGE_CATEGORIES.map((cat) => {
-            const claimedCount = Math.max(0, Math.min(5, Math.floor(Number(state.badgeTiers[cat.id]) || 0)));
-            totalClaimedTiers += claimedCount;
-            const mastered = claimedCount >= 5;
-            const activeTierIdx = mastered ? 4 : claimedCount;
-            const tierKey = BADGE_TIER_KEYS[activeTierIdx] || 'bronze';
-            const goal = cat.goals[activeTierIdx];
-            const val = getBadgeProgressValue(cat);
-            const done = !mastered && val >= goal;
-            const reward = cat.rewards[activeTierIdx];
-            const prevGoal = activeTierIdx === 0 ? 0 : cat.goals[activeTierIdx - 1];
-            const tierSpan = Math.max(1, goal - prevGoal);
-            const pct = mastered
-              ? 100
-              : Math.max(0, Math.min(100, Math.round(((Math.max(0, Math.min(val, goal) - (val > prevGoal ? prevGoal : 0))) / tierSpan) * 100)));
-            const dispPct = val >= goal ? 100 : (val <= 0 ? 0 : Math.max(2, pct));
-
-            const numLocale = state.lang === 'tr' ? 'tr-TR' : state.lang === 'de' ? 'de-DE' : state.lang === 'fr' ? 'fr-FR' : 'en-US';
-            const title = (t.badgeCatNames && t.badgeCatNames[cat.id]) || cat.id;
-            const tierLbl = (t.badgeTierLabels && t.badgeTierLabels[activeTierIdx]) || tierKey.toUpperCase();
-            const descFn = t.badgeCatDesc && t.badgeCatDesc[cat.id];
-            const desc = mastered ? '' : (typeof descFn === 'function' ? descFn(goal) : `${val}/${goal}`);
-
-            let pips = '';
-            for (let i = 0; i < 5; i++) {
-              pips += `<span class="bt-pip ${i < claimedCount ? `done t${i}` : ''}"></span>`;
-            }
-
-            const sparkles = activeTierIdx === 4
-              ? `<span class="badge-sparkle s1">✦</span><span class="badge-sparkle s2">✧</span><span class="badge-sparkle s3">✦</span>`
-              : '';
-
-            const rowCls = `quest-row badge-card tier-${tierKey} ${mastered ? 'mastered claimed' : done ? 'ready' : ''}`;
-            const btnCls = `quest-btn ${mastered ? 'claimed' : done ? 'ready' : ''}`;
-            const btnTxt = mastered ? (t.badgeMasterBtn || 'MAX ★') : done ? t.badgeClaimBtn : t.badgeLockedBtn;
-
+            const vm = buildBadgeCardInnerHtml(cat, t);
+            totalClaimedTiers += vm.claimedCount;
             return `
-              <div class="${rowCls}">
-                ${sparkles}
+              <div class="${vm.rowCls}" data-bcard="${cat.id}">
+                ${vm.sparkles}
                 <div class="quest-ico">${getBadgeIconHtml(cat)}</div>
                 <div class="quest-body">
-                  <div class="quest-name">${title}<span class="badge-tier-pips">${pips}</span></div>
+                  <div class="quest-name">${vm.title}<span class="badge-tier-pips">${vm.pips}</span></div>
                   <div class="quest-rew-line">
-                    ${mastered ? '' : `<span class="quest-rew-chip">${desc}</span>`}
-                    ${mastered ? '' : `<span class="quest-rew-chip">${qfSvg('gold', 12)} +${reward}G</span>`}
+                    ${vm.mastered ? '' : `<span class="quest-rew-chip">${vm.desc}</span>`}
+                    ${vm.mastered ? '' : `<span class="quest-rew-chip">${qfSvg('gold', 12)} +${vm.reward}G</span>`}
                   </div>
                   <div class="quest-prog-wrap">
-                    <div class="quest-prog-track"><div class="quest-prog-fill" style="width:${mastered ? 100 : dispPct}%"></div></div>
-                    <span class="quest-prog-txt">${Math.min(val, goal).toLocaleString(numLocale)}/${goal.toLocaleString(numLocale)}</span>
+                    <div class="quest-prog-track"><div class="quest-prog-fill" style="width:${vm.mastered ? 100 : vm.dispPct}%"></div></div>
+                    <span class="quest-prog-txt">${vm.progTxt}</span>
                   </div>
                 </div>
-                <button class="${btnCls}" type="button" data-bcat="${cat.id}" ${done ? '' : 'disabled'}>${btnTxt}</button>
+                <button class="${vm.btnCls}" type="button" data-bcat="${cat.id}" ${vm.done ? '' : 'disabled'}>${vm.btnTxt}</button>
               </div>
             `;
           }).join('');
@@ -2871,7 +3062,7 @@
 
       function openQuestsOverlay() {
         sound.unlock();
-        sound.playPickup();
+        sound.playPageFlip();
         markOverlayOpened();
         ensureDailyMeta();
         state.modal = 'QUESTS';
@@ -2886,12 +3077,223 @@
         sound.playPickup();
       }
 
+      let _rankingTab = 'score';
+      let _rankingFetchSeq = 0;
+
+      function formatResetCountdown(ms) {
+        const totalMin = Math.max(0, Math.floor(ms / 60000));
+        const d = Math.floor(totalMin / 1440);
+        const h = Math.floor((totalMin % 1440) / 60);
+        const m = totalMin % 60;
+        if (d > 0) return `${d}g ${h}s`;
+        if (h > 0) return `${h}s ${m}dk`;
+        return `${m}dk`;
+      }
+
+      function escapeRankHtml(s) {
+        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function getRankBracketHeader(rankNum) {
+        if (rankNum === 4) return { key: '4-10', label: '4 – 10', cls: 'b4' };
+        if (rankNum === 11) return { key: '10-25', label: '10 – 25', cls: 'b5' };
+        if (rankNum === 26) return { key: '25-50', label: '25 – 50', cls: 'b6' };
+        return null;
+      }
+
+      async function renderRankingOverlay() {
+        const t = tr();
+        const isArena = _rankingTab === 'arena';
+        if (dom.rankTitle) dom.rankTitle.textContent = t.rankTitle || 'SIRALAMA';
+        if (dom.rankTabScoreBtn) {
+          dom.rankTabScoreBtn.textContent = (t.rankTabs && t.rankTabs.score) || 'HAFTALIK REKOR';
+          dom.rankTabScoreBtn.classList.toggle('active', !isArena);
+          dom.rankTabScoreBtn.setAttribute('aria-selected', String(!isArena));
+        }
+        if (dom.rankTabArenaBtn) {
+          dom.rankTabArenaBtn.textContent = (t.rankTabs && t.rankTabs.arena) || 'HAFTALIK ARENA';
+          dom.rankTabArenaBtn.classList.toggle('active', isArena);
+          dom.rankTabArenaBtn.setAttribute('aria-selected', String(isArena));
+        }
+        if (dom.rankRewardsTitle) dom.rankRewardsTitle.textContent = t.rankRewardsTitle || 'DERECE ÖDÜLLERİ';
+        document.querySelectorAll('#rankingOverlay .rb-rew').forEach((el) => {
+          el.textContent = t.rankRewardsSoon || 'Yakında';
+        });
+        if (dom.rankArenaInfoStrip) dom.rankArenaInfoStrip.hidden = !isArena;
+        if (dom.rankArenaRulesTxt) dom.rankArenaRulesTxt.textContent = t.rankArenaInfo || '';
+        if (dom.rankArenaCapChip) {
+          dom.rankArenaCapChip.textContent = typeof t.rankArenaCap === 'function' ? t.rankArenaCap(0) : '0/10';
+        }
+
+        const authApi = window.DragonsAuth;
+        const weekId = (authApi && typeof authApi.getCurrentWeekId === 'function') ? authApi.getCurrentWeekId() : '—';
+        const resetMs = (authApi && typeof authApi.getWeekResetRemainingMs === 'function') ? authApi.getWeekResetRemainingMs() : 0;
+        if (dom.rankWeekBadge) dom.rankWeekBadge.textContent = weekId;
+        if (dom.rankResetTimer) {
+          dom.rankResetTimer.textContent = `${t.rankResetLabel || 'Sıfırlanmaya'}: ${formatResetCountdown(resetMs)}`;
+        }
+        if (dom.rankFooterMe) dom.rankFooterMe.hidden = true;
+
+        const user = authApi && authApi.getUser ? authApi.getUser() : null;
+        if (!user) {
+          const localBest = typeof getLocalWeeklyBestScore === 'function' ? getLocalWeeklyBestScore() : 0;
+          if (dom.rankBody) {
+            dom.rankBody.innerHTML = `
+              <div class="rank-notice-card">
+                <img class="rank-notice-ico" src="./assets/game/ranking_emblem.webp?v=1" alt="" referrerpolicy="no-referrer" />
+                <div class="rank-notice-txt">${escapeRankHtml(t.rankGuestNotice || '')}</div>
+                ${!isArena && localBest > 0 ? `<div class="rank-local-pill">${escapeRankHtml(t.rankMeLabel || 'SEN')}: <b>${fmtNum(localBest)}</b></div>` : ''}
+                <button id="rankSignInCta" class="rank-cta-btn" type="button">${escapeRankHtml(t.rankSignInBtn || 'GİRİŞ YAP')}</button>
+              </div>
+            `;
+            const cta = document.getElementById('rankSignInCta');
+            if (cta) {
+              cta.addEventListener('click', () => {
+                closeRankingOverlay();
+                openSettingsOverlay();
+              });
+            }
+          }
+          return;
+        }
+
+        // Sync local best score first if higher before querying
+        if (!isArena && typeof flushWeeklyScoreSync === 'function') {
+          const localSc = typeof getLocalWeeklyBestScore === 'function' ? getLocalWeeklyBestScore() : 0;
+          if (localSc > 0) {
+            try { await authApi.submitWeeklyScore(localSc, state.selectedHero === 'ban' ? 'ban' : 'helaine'); } catch (_) {}
+          }
+        }
+
+        if (dom.rankBody) {
+          dom.rankBody.innerHTML = `<div class="rank-loading">${escapeRankHtml(t.rankLoading || '...')}</div>`;
+        }
+
+        const seq = ++_rankingFetchSeq;
+        let res;
+        try {
+          res = await authApi.fetchWeeklyLeaderboard(isArena ? 'arena' : 'score', 50);
+        } catch (_) {
+          res = { weekId, resetInMs: resetMs, entries: [], myEntry: null, myRank: null, errorCode: 'error' };
+        }
+        if (seq !== _rankingFetchSeq || state.modal !== 'RANKING') return;
+
+        if (dom.rankWeekBadge && res.weekId) dom.rankWeekBadge.textContent = res.weekId;
+        if (dom.rankResetTimer && Number.isFinite(res.resetInMs)) {
+          dom.rankResetTimer.textContent = `${t.rankResetLabel || 'Sıfırlanmaya'}: ${formatResetCountdown(res.resetInMs)}`;
+        }
+        if (isArena && dom.rankArenaCapChip) {
+          const todayKey = typeof authApi.getCurrentDayKey === 'function' ? authApi.getCurrentDayKey() : '';
+          const myDailyCount = (res.myEntry && res.myEntry.dayKey === todayKey) ? (res.myEntry.dailyCount || 0) : 0;
+          dom.rankArenaCapChip.textContent = typeof t.rankArenaCap === 'function'
+            ? t.rankArenaCap(myDailyCount)
+            : `${myDailyCount}/10`;
+        }
+
+        if (res.errorCode === 'permission_denied') {
+          if (dom.rankBody) {
+            dom.rankBody.innerHTML = `
+              <div class="rank-notice-card warn">
+                <div class="rank-notice-txt">${escapeRankHtml(t.rankPermErr || '')}</div>
+                <button id="rankRetryBtn" class="rank-cta-btn secondary" type="button">${escapeRankHtml(t.rankRetryBtn || 'YENİLE')}</button>
+              </div>
+            `;
+            const rb = document.getElementById('rankRetryBtn');
+            if (rb) rb.addEventListener('click', () => renderRankingOverlay());
+          }
+          return;
+        }
+        if (res.errorCode === 'error') {
+          if (dom.rankBody) {
+            dom.rankBody.innerHTML = `
+              <div class="rank-notice-card warn">
+                <div class="rank-notice-txt">${escapeRankHtml(t.rankLoadErr || '')}</div>
+                <button id="rankRetryBtn" class="rank-cta-btn secondary" type="button">${escapeRankHtml(t.rankRetryBtn || 'YENİLE')}</button>
+              </div>
+            `;
+            const rb = document.getElementById('rankRetryBtn');
+            if (rb) rb.addEventListener('click', () => renderRankingOverlay());
+          }
+          return;
+        }
+
+        const nickMissing = !user.nickname || user.nickname.length < 3;
+        const rows = Array.isArray(res.entries) ? res.entries : [];
+        let html = '';
+        if (nickMissing) {
+          html += `<div class="rank-inline-warn">${escapeRankHtml(t.rankNoNickNotice || '')}</div>`;
+        }
+
+        if (rows.length === 0) {
+          html += `<div class="rank-empty">${escapeRankHtml(t.rankEmpty || '')}</div>`;
+        } else {
+          html += '<div class="rank-list">';
+          rows.forEach((entry, idx) => {
+            const rankNum = idx + 1;
+            const br = getRankBracketHeader(rankNum);
+            if (br) {
+              html += `<div class="rank-group-divider ${br.cls}"><span>${br.label}</span><span>${escapeRankHtml(t.rankRewardsSoon || 'Yakında')}</span></div>`;
+            }
+            const isMe = entry.uid === user.uid;
+            const rankCls = rankNum === 1 ? 'r1' : rankNum === 2 ? 'r2' : rankNum === 3 ? 'r3' : '';
+            const heroBadge = entry.hero === 'ban' ? 'BAN' : 'HELAINE';
+            const valueNum = isArena ? (entry.points || 0) : (entry.score || 0);
+            const valueSub = isArena
+              ? (typeof t.rankArenaWLLbl === 'function' ? t.rankArenaWLLbl(entry.wins || 0, entry.losses || 0) : `${entry.wins || 0}G ${entry.losses || 0}M`)
+              : (t.rankRecordUnit || 'SKOR');
+            const unitTxt = isArena ? (t.rankScoreUnit || 'PUAN') : '';
+            html += `
+              <div class="rank-row ${rankCls} ${isMe ? 'is-me' : ''}">
+                <div class="rr-pos">${rankNum <= 3 ? `<span class="rr-medal m${rankNum}">${rankNum}</span>` : `#${rankNum}`}</div>
+                <div class="rr-player">
+                  <div class="rr-nick">${escapeRankHtml(entry.nickname)}${isMe ? `<span class="rr-me-tag">${escapeRankHtml(t.rankMeLabel || 'SEN')}</span>` : ''}</div>
+                  <div class="rr-hero ${entry.hero === 'ban' ? 'ban' : 'helaine'}">${heroBadge}</div>
+                </div>
+                <div class="rr-val-col">
+                  <div class="rr-score">${fmtNum(valueNum)}${unitTxt ? ` <small>${escapeRankHtml(unitTxt)}</small>` : ''}</div>
+                  <div class="rr-sub-stat">${escapeRankHtml(valueSub)}</div>
+                </div>
+              </div>
+            `;
+          });
+          html += '</div>';
+        }
+        if (dom.rankBody) dom.rankBody.innerHTML = html;
+
+        if (dom.rankFooterMe && res.myEntry) {
+          const val = isArena ? (res.myEntry.points || 0) : (res.myEntry.score || 0);
+          dom.rankFooterMe.hidden = false;
+          dom.rankFooterMe.innerHTML = `
+            <span class="rfm-left">${escapeRankHtml(t.rankMeLabel || 'SEN')} · <b>${res.myRank ? `#${res.myRank}` : '50+'}</b> · ${escapeRankHtml(res.myEntry.nickname)}</span>
+            <span class="rfm-val">${fmtNum(val)}${isArena ? ` ${escapeRankHtml(t.rankScoreUnit || 'PUAN')}` : ''}</span>
+          `;
+        }
+      }
+
+      function openRankingOverlay() {
+        sound.unlock();
+        sound.playPageFlip();
+        markOverlayOpened();
+        state.modal = 'RANKING';
+        state.bombMode = false;
+        if (dom.rankingOverlay) dom.rankingOverlay.classList.add('active');
+        renderRankingOverlay();
+      }
+
+      function closeRankingOverlay() {
+        _rankingFetchSeq++;
+        if (dom.rankingOverlay) dom.rankingOverlay.classList.remove('active');
+        if (state.modal === 'RANKING') state.modal = 'NONE';
+        sound.playPickup();
+      }
+
       function handleBackAction() {
         if (state.introMandatoryAuth && state.screen === 'AUTH') return true;
         if (state.screen === 'PLAYING' && state.introPhase !== 'NONE') return true;
         if (state.modal === 'PRIVACY') { closePrivacyOverlay(); return true; }
         if (state.modal === 'PROMO') { closePromoOverlay(); return true; }
         if (state.modal === 'SHOP') { closeShopOverlay(); return true; }
+        if (state.modal === 'RANKING') { closeRankingOverlay(); return true; }
         if (state.modal === 'QUESTS') { closeQuestsOverlay(); return true; }
         if (state.modal === 'HERO') { closeHeroOverlay(); return true; }
         if (state.modal === 'ALBUM') { closeAlbumOverlay(); return true; }
@@ -2904,94 +3306,285 @@
 
       function startLoadingSequence() {
         if (loadingIntervalTimer) return;
+        if (loadingPhaseTimer) { clearTimeout(loadingPhaseTimer); loadingPhaseTimer = null; }
+        if (loadingFlashTimer) { clearTimeout(loadingFlashTimer); loadingFlashTimer = null; }
+        const staleFlash = document.getElementById('loadingCinematicFlash');
+        if (staleFlash) staleFlash.classList.remove('is-active', 'phase-in', 'phase-out');
         setScreen('LOADING');
 
-        // Warm up audio, images, and hero-select voices silently in the background
+        // Unlock audio context silently
         try { sound.unlock(); } catch (_) {}
 
-        const preloadImgs = [
+        // Gather ALL game images so nothing downloads or hitches mid-match
+        const liveImgs = [];
+        const seenSrc = new Set();
+        const canonicalSrc = (raw) => {
+          if (!raw) return '';
+          try { return new URL(raw, window.location.href).href; } catch (_) { return raw; }
+        };
+        const pushLiveImg = (im) => {
+          if (!im) return;
+          const srcKey = canonicalSrc(im.currentSrc || im.src || '');
+          if (srcKey && seenSrc.has(srcKey)) return;
+          if (srcKey) seenSrc.add(srcKey);
+          liveImgs.push(im);
+        };
+        const pushUrl = (url) => {
+          if (!url) return;
+          const srcKey = canonicalSrc(url);
+          if (seenSrc.has(srcKey)) return;
+          seenSrc.add(srcKey);
+          const im = new Image();
+          im.decoding = 'async';
+          im.src = url;
+          liveImgs.push(im);
+        };
+
+        // 1. ALL 9 block styles (54 block WebP assets)
+        if (typeof ensureBlockStyleLoaded === 'function') {
+          if (typeof BLOCK_STYLES !== 'undefined' && Array.isArray(BLOCK_STYLES)) {
+            BLOCK_STYLES.forEach((st) => ensureBlockStyleLoaded(st.id));
+          } else {
+            ensureBlockStyleLoaded(activeBlockStyle);
+          }
+        }
+        if (typeof blockArtImages !== 'undefined' && blockArtImages && typeof BLOCK_ART_ELEMS !== 'undefined') {
+          const styleList = (typeof BLOCK_STYLES !== 'undefined' && Array.isArray(BLOCK_STYLES))
+            ? BLOCK_STYLES.map((st) => st.id)
+            : [normalizeBlockStyle(activeBlockStyle)];
+          styleList.forEach((sid) => {
+            BLOCK_ART_ELEMS.forEach((el) => pushLiveImg(blockArtImages.get(`${sid}_${el}`)));
+          });
+        }
+
+        // 2. HUD emblems & dragon coin
+        if (typeof questsScrollImg !== 'undefined') pushLiveImg(questsScrollImg);
+        if (typeof rankingEmblemImg !== 'undefined') pushLiveImg(rankingEmblemImg);
+        if (typeof dragonCoinImg !== 'undefined') pushLiveImg(dragonCoinImg);
+        if (typeof dragonEyeCrestImg !== 'undefined') pushLiveImg(dragonEyeCrestImg);
+        if (typeof hudFrameImgs !== 'undefined' && hudFrameImgs) {
+          Object.values(hudFrameImgs).forEach(pushLiveImg);
+        }
+
+        // 3. Hero portraits, perches, all 15 dragon cards, and all 15 flying dragon animation sprites
+        if (typeof ensureAllGameplaySpritesStarted === 'function') {
+          ensureAllGameplaySpritesStarted().forEach(pushLiveImg);
+        }
+        [
           './assets/aistudio/image_7b53d465_799dc321.jpg',
           './assets/aistudio/image_76bca4_42b6dc27.jpg',
+          './assets/aistudio/image_576f319d_4b0b92b7.jpg',
           './assets/game/helaine_holding_egg.webp',
           './assets/game/ban_holding_egg.webp',
-        ];
+          './assets/game/loading_splash_hd.jpg'
+        ].forEach(pushUrl);
+
+        // 4. All 6 badge icons
+        [
+          'badge_arena_champion.webp',
+          'badge_block_breaker.webp',
+          'badge_combo_sovereign.webp',
+          'badge_line_master.webp',
+          'badge_loyal_keeper.webp',
+          'badge_score_legend.webp'
+        ].forEach((f) => pushUrl(`./assets/game/badges/${f}`));
+
+        // 5. All 14 reward / quest / shop icons
+        [
+          'astral_elixir_vial.webp',
+          'calendar_bg.webp',
+          'daily_quests_crest.webp',
+          'dragon_feast_steak.webp',
+          'dragon_food_bowl.webp',
+          'gold_coins_pile.webp',
+          'icon_arcane_bomb.webp',
+          'icon_arena_ticket.webp',
+          'icon_revive_crystal.webp',
+          'icon_royal_crown.webp',
+          'quest_bronze_emblem.webp',
+          'quest_gold_emblem.webp',
+          'quest_silver_emblem.webp',
+          'summon_eggs_pack.webp'
+        ].forEach((f) => pushUrl(`./assets/game/rewards/${f}`));
+
+        // 6. All 17 arena images, VFX sheets, and VS portraits
+        [
+          'arena_colosseum_bg.webp',
+          'ban_sprite.webp',
+          'helaine_sprite.webp',
+          'vfx/fire_blast.webp',
+          'vfx/lightning_bolt.webp',
+          'vfx/tornado_vortex.webp',
+          'vfx/tsunami_surge.webp',
+          'vs/air_s.webp',
+          'vs/air_v.webp',
+          'vs/earth_s.webp',
+          'vs/earth_v.webp',
+          'vs/fire_s.webp',
+          'vs/fire_v.webp',
+          'vs/lightning_s.webp',
+          'vs/lightning_v.webp',
+          'vs/water_s.webp',
+          'vs/water_v.webp'
+        ].forEach((f) => pushUrl(`./assets/game/arena/${f}`));
+
+        // Keep strong references so decoded bitmaps stay warm throughout gameplay
+        try { window.__preloadedGameImages = liveImgs; } catch (_) {}
+
+        const waitForImgDecoded = (im) => new Promise((resolve) => {
+          let settled = false;
+          const done = () => {
+            if (settled) return;
+            settled = true;
+            resolve();
+          };
+          const finalizeDecode = () => {
+            if (typeof im.decode === 'function' && im.naturalWidth > 0) {
+              im.decode().then(done, done);
+            } else {
+              done();
+            }
+          };
+          if (im.complete) {
+            finalizeDecode();
+            return;
+          }
+          const onLoad = () => {
+            im.removeEventListener('load', onLoad);
+            im.removeEventListener('error', onErr);
+            finalizeDecode();
+          };
+          const onErr = () => {
+            im.removeEventListener('load', onLoad);
+            im.removeEventListener('error', onErr);
+            done();
+          };
+          im.addEventListener('load', onLoad, { once: true });
+          im.addEventListener('error', onErr, { once: true });
+          // Per-asset safety timeout so a single broken image never hangs loading
+          setTimeout(done, 12000);
+        });
+
+        const AUDIO_ASSET_COUNT = 21; // 6 combo WAVs + 15 dragon roar WAVs
         let doneAssets = 0;
-        const totalAssets = preloadImgs.length + 1;
+        const totalAssets = liveImgs.length + AUDIO_ASSET_COUNT + 2; // + fonts + hero select voices
         let assetsFinished = false;
         const markOneDone = () => {
-          doneAssets++;
-          if (doneAssets >= totalAssets) assetsFinished = true;
+          doneAssets = Math.min(totalAssets, doneAssets + 1);
+          if (doneAssets >= totalAssets) {
+            assetsFinished = true;
+          }
         };
-        preloadImgs.forEach((src) => {
-          const im = new Image();
-          im.onload = markOneDone;
-          im.onerror = markOneDone;
-          im.src = src;
+
+        // Hard safety fallback (21s) strictly for offline / broken network resilience
+        const assetsSafetyTimer = setTimeout(() => { assetsFinished = true; }, 21000);
+
+        liveImgs.forEach((im) => {
+          waitForImgDecoded(im).then(markOneDone, markOneDone);
         });
+
+        // Preload all 6 combo WAVs + all 15 dragon roar WAVs with per-file progress tracking
+        let audioTicks = 0;
+        const onAudioTick = () => {
+          if (audioTicks < AUDIO_ASSET_COUNT) {
+            audioTicks++;
+            markOneDone();
+          }
+        };
+        const audioCapTimer = setTimeout(() => {
+          while (audioTicks < AUDIO_ASSET_COUNT) onAudioTick();
+        }, 8000);
         try {
-          const vp = sound.preloadHeroSelectVoices(state.lang);
-          if (vp && typeof vp.finally === 'function') vp.finally(markOneDone);
-          else markOneDone();
+          if (typeof sound.preloadCoreAudioWithProgress === 'function') {
+            const ap = sound.preloadCoreAudioWithProgress(onAudioTick);
+            if (ap && typeof ap.finally === 'function') {
+              ap.finally(() => {
+                clearTimeout(audioCapTimer);
+                while (audioTicks < AUDIO_ASSET_COUNT) onAudioTick();
+              });
+            }
+          } else {
+            clearTimeout(audioCapTimer);
+            while (audioTicks < AUDIO_ASSET_COUNT) onAudioTick();
+          }
+        } catch (_) {
+          clearTimeout(audioCapTimer);
+          while (audioTicks < AUDIO_ASSET_COUNT) onAudioTick();
+        }
+
+        // Wait for Cinzel & Plus Jakarta Sans fonts (capped at 3.5s)
+        try {
+          if (typeof document !== 'undefined' && document.fonts && document.fonts.ready) {
+            let fontDone = false;
+            const finFont = () => { if (!fontDone) { fontDone = true; markOneDone(); } };
+            const fontCap = setTimeout(finFont, 3500);
+            document.fonts.ready.then(() => { clearTimeout(fontCap); finFont(); }, () => { clearTimeout(fontCap); finFont(); });
+          } else {
+            markOneDone();
+          }
         } catch (_) {
           markOneDone();
         }
 
-        const videoEl = document.getElementById('loadingIntroVideo');
-        let videoDone = !videoEl;
-        let finished = false;
-        const onEnded = () => { videoDone = true; };
-        const onError = () => { videoDone = true; };
-
-        if (videoEl) {
-          try {
-            videoEl.addEventListener('ended', onEnded, { once: true });
-            videoEl.addEventListener('error', onError, { once: true });
-            videoEl.currentTime = 0;
-            const sfxMuted = Boolean(sound && sound.muted);
-            videoEl.muted = sfxMuted;
-            const playPromise = videoEl.play();
-            if (playPromise && typeof playPromise.catch === 'function') {
-              playPromise.catch(() => {
-                try {
-                  videoEl.muted = true;
-                  const retry = videoEl.play();
-                  if (retry && typeof retry.catch === 'function') {
-                    retry.catch(() => { videoDone = true; });
-                  }
-                } catch (_) {
-                  videoDone = true;
-                }
-              });
-            }
-          } catch (_) {
-            videoDone = true;
-          }
+        // Preload hero-select voices (capped at 4.5s so slow audio never stalls gameplay)
+        try {
+          let voiceDone = false;
+          const finVoice = () => { if (!voiceDone) { voiceDone = true; markOneDone(); } };
+          const voiceCap = setTimeout(finVoice, 4500);
+          const vp = sound.preloadHeroSelectVoices(state.lang);
+          if (vp && typeof vp.finally === 'function') vp.finally(() => { clearTimeout(voiceCap); finVoice(); });
+          else { clearTimeout(voiceCap); finVoice(); }
+        } catch (_) {
+          markOneDone();
         }
 
+        const progressBarEl = document.getElementById('loadingProgressBar');
+        let visualPct = 2;
+        if (progressBarEl) progressBarEl.style.width = '2%';
+        let finished = false;
+        let spritesRebuilt = false;
+
         const start = performance.now();
-        const minMs = 3000;
-        const maxMs = 8200;
+        const minMs = 3600;
+        const hardMaxMs = 22000;
+        // Do NOT allow skipping before real assets have finished loading & minimum pacing completes
+        const onLoadingSkipTap = () => {
+          if (!finished && assetsFinished && performance.now() - start >= minMs) {
+            completeLoading();
+          }
+        };
+        if (dom.loadingScreen) {
+          dom.loadingScreen.addEventListener('click', onLoadingSkipTap, { passive: true });
+        }
         const completeLoading = () => {
           if (finished) return;
           finished = true;
+          clearTimeout(assetsSafetyTimer);
+          clearTimeout(audioCapTimer);
           if (loadingIntervalTimer) {
             clearInterval(loadingIntervalTimer);
             loadingIntervalTimer = null;
           }
+
+          // Rebuild crisp offscreen sprites & layout BEFORE hiding the loading screen
+          try {
+            if (!spritesRebuilt) {
+              spritesRebuilt = true;
+              computeLayout();
+              if (typeof rebuildSprites === 'function' && layout.cellSize > 0) rebuildSprites();
+            }
+          } catch (_) {}
 
           const loadingScreenEl = dom.loadingScreen;
           const flashEl = document.getElementById('loadingCinematicFlash');
 
           // Phase 1: Surge camera into the 100% golden clash + launch shockwave bloom
           if (loadingScreenEl) {
+            loadingScreenEl.removeEventListener('click', onLoadingSkipTap);
             loadingScreenEl.classList.remove('loading-cinematic-enter');
             loadingScreenEl.classList.add('is-surging');
           }
-          if (videoEl) {
-            videoEl.removeEventListener('ended', onEnded);
-            videoEl.removeEventListener('error', onError);
-            videoEl.classList.add('is-surging');
-          }
+          if (progressBarEl) progressBarEl.style.width = '100%';
           if (flashEl) {
             flashEl.classList.remove('phase-out');
             flashEl.classList.add('is-active', 'phase-in');
@@ -2999,101 +3592,115 @@
           try { sound.playCinematicBurst(); } catch (_) {}
 
           // Phase 2: At peak golden light, swap screen seamlessly & melt bloom away
-          setTimeout(() => {
-            if (videoEl) {
-              try {
-                videoEl.pause();
-                videoEl.classList.remove('is-surging');
-              } catch (_) {}
-            }
-            if (loadingScreenEl) loadingScreenEl.classList.remove('is-surging');
+          loadingPhaseTimer = setTimeout(() => {
+            loadingPhaseTimer = null;
+            try {
+              if (loadingScreenEl) loadingScreenEl.classList.remove('is-surging');
 
-            const authUser = window.DragonsAuth && typeof window.DragonsAuth.getUser === 'function'
-              ? window.DragonsAuth.getUser()
-              : null;
-            if (!authUser && !state.introDone) {
-              // First-launch onboarding: jump directly to the 8x8 board (no Hero Select / Auth / Block Picker)
-              setScreen('PLAYING');
-              startGuidedIntro();
-            } else if (!authUser && state.introDone && !state.introPostAuthDone) {
-              // Guest completed intro earlier: resume play cleanly (mandatory auth fires on first Game Over)
-              if (state.selectedHero !== 'helaine' && state.selectedHero !== 'ban') {
-                state.selectedHero = Math.random() < 0.5 ? 'helaine' : 'ban';
+              const authUser = window.DragonsAuth && typeof window.DragonsAuth.getUser === 'function'
+                ? window.DragonsAuth.getUser()
+                : null;
+              if (!authUser && !state.introDone) {
+                // First-launch onboarding: jump directly to the 8x8 board (no Hero Select / Auth / Block Picker)
+                startGuidedIntro();
+                setScreen('PLAYING');
+              } else if (!authUser && state.introDone && !state.introPostAuthDone) {
+                // Guest completed intro earlier: resume play cleanly (mandatory auth fires on first Game Over)
+                if (state.selectedHero !== 'helaine' && state.selectedHero !== 'ban') {
+                  state.selectedHero = Math.random() < 0.5 ? 'helaine' : 'ban';
+                }
+                setScreen('PLAYING');
+              } else if (!authUser && state.introDone && state.introPostAuthDone) {
+                if (!state.selectedHero) state.selectedHero = 'helaine';
+                setScreen('PLAYING');
+              } else if (authUser && !authUser.nickname && state.selectedHero) {
+                nickVerifiedValue = '';
+                if (dom.nickInput) dom.nickInput.value = '';
+                setNickStatus('', '');
+                const targetEl = dom.nicknameScreen || document.getElementById('nicknameScreen');
+                if (targetEl) targetEl.classList.add('cinematic-reveal');
+                setScreen('NICKNAME');
+              } else if (authUser && state.selectedHero && state.heroConfirmedV6) {
+                setScreen('PLAYING');
+              } else {
+                state.heroSelectOrigin = 'ONBOARDING';
+                state.heroDraftId = state.selectedHero || null;
+                if (dom.heroQuoteBox) dom.heroQuoteBox.classList.remove('show');
+                if (dom.heroSelectScreen) dom.heroSelectScreen.classList.add('cinematic-reveal');
+                setScreen('HERO_SELECT');
               }
-              setScreen('PLAYING');
-            } else if (!authUser && state.introDone && state.introPostAuthDone) {
-              if (!state.selectedHero) state.selectedHero = 'helaine';
-              setScreen('PLAYING');
-            } else if (authUser && !authUser.nickname && state.selectedHero) {
-              nickVerifiedValue = '';
-              if (dom.nickInput) dom.nickInput.value = '';
-              setNickStatus('', '');
-              const targetEl = dom.nicknameScreen || document.getElementById('nicknameScreen');
-              if (targetEl) targetEl.classList.add('cinematic-reveal');
-              setScreen('NICKNAME');
-            } else if (authUser && state.selectedHero && state.heroConfirmedV6) {
-              setScreen('PLAYING');
-            } else {
-              state.heroSelectOrigin = 'ONBOARDING';
-              state.heroDraftId = state.selectedHero || null;
-              dom.heroQuoteBox.classList.remove('show');
-              if (dom.heroSelectScreen) dom.heroSelectScreen.classList.add('cinematic-reveal');
-              setScreen('HERO_SELECT');
-            }
-
-            if (flashEl) {
-              flashEl.classList.remove('phase-in');
-              flashEl.classList.add('phase-out');
-              setTimeout(() => {
-                flashEl.classList.remove('is-active', 'phase-out');
-              }, 760);
+            } catch (err) {
+              console.error('[LoadingTransition]', err);
+              try {
+                if (loadingScreenEl) loadingScreenEl.classList.remove('active', 'loading-cinematic-enter', 'is-surging');
+                setScreen('PLAYING');
+              } catch (_) {
+                try { setScreen('TITLE'); } catch (__) {}
+              }
+            } finally {
+              if (loadingScreenEl && state.screen !== 'LOADING') {
+                loadingScreenEl.classList.remove('active', 'loading-cinematic-enter', 'is-surging');
+              }
+              if (flashEl) {
+                flashEl.classList.remove('phase-in');
+                flashEl.classList.add('phase-out');
+                loadingFlashTimer = setTimeout(() => {
+                  loadingFlashTimer = null;
+                  flashEl.classList.remove('is-active', 'phase-out');
+                }, 760);
+              }
             }
           }, 360);
         };
 
         loadingIntervalTimer = setInterval(() => {
-          const elapsed = performance.now() - start;
-          const nearEnd = Boolean(videoEl && !videoEl.paused && Number.isFinite(videoEl.duration) && videoEl.duration > 1 && videoEl.currentTime >= Math.max(4.85, videoEl.duration - 0.16));
-          if (((videoDone || nearEnd) && assetsFinished && elapsed >= minMs) || elapsed >= maxMs) {
+          const now = performance.now();
+          const elapsed = now - start;
+          const realFrac = totalAssets > 0 ? (doneAssets / totalAssets) : 1;
+          const targetPct = assetsFinished ? 100 : Math.min(97, 2 + realFrac * 95);
+          // Smooth, deliberate capped glide toward real loaded progress
+          const maxStep = assetsFinished ? 2.4 : 1.5;
+          const delta = targetPct - visualPct;
+          if (delta > 0) visualPct += Math.min(maxStep, Math.max(0.28, delta * 0.14));
+          if (progressBarEl) {
+            progressBarEl.style.width = `${Math.min(100, Math.round(visualPct))}%`;
+          }
+          if (assetsFinished && !spritesRebuilt) {
+            spritesRebuilt = true;
+            try {
+              computeLayout();
+              if (typeof rebuildSprites === 'function' && layout.cellSize > 0) rebuildSprites();
+            } catch (_) {}
+          }
+          if ((assetsFinished && elapsed >= minMs && visualPct >= 99.2) || elapsed >= hardMaxMs) {
             completeLoading();
           }
-        }, 45);
+        }, 50);
       }
 
       // Wire DOM Events
       let titlePlayTransitioning = false;
+      let titlePlayTimer = null;
       dom.titlePlayBtn.addEventListener('click', () => {
         if (titlePlayTransitioning || loadingIntervalTimer) return;
         titlePlayTransitioning = true;
-        sound.unlock();
-        sound.playPickup();
+        try { sound.unlock(); } catch (_) {}
+        try { sound.playPickup(); } catch (_) {}
         haptic(18);
-        // Prime the intro <video> inside the user gesture so mobile Safari/Chrome
-        // allow playback (with audio if unmuted) after the fade-out delay.
-        const introVideoEl = document.getElementById('loadingIntroVideo');
-        if (introVideoEl) {
-          try {
-            introVideoEl.muted = true;
-            const primePromise = introVideoEl.play();
-            if (primePromise && typeof primePromise.then === 'function') {
-              primePromise.then(() => {
-                if (!loadingIntervalTimer) {
-                  introVideoEl.pause();
-                  introVideoEl.currentTime = 0;
-                }
-              }).catch(() => {});
-            } else {
-              introVideoEl.pause();
-              introVideoEl.currentTime = 0;
-            }
-          } catch (_) {}
-        }
         dom.titleScreen.classList.add('title-leaving');
-        setTimeout(() => {
+        titlePlayTimer = setTimeout(() => {
+          titlePlayTimer = null;
           titlePlayTransitioning = false;
-          if (dom.loadingScreen) dom.loadingScreen.classList.add('loading-cinematic-enter');
-          startLoadingSequence();
-        }, 560);
+          try {
+            if (dom.loadingScreen) dom.loadingScreen.classList.add('loading-cinematic-enter');
+            startLoadingSequence();
+          } catch (err) {
+            console.error('[TitlePlay]', err);
+            dom.titleScreen.classList.remove('title-leaving');
+            if (dom.loadingScreen) dom.loadingScreen.classList.remove('active', 'loading-cinematic-enter', 'is-surging');
+            try { setScreen('PLAYING'); } catch (_) {}
+          }
+        }, 420);
       });
 
       if (dom.privacyOpenBtn) dom.privacyOpenBtn.addEventListener('click', openPrivacyOverlay);
@@ -3210,10 +3817,14 @@
         if (cloud) {
           // Existing account: apply cloud save, then non-destructively merge any unsynced guest progress!
           applyCloudSaveToState(cloud);
+          let cloudMergedOk = true;
           if (origin !== 'switch' && guestSnapshot && typeof mergeGuestProgressIntoCurrentState === 'function') {
             const merged = mergeGuestProgressIntoCurrentState(guestSnapshot);
             if (merged && typeof authApi.saveCloudSaveNow === 'function') {
-              try { await authApi.saveCloudSaveNow(user.uid, buildCloudSavePayload()); } catch (_) {}
+              cloudMergedOk = false;
+              try {
+                cloudMergedOk = Boolean(await authApi.saveCloudSaveNow(user.uid, buildCloudSavePayload()));
+              } catch (_) {}
             }
           }
           state.introDone = true;
@@ -3222,7 +3833,7 @@
           if (typeof restoreMatchOrReset === 'function') restoreMatchOrReset();
           else if (typeof resetGame === 'function') resetGame();
           saveProgress();
-          if (origin !== 'switch' && typeof clearGuestSave === 'function') clearGuestSave();
+          if (origin !== 'switch' && cloudMergedOk && typeof clearGuestSave === 'function') clearGuestSave();
           closeSettingsOverlay();
           if (origin === 'switch') {
             showToast(t.switchedAccountToast, user.nickname || user.email || user.displayName);
@@ -3290,13 +3901,14 @@
           if (typeof restoreMatchOrReset === 'function') restoreMatchOrReset();
           else if (typeof resetGame === 'function') resetGame();
           saveProgress();
-          if (origin !== 'switch' && typeof clearGuestSave === 'function') clearGuestSave();
-          // Recover this UID's existing local progress back to Firestore
+          // Recover this UID's existing local progress back to Firestore; only clear guest backup if cloud write succeeded!
+          let localCloudOk = false;
           try {
-            await authApi.saveCloudSaveNow(user.uid, buildCloudSavePayload());
+            localCloudOk = Boolean(await authApi.saveCloudSaveNow(user.uid, buildCloudSavePayload()));
           } catch (saveErr) {
             console.warn('Local-to-cloud recovery save failed:', saveErr);
           }
+          if (origin !== 'switch' && localCloudOk && typeof clearGuestSave === 'function') clearGuestSave();
           closeSettingsOverlay();
           applyLocalization();
           if (origin === 'switch') {
@@ -3343,12 +3955,13 @@
         }
         if (wasMandatoryAuth) {
           saveProgress();
-          if (guestSnapshot && typeof clearGuestSave === 'function') clearGuestSave();
+          let migratedOk = false;
           try {
-            await authApi.saveCloudSaveNow(user.uid, buildCloudSavePayload());
+            migratedOk = Boolean(await authApi.saveCloudSaveNow(user.uid, buildCloudSavePayload()));
           } catch (saveErr) {
             console.warn('Initial migrated cloud save failed:', saveErr);
           }
+          if (guestSnapshot && migratedOk && typeof clearGuestSave === 'function') clearGuestSave();
           applyLocalization();
           state.heroSelectOrigin = 'POST_INTRO';
           state.heroDraftId = state.selectedHero || onboardingDraftHero || 'helaine';
@@ -3357,12 +3970,13 @@
         }
         state.heroConfirmedV6 = true;
         saveProgress();
-        if (guestSnapshot && typeof clearGuestSave === 'function') clearGuestSave();
+        let initialOk = false;
         try {
-          await authApi.saveCloudSaveNow(user.uid, buildCloudSavePayload());
+          initialOk = Boolean(await authApi.saveCloudSaveNow(user.uid, buildCloudSavePayload()));
         } catch (saveErr) {
           console.warn('Initial cloud save failed:', saveErr);
         }
+        if (guestSnapshot && initialOk && typeof clearGuestSave === 'function') clearGuestSave();
         if (!user.nickname) {
           nickVerifiedValue = '';
           if (dom.nickInput) dom.nickInput.value = '';
@@ -3570,7 +4184,11 @@
         if (!fw || !fh) return;
         const natW = img.naturalWidth || 864;
         const natH = img.naturalHeight || 1152;
-        const scale = Math.max(fw / natW, fh / natH);
+        const useContain = (fw / fh) > (natW / natH);
+        frame.classList.toggle('fit-contain', useContain);
+        const scale = useContain
+          ? Math.min(fw / natW, fh / natH)
+          : Math.max(fw / natW, fh / natH);
         const rw = natW * scale;
         const rh = natH * scale;
         const offX = (fw - rw) * 0.5;
@@ -4455,6 +5073,58 @@
           if (e.target === dom.deleteAccountOverlay && canBackdropCloseOverlay()) closeDeleteAccountOverlay();
         });
       }
+
+      function openRestartConfirmOverlay() {
+        if (!dom.restartConfirmOverlay) {
+          sound.playPickup();
+          resetGame();
+          return;
+        }
+        sound.unlock();
+        sound.playPickup();
+        markOverlayOpened();
+        state.modal = 'RESTART_CONFIRM';
+        state.bombMode = false;
+        const t = tr();
+        if (dom.restartConfirmTitle) dom.restartConfirmTitle.textContent = t.restartConfirmTitle;
+        if (dom.restartConfirmBody) dom.restartConfirmBody.textContent = t.restartConfirmBody;
+        if (dom.restartConfirmNoBtn) dom.restartConfirmNoBtn.textContent = t.restartNo;
+        if (dom.restartConfirmYesBtn) dom.restartConfirmYesBtn.textContent = t.restartYes;
+        dom.restartConfirmOverlay.classList.add('active');
+      }
+
+      function closeRestartConfirmOverlay() {
+        if (dom.restartConfirmOverlay) dom.restartConfirmOverlay.classList.remove('active');
+        if (state.modal === 'RESTART_CONFIRM') state.modal = 'NONE';
+      }
+
+      if (dom.restartConfirmCloseBtn) {
+        dom.restartConfirmCloseBtn.addEventListener('click', () => {
+          sound.playPickup();
+          closeRestartConfirmOverlay();
+        });
+      }
+      if (dom.restartConfirmNoBtn) {
+        dom.restartConfirmNoBtn.addEventListener('click', () => {
+          sound.playPickup();
+          closeRestartConfirmOverlay();
+        });
+      }
+      if (dom.restartConfirmYesBtn) {
+        dom.restartConfirmYesBtn.addEventListener('click', () => {
+          sound.playPickup();
+          closeRestartConfirmOverlay();
+          resetGame();
+        });
+      }
+      if (dom.restartConfirmOverlay) {
+        dom.restartConfirmOverlay.addEventListener('click', (e) => {
+          if (e.target === dom.restartConfirmOverlay && canBackdropCloseOverlay()) {
+            sound.playPickup();
+            closeRestartConfirmOverlay();
+          }
+        });
+      }
       if (dom.delCaptchaRefreshBtn) {
         dom.delCaptchaRefreshBtn.addEventListener('click', () => {
           sound.playPickup();
@@ -4539,7 +5209,10 @@
             // Hydrate per-UID local backup first (preserves items, badges, quests, stats, promo codes, streak)
             let hasLocalSave = false;
             try {
-              hasLocalSave = Boolean(localStorage.getItem(`${SAVE_KEY}_${user.uid}`));
+              hasLocalSave = Boolean(
+                localStorage.getItem(`${SAVE_KEY}_${user.uid}`) ||
+                localStorage.getItem(`${SAVE_KEY}_${user.uid}_bak`)
+              );
             } catch (_) {}
             resetLocalProgressForAccountSwitch();
             if (hasLocalSave) {
@@ -4617,11 +5290,44 @@
           openPromoOverlay(true);
         });
       }
+      if (dom.shopAdminBtn) {
+        dom.shopAdminBtn.addEventListener('click', () => {
+          if (!state.adminUnlocked) return;
+          stopShopCooldownTimer();
+          dom.shopOverlay.classList.remove('active');
+          shopOpenedFromGameOver = false;
+          state.modal = 'ADMIN';
+          state.bombMode = false;
+          sound.playPickup();
+        });
+      }
 
       if (dom.questsCloseBtn) dom.questsCloseBtn.addEventListener('click', closeQuestsOverlay);
       if (dom.questsOverlay) {
         dom.questsOverlay.addEventListener('click', (e) => {
           if (e.target === dom.questsOverlay && canBackdropCloseOverlay()) closeQuestsOverlay();
+        });
+      }
+      if (dom.rankCloseBtn) dom.rankCloseBtn.addEventListener('click', closeRankingOverlay);
+      if (dom.rankingOverlay) {
+        dom.rankingOverlay.addEventListener('click', (e) => {
+          if (e.target === dom.rankingOverlay && canBackdropCloseOverlay()) closeRankingOverlay();
+        });
+      }
+      if (dom.rankTabScoreBtn) {
+        dom.rankTabScoreBtn.addEventListener('click', () => {
+          if (_rankingTab === 'score') return;
+          _rankingTab = 'score';
+          sound.playPickup();
+          renderRankingOverlay();
+        });
+      }
+      if (dom.rankTabArenaBtn) {
+        dom.rankTabArenaBtn.addEventListener('click', () => {
+          if (_rankingTab === 'arena') return;
+          _rankingTab = 'arena';
+          sound.playPickup();
+          renderRankingOverlay();
         });
       }
       if (dom.qTabDailyBtn) {
@@ -4661,7 +5367,7 @@
         startRewardedGoldAd();
       });
 
-      document.querySelectorAll('.lang-btn').forEach((btn) => {
+      document.querySelectorAll('.lang-btn:not(.hud-frame-btn)').forEach((btn) => {
         btn.addEventListener('click', () => {
           const code = btn.getAttribute('data-lang');
           if (I18N[code]) {
@@ -4669,6 +5375,18 @@
             saveProgress();
             applyLocalization();
             sound.playPickup();
+          }
+        });
+      });
+
+      document.querySelectorAll('.hud-frame-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const frameId = btn.getAttribute('data-hud-frame');
+          if (typeof setHudFrameStyle === 'function') {
+            sound.unlock();
+            setHudFrameStyle(frameId, false);
+            syncHudFrameUI();
+            sound.playLineClear(1, 1);
           }
         });
       });

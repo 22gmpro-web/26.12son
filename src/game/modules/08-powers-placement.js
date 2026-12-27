@@ -249,6 +249,8 @@
           addGold(earnedGold, fx, fy + 34);
           // Slight delay & softer chime so gold twinkle doesn't clash with line-clear/combo audio
           setTimeout(() => {
+            if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+            if (sound.bgPaused) return;
             if (state.screen === 'PLAYING' && !sound.muted) sound.playCoinSoft();
           }, 180);
 
@@ -273,10 +275,10 @@
             state.comboBanner = {
               title: bannerTitle,
               sub: isIntroAllClear
-                ? tr().introAllClearSub(clearPoints.toLocaleString())
+                ? tr().introAllClearSub(fmtNum(clearPoints))
                 : state.combo >= 2
-                  ? tr().comboLabel(state.combo, comboMult, clearPoints.toLocaleString())
-                  : tr().linesLabel(totalLines, clearPoints.toLocaleString()),
+                  ? tr().comboLabel(state.combo, comboMult, fmtNum(clearPoints))
+                  : tr().linesLabel(totalLines, fmtNum(clearPoints)),
               colorTop: isIntroAllClear ? '#FFFBE8' : tier.top,
               colorBot: isIntroAllClear ? '#FFD43B' : tier.bot,
               glow: isIntroAllClear ? 'rgba(255, 224, 102, 0.96)' : tier.glow,
@@ -297,7 +299,7 @@
             }
           } else {
             sound.playClearChime(state.combo);
-            addFloatingText(`+${clearPoints.toLocaleString()}`, fx, fy - 4, '#FFFFFF', 24, '');
+            addFloatingText(`+${fmtNum(clearPoints)}`, fx, fy - 4, '#FFFFFF', 24, '');
           }
         } else if (state.streakTurnsLeft > 0) {
           state.streakTurnsLeft -= 1;

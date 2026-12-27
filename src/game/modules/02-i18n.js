@@ -55,6 +55,10 @@
           goLvExpLeft: (lv, rem) => `Lv.${lv} · ${rem} left`,
           goLvMax: (lv) => `Lv.${lv} · MAX`,
           goLvPending: (lv) => `Lv.${lv} · Locked`,
+          goUnlockDragon: 'UNLOCK THE DRAGON',
+          adUnlockTitle: 'Unlocking Dragon',
+          adUnlockSub: 'Watch the short clip to unlock this dragon permanently!',
+          goDragonUnlocked: (name) => `${name} Unlocked!`,
           goLvUpBadge: (lv) => `↑ Lv.${lv}!`,
           watchAdAir: 'SUMMON THE DRAGON',
           chooseHero: 'CHOOSE YOUR GUARDIAN',
@@ -98,6 +102,7 @@
           authGuestNote: 'Guest progress is stored only on this device and is not eligible for leaderboard rewards.',
           introSkip: 'Skip',
           introStepHint: (step, total) => `Drag to the glowing spot · ${step}/${total}`,
+          introRotateHint: (step, total) => `Tap the golden block to rotate · ${step}/${total}`,
           introTrapHint: 'Tricky blocks incoming! Place them to keep going.',
           introAllClearTitle: 'ALL CLEAR!',
           introAllClearSub: (pts) => `Board cleared! +${pts} BONUS`,
@@ -172,6 +177,10 @@
           delErrorGeneric: 'Could not delete account. Please try again.',
           dragonsTitle: 'DRAGONS',
           settingsTitle: 'SETTINGS',
+          restartConfirmTitle: 'RESTART BOARD',
+          restartConfirmBody: 'The board will be reset. Do you want to restart?',
+          restartYes: 'Yes',
+          restartNo: 'No',
           change: 'Change · 250 G',
           watchAdBtn: 'Watch Ad',
           notEnoughForHero: 'Need 250 G to switch',
@@ -203,6 +212,13 @@
           adLimitReached: 'Ad limit reached (2/2) · Revive required',
           language: 'Language',
           blockStyle: 'Block Style',
+          hudFrameStyle: 'Portrait Frame',
+          hudFrameEclipse: 'Eclipse Moon',
+          hudFrameAegis: 'Winged Aegis',
+          hudFrameChalice: 'Royal Mirror',
+          hudFrameSeraph: 'Seraph Wings',
+          hudFrameHexcore: 'Hex Relic',
+          hudFrameCrown: "King's Crown",
           pickBlockStyleTitle: 'CHOOSE BLOCK STYLE',
           pickBlockStyleSub: 'You can change it anytime later in Settings.',
           pickBlockStyleConfirm: 'SELECT & PLAY',
@@ -352,6 +368,29 @@
           adResetSub: 'Watch a short clip to refund all manual stat points.',
           unlockToManage: 'Unlock this dragon to allocate stats & feed EXP feasts.',
           questsBtn: 'QUESTS',
+          rankBtn: 'RANK',
+          rankTitle: 'RANKINGS',
+          rankTabs: { score: 'WEEKLY RECORD', arena: 'WEEKLY ARENA' },
+          rankResetLabel: 'Resets in',
+          rankGuestNotice: 'Sign in to compete on the global weekly leaderboard and save your rank.',
+          rankNoNickNotice: 'Set a unique nickname in Settings to appear on the leaderboard.',
+          rankPermErr: 'Server leaderboard rules need to be published in Firebase Console.',
+          rankLoadErr: 'Could not load rankings right now. Please try again.',
+          rankLoading: 'Loading weekly rankings...',
+          rankEmpty: 'No players ranked yet this week. Be the first!',
+          rankSignInBtn: 'SIGN IN',
+          rankCloseBtn: 'CLOSE',
+          rankRetryBtn: 'RETRY',
+          rankMeLabel: 'YOU',
+          rankArenaInfo: 'Win +100 pts · Loss +20 pts · Attacks only · First 10 attacks/day count',
+          rankArenaCap: (c) => `Today: ${c}/10 ranked`,
+          rankRewardsTitle: 'TIER REWARDS',
+          rankRewardsSoon: 'Soon',
+          rankScoreUnit: 'PTS',
+          rankRecordUnit: 'SCORE',
+          rankArenaWLLbl: (w, l) => `${w}W · ${l}L`,
+          rankArenaEarned: (pts, c) => `+${pts} RANK PTS (${c}/10)`,
+          rankArenaCapHit: 'Daily 10/10 ranked cap reached',
           questsTitle: 'QUESTS',
           questTabs: { daily: 'DAILY', season: 'ROYAL PASS', badges: 'BADGES' },
           loginStreakTitle: '7-DAY LOGIN REWARDS',
@@ -370,15 +409,15 @@
           questNames: {
             blocks: (n) => `Place ${n} Blocks`,
             lines: (n) => `Clear ${n} Lines`,
-            score: (n) => `Score ${n.toLocaleString()} Points`,
+            score: (n) => `Score ${fmtNum(n)} Points`,
             dragon: (n) => `Summon ${n} Dragon${n > 1 ? 's' : ''}`,
             combo_great: (n) => `Land ${n} Great+ Combos`,
             combo_legend: (n) => `Hit Legendary Combo ×${n}`,
             multi_line: (n) => `Clear 2+ Lines at Once ×${n}`,
             triple_line: (n) => `Clear 3+ Lines at Once ×${n}`,
-            gold_earn: (n) => `Earn ${n.toLocaleString()} Gold`,
-            gold_spend: (n) => `Spend ${n.toLocaleString()} Gold`,
-            xp_gain: (n) => `Gain ${n.toLocaleString()} Dragon EXP`,
+            gold_earn: (n) => `Earn ${fmtNum(n)} Gold`,
+            gold_spend: (n) => `Spend ${fmtNum(n)} Gold`,
+            xp_gain: (n) => `Gain ${fmtNum(n)} Dragon EXP`,
             feed: (n) => `Feed Dragons ×${n}`,
             bomb: (n) => `Use Bomb Joker ×${n}`,
             refresh: (n) => `Use Refresh Joker ×${n}`,
@@ -403,13 +442,13 @@
           seasonMilestone20: '180G · Elixir',
           seasonMilestone30: '300G · Elixir',
           seasonMissionLabel: (m, t) => {
-            if (m.type === 'blocks') return `Place ${m.target.toLocaleString()} Blocks`;
-            if (m.type === 'lines') return `Clear ${m.target.toLocaleString()} Lines`;
+            if (m.type === 'blocks') return `Place ${fmtNum(m.target)} Blocks`;
+            if (m.type === 'lines') return `Clear ${fmtNum(m.target)} Lines`;
             if (m.type === 'dragon') return `Summon ${m.target} Dragons`;
             if (m.type === 'combo') return `Reach x${m.target} Combo`;
-            if (m.type === 'score') return `Reach ${m.target.toLocaleString()} Best Score`;
+            if (m.type === 'score') return `Reach ${fmtNum(m.target)} Best Score`;
             if (m.type === 'feed') return `Feed Dragons ${m.target} Times`;
-            if (m.type === 'squad_cp') return `Reach ${m.target.toLocaleString()} Squad CP`;
+            if (m.type === 'squad_cp') return `Reach ${fmtNum(m.target)} Squad CP`;
             if (m.type === 'dragon_lvl') return `Raise ${t.dragonNames[m.petId] || m.petId} to Lv.${m.target}`;
             return m.id;
           },
@@ -437,12 +476,12 @@
             hero_ban: 'Ban'
           },
           badgeCatDesc: {
-            blocks: (n) => (n === 1 ? 'Break your first block' : `Break ${n.toLocaleString()} blocks`),
-            lines: (n) => (n === 1 ? 'Clear your first line' : `Clear ${n.toLocaleString()} lines`),
-            summons: (n) => (n === 1 ? 'Summon your first dragon' : `Summon ${n.toLocaleString()} dragons`),
+            blocks: (n) => (n === 1 ? 'Break your first block' : `Break ${fmtNum(n)} blocks`),
+            lines: (n) => (n === 1 ? 'Clear your first line' : `Clear ${fmtNum(n)} lines`),
+            summons: (n) => (n === 1 ? 'Summon your first dragon' : `Summon ${fmtNum(n)} dragons`),
             streak: (n) => (n === 1 ? 'Log in 1 day' : `Log in ${n} days in a row`),
             arena_wins: (n) => (n === 1 ? 'Win your first Arena battle' : `Win ${n} Arena battles`),
-            best_score: (n) => `Reach ${n.toLocaleString()} score`,
+            best_score: (n) => `Reach ${fmtNum(n)} score`,
             legend_combo: (n) => (n === 1 ? 'Hit your first Legendary combo' : `Legendary Combo ×${n}`),
             feed: (n) => (n === 1 ? 'Feed a dragon once' : `Feed dragons ${n} times`),
             dragon_water: (n) => `Reach Lv.${n}`,
@@ -490,6 +529,10 @@
           goLvExpLeft: (lv, rem) => `Sv.${lv} · ${rem} kaldı`,
           goLvMax: (lv) => `Sv.${lv} · MAX`,
           goLvPending: (lv) => `Sv.${lv} · Kilitli`,
+          goUnlockDragon: 'EJDERHAYI AÇ',
+          adUnlockTitle: 'Ejderha Açılıyor',
+          adUnlockSub: 'Bu ejderhayı kalıcı olarak açmak için kısa reklamı izle!',
+          goDragonUnlocked: (name) => `${name} Açıldı!`,
           goLvUpBadge: (lv) => `↑ Sv.${lv}!`,
           watchAdAir: 'EJDERHAYI ÇAĞIR',
           chooseHero: 'MUHAFIZINI SEÇ',
@@ -533,6 +576,7 @@
           authGuestNote: 'Misafir ilerlemesi yalnızca cihazda saklanır; sıralama ödülleri kazanılamaz.',
           introSkip: 'Geç',
           introStepHint: (step, total) => `Parlayan yere sürükle · ${step}/${total}`,
+          introRotateHint: (step, total) => `Döndürmek için altın bloğa dokun · ${step}/${total}`,
           introTrapHint: 'Zor bloklar geldi! Yerleştirmeyi dene.',
           introAllClearTitle: 'ALL CLEAR!',
           introAllClearSub: (pts) => `Tahta tamamen temiz! +${pts} BONUS`,
@@ -607,6 +651,10 @@
           delErrorGeneric: 'Hesap silinemedi. Lütfen tekrar dene.',
           dragonsTitle: 'EJDERHALAR',
           settingsTitle: 'AYARLAR',
+          restartConfirmTitle: 'YENİDEN BAŞLAT',
+          restartConfirmBody: 'Tahta sıfırlanacak, yeniden başlatılsın mı?',
+          restartYes: 'Evet',
+          restartNo: 'Hayır',
           change: 'Değiştir · 250 G',
           watchAdBtn: 'Reklam İzle',
           notEnoughForHero: 'Değiştirmek için 250 G gerekli',
@@ -638,6 +686,13 @@
           adLimitReached: 'Reklam limiti doldu (2/2) · Paket gerekli',
           language: 'Dil',
           blockStyle: 'Blok Tipi',
+          hudFrameStyle: 'Çerçeve Stili',
+          hudFrameEclipse: 'Ay Tutulması',
+          hudFrameAegis: 'Kanatlı Egis',
+          hudFrameChalice: 'Kraliyet Aynası',
+          hudFrameSeraph: 'Melek Kanadı',
+          hudFrameHexcore: 'Altıgen Rölik',
+          hudFrameCrown: 'Kral Tacı',
           pickBlockStyleTitle: 'BLOK TİPİNİ SEÇ',
           pickBlockStyleSub: 'İstediğin zaman Ayarlar bölümünden değiştirebilirsin.',
           pickBlockStyleConfirm: 'SEÇ VE BAŞLA',
@@ -787,6 +842,29 @@
           adResetSub: 'Kısa reklam izleyerek tüm stat puanlarını geri al.',
           unlockToManage: 'Stat dağıtmak ve yem vermek için ejderhayı aç.',
           questsBtn: 'GÖREVLER',
+          rankBtn: 'SIRALAMA',
+          rankTitle: 'SIRALAMA',
+          rankTabs: { score: 'HAFTALIK REKOR', arena: 'HAFTALIK ARENA' },
+          rankResetLabel: 'Sıfırlanmaya',
+          rankGuestNotice: 'Küresel haftalık sıralamaya girmek ve sıranı kaydetmek için giriş yap.',
+          rankNoNickNotice: 'Sıralamada görünmek için Ayarlar’dan benzersiz bir takma ad belirle.',
+          rankPermErr: 'Sunucu sıralama kuralları henüz Firebase Console’da yayınlanmadı.',
+          rankLoadErr: 'Sıralama şu an yüklenemedi. Lütfen tekrar dene.',
+          rankLoading: 'Haftalık sıralama yükleniyor...',
+          rankEmpty: 'Bu hafta henüz sıralamaya giren oyuncu yok. İlk sen ol!',
+          rankSignInBtn: 'GİRİŞ YAP',
+          rankCloseBtn: 'KAPAT',
+          rankRetryBtn: 'YENİLE',
+          rankMeLabel: 'SEN',
+          rankArenaInfo: 'Galibiyet +100 · Yenilgi +20 · Sadece saldırı · Günlük ilk 10 saldırı sayılır',
+          rankArenaCap: (c) => `Bugün: ${c}/10 puanlı`,
+          rankRewardsTitle: 'DERECE ÖDÜLLERİ',
+          rankRewardsSoon: 'Yakında',
+          rankScoreUnit: 'PUAN',
+          rankRecordUnit: 'SKOR',
+          rankArenaWLLbl: (w, l) => `${w}G · ${l}M`,
+          rankArenaEarned: (pts, c) => `+${pts} SIRALAMA PUANI (${c}/10)`,
+          rankArenaCapHit: 'Günlük 10/10 puanlı saldırı limitine ulaşıldı',
           questsTitle: 'GÖREVLER',
           questTabs: { daily: 'GÜNLÜK', season: 'ROYAL PASS', badges: 'ROZETLER' },
           loginStreakTitle: '7 GÜNLÜK GİRİŞ TAKVİMİ',
@@ -805,15 +883,15 @@
           questNames: {
             blocks: (n) => `${n} Blok Yerleştir`,
             lines: (n) => `${n} Satır Temizle`,
-            score: (n) => `${n.toLocaleString('tr-TR')} Puan Topla`,
+            score: (n) => `${fmtNum(n)} Puan Topla`,
             dragon: (n) => `${n} Ejderha Çağır`,
             combo_great: (n) => `${n} Kez Great+ Kombo Yap`,
             combo_legend: (n) => `Legendary Kombo Yap ×${n}`,
             multi_line: (n) => `Tek Hamlede 2+ Satır Temizle ×${n}`,
             triple_line: (n) => `Tek Hamlede 3+ Satır Temizle ×${n}`,
-            gold_earn: (n) => `${n.toLocaleString('tr-TR')} Altın Kazan`,
-            gold_spend: (n) => `${n.toLocaleString('tr-TR')} Altın Harca`,
-            xp_gain: (n) => `${n.toLocaleString('tr-TR')} Ejderha EXP Kazan`,
+            gold_earn: (n) => `${fmtNum(n)} Altın Kazan`,
+            gold_spend: (n) => `${fmtNum(n)} Altın Harca`,
+            xp_gain: (n) => `${fmtNum(n)} Ejderha EXP Kazan`,
             feed: (n) => `Ejderha Besle ×${n}`,
             bomb: (n) => `Bomba Jokeri Kullan ×${n}`,
             refresh: (n) => `Yenile Jokeri Kullan ×${n}`,
@@ -838,13 +916,13 @@
           seasonMilestone20: '180G · İksir',
           seasonMilestone30: '300G · İksir',
           seasonMissionLabel: (m, t) => {
-            if (m.type === 'blocks') return `${m.target.toLocaleString()} Blok Yerleştir`;
-            if (m.type === 'lines') return `${m.target.toLocaleString()} Satır Temizle`;
+            if (m.type === 'blocks') return `${fmtNum(m.target)} Blok Yerleştir`;
+            if (m.type === 'lines') return `${fmtNum(m.target)} Satır Temizle`;
             if (m.type === 'dragon') return `${m.target} Ejderha Çağır`;
             if (m.type === 'combo') return `x${m.target} Komboya Ulaş`;
-            if (m.type === 'score') return `${m.target.toLocaleString()} Rekor Skora Ulaş`;
+            if (m.type === 'score') return `${fmtNum(m.target)} Rekor Skora Ulaş`;
             if (m.type === 'feed') return `Ejderhalara ${m.target} Yem Ver`;
-            if (m.type === 'squad_cp') return `Saldırı Takımı ${m.target.toLocaleString()} CP`;
+            if (m.type === 'squad_cp') return `Saldırı Takımı ${fmtNum(m.target)} CP`;
             if (m.type === 'dragon_lvl') return `${t.dragonNames[m.petId] || m.petId} Lv.${m.target} Yap`;
             return m.id;
           },
@@ -872,12 +950,12 @@
             hero_ban: 'Ban'
           },
           badgeCatDesc: {
-            blocks: (n) => (n === 1 ? 'İlk bloğunu kır' : `${n.toLocaleString('tr-TR')} blok kır`),
-            lines: (n) => (n === 1 ? 'İlk satırını temizle' : `${n.toLocaleString('tr-TR')} satır temizle`),
-            summons: (n) => (n === 1 ? 'İlk ejderhanı çağır' : `${n.toLocaleString('tr-TR')} ejderha çağır`),
+            blocks: (n) => (n === 1 ? 'İlk bloğunu kır' : `${fmtNum(n)} blok kır`),
+            lines: (n) => (n === 1 ? 'İlk satırını temizle' : `${fmtNum(n)} satır temizle`),
+            summons: (n) => (n === 1 ? 'İlk ejderhanı çağır' : `${fmtNum(n)} ejderha çağır`),
             streak: (n) => (n === 1 ? 'İlk girişini yap' : `${n} gün üst üste giriş yap`),
             arena_wins: (n) => (n === 1 ? 'Arenada ilk zaferin' : `Arenada ${n} zafer kazan`),
-            best_score: (n) => `${n.toLocaleString('tr-TR')} skora ulaş`,
+            best_score: (n) => `${fmtNum(n)} skora ulaş`,
             legend_combo: (n) => (n === 1 ? 'İlk Legendary kombonu yap' : `Legendary kombo ×${n}`),
             feed: (n) => (n === 1 ? 'İlk ejderhanı besle' : `Ejderha besle ×${n}`),
             dragon_water: (n) => `Sv.${n}'e ulaş`,
@@ -925,6 +1003,10 @@
           goLvExpLeft: (lv, rem) => `Lv.${lv} · ${rem} übrig`,
           goLvMax: (lv) => `Lv.${lv} · MAX`,
           goLvPending: (lv) => `Lv.${lv} · Gesp.`,
+          goUnlockDragon: 'DRACHEN FREISCH.',
+          adUnlockTitle: 'Drache wird freigeschaltet',
+          adUnlockSub: 'Kurzes Video ansehen, um diesen Drachen dauerhaft freizuschalten!',
+          goDragonUnlocked: (name) => `${name} freigeschaltet!`,
           goLvUpBadge: (lv) => `↑ Lv.${lv}!`,
           watchAdAir: 'DRACHEN RUFEN',
           chooseHero: 'WÄHLE DEINEN WÄCHTER',
@@ -968,6 +1050,7 @@
           authGuestNote: 'Gastfortschritt wird nur auf diesem Gerät gespeichert und erhält keine Ranglisten-Belohnungen.',
           introSkip: 'Überspringen',
           introStepHint: (step, total) => `Ziehe zum leuchtenden Feld · ${step}/${total}`,
+          introRotateHint: (step, total) => `Tippe den goldenen Block zum Drehen · ${step}/${total}`,
           introTrapHint: 'Schwere Blöcke! Platziere sie weiter.',
           introAllClearTitle: 'ALLES LEER!',
           introAllClearSub: (pts) => `Spielfeld komplett leer! +${pts} BONUS`,
@@ -1042,6 +1125,10 @@
           delErrorGeneric: 'Konto konnte nicht gelöscht werden.',
           dragonsTitle: 'DRACHEN',
           settingsTitle: 'EINSTELLUNGEN',
+          restartConfirmTitle: 'NEU STARTEN',
+          restartConfirmBody: 'Das Spielfeld wird zurückgesetzt. Neu starten?',
+          restartYes: 'Ja',
+          restartNo: 'Nein',
           change: 'Wechseln · 250 G',
           watchAdBtn: 'Werbung',
           notEnoughForHero: '250 G zum Wechseln nötig',
@@ -1073,6 +1160,13 @@
           adLimitReached: 'Werbelimit (2/2) · Paket nötig',
           language: 'Sprache',
           blockStyle: 'Block-Stil',
+          hudFrameStyle: 'Porträtrahmen',
+          hudFrameEclipse: 'Finsternis',
+          hudFrameAegis: 'Flügel-Ägis',
+          hudFrameChalice: 'Königsspiegel',
+          hudFrameSeraph: 'Seraphflügel',
+          hudFrameHexcore: 'Hex-Relikt',
+          hudFrameCrown: 'Königskrone',
           pickBlockStyleTitle: 'BLOCK-STIL WÄHLEN',
           pickBlockStyleSub: 'Du kannst dies jederzeit in den Einstellungen ändern.',
           pickBlockStyleConfirm: 'AUSWÄHLEN & STARTEN',
@@ -1221,7 +1315,30 @@
           adResetTitle: 'GRATIS-PUNKTERESET',
           adResetSub: 'Kurzes Video ansehen, um alle Punkte zurückzusetzen.',
           unlockToManage: 'Schalte den Drachen frei, um Werte zu verteilen & zu füttern.',
-          questsBtn: 'QUESTS',
+          questsBtn: 'AUFGABEN',
+          rankBtn: 'RANG',
+          rankTitle: 'RANGLISTE',
+          rankTabs: { score: 'WOCHENREKORD', arena: 'WOCHEN-ARENA' },
+          rankResetLabel: 'Reset in',
+          rankGuestNotice: 'Melde dich an, um in der wöchentlichen Rangliste mitzuspielen.',
+          rankNoNickNotice: 'Lege in den Einstellungen einen Spielernamen fest.',
+          rankPermErr: 'Firestore-Regeln müssen in der Firebase Console veröffentlicht werden.',
+          rankLoadErr: 'Rangliste konnte nicht geladen werden.',
+          rankLoading: 'Rangliste wird geladen...',
+          rankEmpty: 'Diese Woche noch keine Einträge. Sei der Erste!',
+          rankSignInBtn: 'ANMELDEN',
+          rankCloseBtn: 'SCHLIESSEN',
+          rankRetryBtn: 'NEU LADEN',
+          rankMeLabel: 'DU',
+          rankArenaInfo: 'Sieg +100 · Niederlage +20 · Nur Angriff · Max. 10 gewertete Kämpfe/Tag',
+          rankArenaCap: (c) => `Heute: ${c}/10 gewertet`,
+          rankRewardsTitle: 'RANG-BELOHNUNGEN',
+          rankRewardsSoon: 'Bald',
+          rankScoreUnit: 'PKT',
+          rankRecordUnit: 'PUNKTE',
+          rankArenaWLLbl: (w, l) => `${w}S · ${l}N`,
+          rankArenaEarned: (pts, c) => `+${pts} RANG-PKT (${c}/10)`,
+          rankArenaCapHit: 'Tageslimit 10/10 erreicht',
           questsTitle: 'AUFGABEN',
           questTabs: { daily: 'TÄGLICH', season: 'ROYAL PASS', badges: 'ORDEN' },
           loginStreakTitle: '7-TAGE-LOGIN',
@@ -1240,15 +1357,15 @@
           questNames: {
             blocks: (n) => `${n} Blöcke setzen`,
             lines: (n) => `${n} Reihen räumen`,
-            score: (n) => `${n.toLocaleString('de-DE')} Punkte sammeln`,
+            score: (n) => `${fmtNum(n)} Punkte sammeln`,
             dragon: (n) => `${n} Drachen rufen`,
             combo_great: (n) => `${n}× Great+-Kombo`,
             combo_legend: (n) => `Legendary-Kombo ×${n}`,
             multi_line: (n) => `2+ Reihen zugleich ×${n}`,
             triple_line: (n) => `3+ Reihen zugleich ×${n}`,
-            gold_earn: (n) => `${n.toLocaleString('de-DE')} Gold verdienen`,
-            gold_spend: (n) => `${n.toLocaleString('de-DE')} Gold ausgeben`,
-            xp_gain: (n) => `${n.toLocaleString('de-DE')} Drachen-EXP sammeln`,
+            gold_earn: (n) => `${fmtNum(n)} Gold verdienen`,
+            gold_spend: (n) => `${fmtNum(n)} Gold ausgeben`,
+            xp_gain: (n) => `${fmtNum(n)} Drachen-EXP sammeln`,
             feed: (n) => `Drachen füttern ×${n}`,
             bomb: (n) => `Bomben-Joker nutzen ×${n}`,
             refresh: (n) => `Neu-Joker nutzen ×${n}`,
@@ -1273,13 +1390,13 @@
           seasonMilestone20: '180G · Elixier',
           seasonMilestone30: '300G · Elixier',
           seasonMissionLabel: (m, t) => {
-            if (m.type === 'blocks') return `${m.target.toLocaleString()} Blöcke setzen`;
-            if (m.type === 'lines') return `${m.target.toLocaleString()} Reihen räumen`;
+            if (m.type === 'blocks') return `${fmtNum(m.target)} Blöcke setzen`;
+            if (m.type === 'lines') return `${fmtNum(m.target)} Reihen räumen`;
             if (m.type === 'dragon') return `${m.target} Drachen rufen`;
             if (m.type === 'combo') return `x${m.target} Kombo erreichen`;
-            if (m.type === 'score') return `${m.target.toLocaleString()} Rekord erreichen`;
+            if (m.type === 'score') return `${fmtNum(m.target)} Rekord erreichen`;
             if (m.type === 'feed') return `${m.target}× Drachen füttern`;
-            if (m.type === 'squad_cp') return `Team-KK ${m.target.toLocaleString()}`;
+            if (m.type === 'squad_cp') return `Team-KK ${fmtNum(m.target)}`;
             if (m.type === 'dragon_lvl') return `${t.dragonNames[m.petId] || m.petId} auf Lv.${m.target}`;
             return m.id;
           },
@@ -1307,12 +1424,12 @@
             hero_ban: 'Ban'
           },
           badgeCatDesc: {
-            blocks: (n) => (n === 1 ? 'Ersten Block brechen' : `${n.toLocaleString('de-DE')} Blöcke brechen`),
-            lines: (n) => (n === 1 ? 'Erste Reihe räumen' : `${n.toLocaleString('de-DE')} Reihen räumen`),
+            blocks: (n) => (n === 1 ? 'Ersten Block brechen' : `${fmtNum(n)} Blöcke brechen`),
+            lines: (n) => (n === 1 ? 'Erste Reihe räumen' : `${fmtNum(n)} Reihen räumen`),
             summons: (n) => (n === 1 ? 'Ersten Drachen rufen' : `${n} Drachen rufen`),
             streak: (n) => (n === 1 ? '1 Tag anmelden' : `${n} Tage in Folge`),
             arena_wins: (n) => (n === 1 ? 'Erster Arena-Sieg' : `${n} Arena-Siege`),
-            best_score: (n) => `${n.toLocaleString('de-DE')} Punkte erreichen`,
+            best_score: (n) => `${fmtNum(n)} Punkte erreichen`,
             legend_combo: (n) => (n === 1 ? 'Erste Legendary-Kombo' : `Legendary-Kombo ×${n}`),
             feed: (n) => (n === 1 ? 'Erstes Füttern' : `${n}× füttern`),
             dragon_water: (n) => `Lv.${n} erreichen`,
@@ -1360,6 +1477,10 @@
           goLvExpLeft: (lv, rem) => `Niv.${lv} · ${rem} rest.`,
           goLvMax: (lv) => `Niv.${lv} · MAX`,
           goLvPending: (lv) => `Niv.${lv} · Verr.`,
+          goUnlockDragon: 'DÉBLOQUER',
+          adUnlockTitle: 'Déblocage du dragon',
+          adUnlockSub: 'Regarde ce court clip pour débloquer ce dragon !',
+          goDragonUnlocked: (name) => `${name} débloqué !`,
           goLvUpBadge: (lv) => `↑ Niv.${lv}!`,
           watchAdAir: 'APPELER LE DRAGON',
           chooseHero: 'CHOISIS TON GARDIEN',
@@ -1403,6 +1524,7 @@
           authGuestNote: 'La progression invité est stockée uniquement sur cet appareil et ne donne pas droit aux récompenses du classement.',
           introSkip: 'Passer',
           introStepHint: (step, total) => `Glisse vers la zone brillante · ${step}/${total}`,
+          introRotateHint: (step, total) => `Touche le bloc doré pour pivoter · ${step}/${total}`,
           introTrapHint: 'Blocs difficiles ! Essaie de les placer.',
           introAllClearTitle: 'TOUT EFFACÉ !',
           introAllClearSub: (pts) => `Plateau vidé ! +${pts} BONUS`,
@@ -1477,6 +1599,10 @@
           delErrorGeneric: 'Impossible de supprimer le compte.',
           dragonsTitle: 'DRAGONS',
           settingsTitle: 'PARAMÈTRES',
+          restartConfirmTitle: 'REDÉMARRER',
+          restartConfirmBody: 'Le plateau sera réinitialisé. Redémarrer ?',
+          restartYes: 'Oui',
+          restartNo: 'Non',
           change: 'Changer · 250 G',
           watchAdBtn: 'Voir Pub',
           notEnoughForHero: '250 G requis pour changer',
@@ -1508,6 +1634,13 @@
           adLimitReached: 'Limite pub (2/2) · Pack requis',
           language: 'Langue',
           blockStyle: 'Style de bloc',
+          hudFrameStyle: 'Cadre du portrait',
+          hudFrameEclipse: 'Éclipse',
+          hudFrameAegis: 'Égide Ailée',
+          hudFrameChalice: 'Miroir Royal',
+          hudFrameSeraph: 'Ailes Séraphin',
+          hudFrameHexcore: 'Relique Hex',
+          hudFrameCrown: 'Couronne Roi',
           pickBlockStyleTitle: 'CHOISIR LE STYLE',
           pickBlockStyleSub: 'Vous pourrez le changer à tout moment dans les Paramètres.',
           pickBlockStyleConfirm: 'CHOISIR & JOUER',
@@ -1657,6 +1790,29 @@
           adResetSub: 'Regarde un clip pour récupérer tes points.',
           unlockToManage: 'Débloque ce dragon pour répartir ses stats et le nourrir.',
           questsBtn: 'QUÊTES',
+          rankBtn: 'RANG',
+          rankTitle: 'CLASSEMENT',
+          rankTabs: { score: 'RECORD HEBDO', arena: 'ARÈNE HEBDO' },
+          rankResetLabel: 'Reset dans',
+          rankGuestNotice: 'Connecte-toi pour participer au classement hebdomadaire mondial.',
+          rankNoNickNotice: 'Choisis un pseudo unique dans les Paramètres pour apparaître.',
+          rankPermErr: 'Les règles Firestore doivent être publiées dans la Console Firebase.',
+          rankLoadErr: 'Impossible de charger le classement pour le moment.',
+          rankLoading: 'Chargement du classement...',
+          rankEmpty: 'Aucun joueur classé cette semaine. Sois le premier !',
+          rankSignInBtn: 'CONNEXION',
+          rankCloseBtn: 'FERMER',
+          rankRetryBtn: 'ACTUALISER',
+          rankMeLabel: 'TOI',
+          rankArenaInfo: 'Victoire +100 · Défaite +20 · Attaque seule · 10 attaques classées/jour',
+          rankArenaCap: (c) => `Aujourd’hui : ${c}/10`,
+          rankRewardsTitle: 'RÉCOMPENSES',
+          rankRewardsSoon: 'Bientôt',
+          rankScoreUnit: 'PTS',
+          rankRecordUnit: 'SCORE',
+          rankArenaWLLbl: (w, l) => `${w}V · ${l}D`,
+          rankArenaEarned: (pts, c) => `+${pts} PTS CLASSEMENT (${c}/10)`,
+          rankArenaCapHit: 'Limite 10/10 attaques classées atteinte',
           questsTitle: 'QUÊTES',
           questTabs: { daily: 'JOUR', season: 'ROYAL PASS', badges: 'BADGES' },
           loginStreakTitle: 'CONNEXION 7 JOURS',
@@ -1675,15 +1831,15 @@
           questNames: {
             blocks: (n) => `Placer ${n} blocs`,
             lines: (n) => `Effacer ${n} lignes`,
-            score: (n) => `Marquer ${n.toLocaleString('fr-FR')} points`,
+            score: (n) => `Marquer ${fmtNum(n)} points`,
             dragon: (n) => `Invoquer ${n} dragon${n > 1 ? 's' : ''}`,
             combo_great: (n) => `Réussir ${n} combos Great+`,
             combo_legend: (n) => `Combo Legendary ×${n}`,
             multi_line: (n) => `2+ lignes d'un coup ×${n}`,
             triple_line: (n) => `3+ lignes d'un coup ×${n}`,
-            gold_earn: (n) => `Gagner ${n.toLocaleString('fr-FR')} or`,
-            gold_spend: (n) => `Dépenser ${n.toLocaleString('fr-FR')} or`,
-            xp_gain: (n) => `Gagner ${n.toLocaleString('fr-FR')} EXP Dragon`,
+            gold_earn: (n) => `Gagner ${fmtNum(n)} or`,
+            gold_spend: (n) => `Dépenser ${fmtNum(n)} or`,
+            xp_gain: (n) => `Gagner ${fmtNum(n)} EXP Dragon`,
             feed: (n) => `Nourrir un dragon ×${n}`,
             bomb: (n) => `Utiliser Bombe ×${n}`,
             refresh: (n) => `Utiliser Actualiser ×${n}`,
@@ -1708,13 +1864,13 @@
           seasonMilestone20: '180G · Élixir',
           seasonMilestone30: '300G · Élixir',
           seasonMissionLabel: (m, t) => {
-            if (m.type === 'blocks') return `Placer ${m.target.toLocaleString()} blocs`;
-            if (m.type === 'lines') return `Effacer ${m.target.toLocaleString()} lignes`;
+            if (m.type === 'blocks') return `Placer ${fmtNum(m.target)} blocs`;
+            if (m.type === 'lines') return `Effacer ${fmtNum(m.target)} lignes`;
             if (m.type === 'dragon') return `Invoquer ${m.target} dragons`;
             if (m.type === 'combo') return `Atteindre combo x${m.target}`;
-            if (m.type === 'score') return `Atteindre ${m.target.toLocaleString()} pts`;
+            if (m.type === 'score') return `Atteindre ${fmtNum(m.target)} pts`;
             if (m.type === 'feed') return `Nourrir ${m.target} fois`;
-            if (m.type === 'squad_cp') return `Atteindre ${m.target.toLocaleString()} PC`;
+            if (m.type === 'squad_cp') return `Atteindre ${fmtNum(m.target)} PC`;
             if (m.type === 'dragon_lvl') return `Monter ${t.dragonNames[m.petId] || m.petId} Nv.${m.target}`;
             return m.id;
           },
@@ -1742,12 +1898,12 @@
             hero_ban: 'Ban'
           },
           badgeCatDesc: {
-            blocks: (n) => (n === 1 ? 'Briser ton premier bloc' : `Briser ${n.toLocaleString('fr-FR')} blocs`),
-            lines: (n) => (n === 1 ? 'Effacer ta première ligne' : `Effacer ${n.toLocaleString('fr-FR')} lignes`),
+            blocks: (n) => (n === 1 ? 'Briser ton premier bloc' : `Briser ${fmtNum(n)} blocs`),
+            lines: (n) => (n === 1 ? 'Effacer ta première ligne' : `Effacer ${fmtNum(n)} lignes`),
             summons: (n) => (n === 1 ? 'Invoquer ton premier dragon' : `Invoquer ${n} dragons`),
             streak: (n) => (n === 1 ? 'Se connecter 1 jour' : `${n} jours d’affilée`),
             arena_wins: (n) => (n === 1 ? 'Première victoire en Arène' : `${n} victoires en Arène`),
-            best_score: (n) => `Atteindre ${n.toLocaleString('fr-FR')} pts`,
+            best_score: (n) => `Atteindre ${fmtNum(n)} pts`,
             legend_combo: (n) => (n === 1 ? 'Premier combo Legendary' : `Combo Legendary ×${n}`),
             feed: (n) => (n === 1 ? 'Nourrir une fois' : `Nourrir ${n} fois`),
             dragon_water: (n) => `Atteindre Niv.${n}`,
@@ -2056,6 +2212,54 @@
           if (idx < queue.length) setTimeout(pump, 450);
         };
         pump();
+      }
+
+      function ensureAllGameplaySpritesStarted() {
+        gameplaySpritesPreloaded = true;
+        const imgs = [];
+        const addIfReady = (im, src) => {
+          if (!im) return;
+          if (src && (!im.getAttribute || !im.getAttribute('src')) && !im.src) {
+            im.src = src;
+          }
+          imgs.push(im);
+        };
+        addIfReady(heroEggImages.helaine, HEROES.helaine.eggImg);
+        addIfReady(heroEggImages.ban, HEROES.ban.eggImg);
+        addIfReady(heroEggImages.helaineEmpty, './assets/game/helaine_empty_shoulder.webp');
+        addIfReady(heroEggImages.banEmpty, './assets/game/ban_empty_shoulder.webp');
+
+        Object.entries(dragonPerchMeta).forEach(([id, meta]) => {
+          if (!dragonPerchImages[id]) {
+            const im = new Image();
+            im.decoding = 'async';
+            im.src = meta.src;
+            dragonPerchImages[id] = im;
+          }
+          imgs.push(dragonPerchImages[id]);
+        });
+
+        PETS.forEach((p) => {
+          [0, 1, 2].forEach((st) => {
+            const im = getCachedDragonCardImg(p, st);
+            if (im) imgs.push(im);
+          });
+        });
+
+        Object.entries(DRAGON_FLY_META).forEach(([id, meta]) => {
+          if (!dragonFlyImages[id]) dragonFlyImages[id] = [];
+          [0, 1, 2].forEach((st) => {
+            if (!dragonFlyImages[id][st]) {
+              const im = new Image();
+              im.decoding = 'async';
+              im.src = `./assets/game/fly/${meta.prefix}_${st}.webp?v=2`;
+              dragonFlyImages[id][st] = im;
+            }
+            imgs.push(dragonFlyImages[id][st]);
+          });
+        });
+
+        return imgs;
       }
 
       const PIECE_TEMPLATES = [

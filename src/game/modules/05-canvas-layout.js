@@ -45,6 +45,7 @@
         reviveTokenBtn: null,
         buyReviveBtn: null,
         continueBtn: null,
+        goUnlockBtns: [],
         gameOverBtn: { x: 0, y: 0, w: 0, h: 0 },
         albumModal: { x: 0, y: 0, w: 0, h: 0, closeBtn: { x: 0, y: 0, r: 18 }, cards: [] },
         adminModal: { x: 0, y: 0, w: 0, h: 0, closeBtn: { x: 0, y: 0, r: 16 }, btns: [] },
@@ -101,13 +102,15 @@
       let activeBlockStyle = loadBlockStylePref();
 
       function roundRectPath(c, x, y, w, h, r) {
-        const rad = Math.min(r, w / 2, h / 2);
+        const safeW = Math.max(0, w);
+        const safeH = Math.max(0, h);
+        const rad = Math.max(0, Math.min(r || 0, safeW / 2, safeH / 2));
         c.beginPath();
         c.moveTo(x + rad, y);
-        c.arcTo(x + w, y, x + w, y + h, rad);
-        c.arcTo(x + w, y + h, x, y + h, rad);
-        c.arcTo(x, y + h, x, y, rad);
-        c.arcTo(x, y, x + w, y, rad);
+        c.arcTo(x + safeW, y, x + safeW, y + safeH, rad);
+        c.arcTo(x + safeW, y + safeH, x, y + safeH, rad);
+        c.arcTo(x, y + safeH, x, y, rad);
+        c.arcTo(x, y, x + safeW, y, rad);
         c.closePath();
       }
 
@@ -860,7 +863,115 @@
 
       const dragonCoinImg = new Image();
       dragonCoinImg.decoding = 'async';
-      dragonCoinImg.src = './assets/game/dragon_coin.webp?v=2';
+      dragonCoinImg.src = './assets/game/dragon_coin.webp?v=3';
+
+      const dragonCrestFrameImg = new Image();
+      dragonCrestFrameImg.decoding = 'async';
+      dragonCrestFrameImg.src = './assets/aistudio/dragon_crest_frame.webp?v=1';
+
+      // Reversible trial: set to false to restore the separate right-side emblem + radial egg charge ring
+      const USE_HERO_ELEMENT_RING = true;
+      const HUD_FRAME_STORAGE_KEY = 'blok8x8_hud_frame_v3';
+      const HUD_FRAME_STYLES = [
+        { id: 'eclipse',  aspect: 1.002, holeCx: 0.499, holeCy: 0.499, holeRx: 0.311, holeRy: 0.313, clipShape: 'circle',  elemLayout: 'relicBar', pScale: 2.28, pYOff: 0.46, labelKey: 'hudFrameEclipse' },
+        { id: 'aegis',    aspect: 0.907, holeCx: 0.499, holeCy: 0.513, holeRx: 0.273, holeRy: 0.344, clipShape: 'kite',    elemLayout: 'relicBar', pScale: 2.12, pYOff: 0.48, labelKey: 'hudFrameAegis' },
+        { id: 'chalice',  aspect: 0.760, holeCx: 0.498, holeCy: 0.486, holeRx: 0.313, holeRy: 0.300, clipShape: 'circle',  elemLayout: 'relicBar', pScale: 2.18, pYOff: 0.46, labelKey: 'hudFrameChalice' },
+        { id: 'seraph',   aspect: 1.138, holeCx: 0.499, holeCy: 0.653, holeRx: 0.237, holeRy: 0.268, clipShape: 'circle',  elemLayout: 'relicBar', pScale: 2.28, pYOff: 0.46, labelKey: 'hudFrameSeraph' },
+        { id: 'hexcore',  aspect: 0.874, holeCx: 0.499, holeCy: 0.496, holeRx: 0.324, holeRy: 0.327, clipShape: 'hexagon', elemLayout: 'relicBar', pScale: 2.24, pYOff: 0.46, labelKey: 'hudFrameHexcore' },
+        { id: 'crown',    aspect: 1.069, holeCx: 0.499, holeCy: 0.508, holeRx: 0.273, holeRy: 0.291, clipShape: 'circle',  elemLayout: 'relicBar', pScale: 2.28, pYOff: 0.46, labelKey: 'hudFrameCrown' }
+      ];
+      const HUD_FRAME_MAP = {};
+      HUD_FRAME_STYLES.forEach((s) => { HUD_FRAME_MAP[s.id] = s; });
+      function normalizeHudFrameStyle(val) {
+        return HUD_FRAME_MAP[val] ? val : 'eclipse';
+      }
+      function loadHudFrameStylePref() {
+        try {
+          return normalizeHudFrameStyle(localStorage.getItem(HUD_FRAME_STORAGE_KEY));
+        } catch (_) {
+          return 'eclipse';
+        }
+      }
+      let activeHudFrame = loadHudFrameStylePref();
+
+      const hudFrameImgs = {};
+      HUD_FRAME_STYLES.forEach((s) => {
+        const im = new Image();
+        im.decoding = 'async';
+        im.src = `./assets/game/frames/${s.id}.webp?v=3`;
+        hudFrameImgs[s.id] = im;
+      });
+
+      function setHudFrameStyle(styleId, showNotice = false) {
+        const next = normalizeHudFrameStyle(styleId);
+        activeHudFrame = next;
+        try { localStorage.setItem(HUD_FRAME_STORAGE_KEY, next); } catch (_) {}
+        if (typeof render !== 'undefined') render._heroRingCache = null;
+        if (typeof computeLayout === 'function') computeLayout();
+        if (typeof syncHudFrameUI === 'function') syncHudFrameUI();
+        if (showNotice && typeof showToast === 'function' && typeof tr === 'function') {
+          const t = tr();
+          const spec = HUD_FRAME_MAP[next];
+          showToast(t.hudFrameStyle || 'Portrait Frame', (spec && t[spec.labelKey]) || next);
+        }
+      }
+
+      const HERO_RING_SEGMENTS = [
+        { petId: 'air_dragon',       a0: -Math.PI * 0.5,        a1: -Math.PI * 0.5 + (Math.PI * 2) / 5 },
+        { petId: 'fire_dragon',      a0: -Math.PI * 0.5 + (Math.PI * 2) / 5, a1: -Math.PI * 0.5 + (Math.PI * 4) / 5 },
+        { petId: 'lightning_dragon', a0: -Math.PI * 0.5 + (Math.PI * 4) / 5, a1: -Math.PI * 0.5 + (Math.PI * 6) / 5 },
+        { petId: 'earth_dragon',     a0: -Math.PI * 0.5 + (Math.PI * 6) / 5, a1: -Math.PI * 0.5 + (Math.PI * 8) / 5 },
+        { petId: 'water_dragon',     a0: -Math.PI * 0.5 + (Math.PI * 8) / 5, a1: -Math.PI * 0.5 + Math.PI * 2 }
+      ];
+
+      // Reversible trial: set to false to instantly restore the previous lotus Dragon Crest
+      const USE_DRAGON_EYE_CREST = true;
+      const dragonEyeCrestImg = new Image();
+      dragonEyeCrestImg.decoding = 'async';
+      dragonEyeCrestImg.src = './assets/game/dragon_eye_crest.webp?v=1';
+      const DRAGON_EYE_CREST_ASPECT = 490 / 512;
+      const DRAGON_EYE_SEGMENT_ANCHORS = {
+        water_dragon:     { cu: 0.27, cv: 0.19, vMin: 0.08 },
+        air_dragon:       { cu: 0.73, cv: 0.19, vMin: 0.08 },
+        earth_dragon:     { cu: 0.11, cv: 0.56, vMin: 0.36 },
+        fire_dragon:      { cu: 0.89, cv: 0.56, vMin: 0.36 },
+        lightning_dragon: { cu: 0.50, cv: 0.88, vMin: 0.74 }
+      };
+
+      const questsScrollImg = new Image();
+      questsScrollImg.decoding = 'async';
+      questsScrollImg.src = './assets/game/quests_scroll.webp?v=1';
+      const QUESTS_SCROLL_ASPECT = 296 / 241;
+
+      const rankingEmblemImg = new Image();
+      rankingEmblemImg.decoding = 'async';
+      rankingEmblemImg.src = './assets/game/ranking_emblem.webp?v=1';
+      const RANKING_EMBLEM_ASPECT = 296 / 300;
+
+      // Exact pixel-verified interior crystal chamber polygons (528x406 aspect ratio)
+      const DRAGON_CREST_ASPECT = 528 / 406;
+      const DRAGON_CREST_CHAMBERS = {
+        water_dragon: {
+          poly: [[0.060,0.448],[0.216,0.448],[0.312,0.585],[0.398,0.754],[0.220,0.706],[0.104,0.620],[0.066,0.512]],
+          cu: 0.218, cv: 0.592, vMin: 0.448, vMax: 0.754, labelU: 0.145, labelV: 0.790
+        },
+        earth_dragon: {
+          poly: [[0.250,0.200],[0.342,0.268],[0.405,0.348],[0.452,0.728],[0.365,0.648],[0.270,0.535],[0.222,0.442],[0.222,0.300]],
+          cu: 0.326, cv: 0.448, vMin: 0.200, vMax: 0.728, labelU: 0.272, labelV: 0.165
+        },
+        fire_dragon: {
+          poly: [[0.500,0.088],[0.558,0.192],[0.592,0.288],[0.554,0.555],[0.532,0.642],[0.500,0.676],[0.468,0.642],[0.446,0.555],[0.408,0.288],[0.442,0.192]],
+          cu: 0.500, cv: 0.375, vMin: 0.088, vMax: 0.676, labelU: 0.500, labelV: 0.015
+        },
+        lightning_dragon: {
+          poly: [[0.750,0.200],[0.778,0.300],[0.778,0.442],[0.730,0.535],[0.635,0.648],[0.548,0.728],[0.595,0.348],[0.658,0.268]],
+          cu: 0.674, cv: 0.448, vMin: 0.200, vMax: 0.728, labelU: 0.728, labelV: 0.165
+        },
+        air_dragon: {
+          poly: [[0.940,0.448],[0.934,0.512],[0.896,0.620],[0.780,0.706],[0.602,0.754],[0.688,0.585],[0.784,0.448]],
+          cu: 0.782, cv: 0.592, vMin: 0.448, vMax: 0.754, labelU: 0.855, labelV: 0.790
+        }
+      };
 
       function buildStyleFromArt(img, gem, sizePx, dpr, style) {
         const pad = 0;
@@ -882,7 +993,9 @@
         const artKey = `${style}_${gem.id}`;
         const artImg = blockArtImages.get(artKey);
         if (artImg && artImg.complete && artImg.naturalWidth > 0) {
-          return buildStyleFromArt(artImg, gem, sizePx, dpr, style);
+          try {
+            return buildStyleFromArt(artImg, gem, sizePx, dpr, style);
+          } catch (_) {}
         }
         if (style === 'jelly')  return buildStyleJelly(gem, sizePx, dpr);
         if (style === 'royal')  return buildStyleRoyal(gem, sizePx, dpr);
@@ -928,14 +1041,20 @@
           ctx.imageSmoothingEnabled = true;
           ctx.imageSmoothingQuality = 'high';
           const bleed = 0.4;
-          ctx.drawImage(artImg, x - bleed, y - bleed, size + bleed * 2, size + bleed * 2);
-          ctx.globalAlpha = prev;
-          ctx.imageSmoothingEnabled = prevSmooth;
-          ctx.imageSmoothingQuality = prevQual;
-          return;
+          try {
+            ctx.drawImage(artImg, x - bleed, y - bleed, size + bleed * 2, size + bleed * 2);
+            ctx.globalAlpha = prev;
+            ctx.imageSmoothingEnabled = prevSmooth;
+            ctx.imageSmoothingQuality = prevQual;
+            return;
+          } catch (_) {
+            ctx.globalAlpha = prev;
+            ctx.imageSmoothingEnabled = prevSmooth;
+            ctx.imageSmoothingQuality = prevQual;
+          }
         }
         const sprite = gemSprites.get(gemIndex);
-        if (!sprite) return;
+        if (!sprite || !sprite.canvas || sprite.canvas.width <= 0 || sprite.canvas.height <= 0 || !(sprite.size > 0)) return;
         const scale = size / sprite.size;
         const prev = ctx.globalAlpha;
         ctx.globalAlpha = prev * alpha;
@@ -969,8 +1088,10 @@
       function computeLayout() {
         const appShell = document.getElementById('appShell');
         const shellRect = appShell ? appShell.getBoundingClientRect() : null;
-        const vw = Math.round((shellRect && shellRect.width > 0) ? shellRect.width : (window.innerWidth || document.documentElement.clientWidth));
-        const vh = Math.round((shellRect && shellRect.height > 0) ? shellRect.height : (window.innerHeight || document.documentElement.clientHeight));
+        const vwRaw = Math.round((shellRect && shellRect.width > 0) ? shellRect.width : (window.innerWidth || document.documentElement.clientWidth || 0));
+        const vhRaw = Math.round((shellRect && shellRect.height > 0) ? shellRect.height : (window.innerHeight || document.documentElement.clientHeight || 0));
+        const vw = Math.max(1, vwRaw || 405);
+        const vh = Math.max(1, vhRaw || 720);
         const safe = getSafeAreaInsets();
 
         // Fill 100% of every phone/tablet portrait screen edge-to-edge (zero black bars!).
@@ -979,7 +1100,7 @@
         let ch = vh;
         if (vw / Math.max(1, vh) > 0.78) {
           ch = vh;
-          cw = Math.min(vw, Math.round(ch * 0.62));
+          cw = Math.max(1, Math.min(vw, Math.round(ch * 0.62)));
         }
 
         const isFullWidth = Math.abs(cw - vw) <= 2;
@@ -992,8 +1113,8 @@
         const dpr = Math.min(Math.max(window.devicePixelRatio || 1, 1), 2.0);
         canvas.style.width = cw + 'px';
         canvas.style.height = ch + 'px';
-        canvas.width = Math.round(cw * dpr);
-        canvas.height = Math.round(ch * dpr);
+        canvas.width = Math.max(1, Math.round(cw * dpr));
+        canvas.height = Math.max(1, Math.round(ch * dpr));
         cachedCanvasRect = null;
 
         layout.w = cw;
@@ -1029,42 +1150,47 @@
           document.documentElement.style.setProperty('--intro-bar-w', `${Math.round(cw)}px`);
         }
 
-        // Sanctuary Stage spans from top edge through hero + egg + EXP strips
-        const stageBodyH = Math.max(120, Math.min(Math.round((usableH - introBarH) * 0.215), 210));
+        // Sanctuary Stage spans from top edge through hero + radial egg ring + nameplate
+        const stageBodyH = USE_HERO_ELEMENT_RING
+          ? Math.max(134, Math.min(Math.round((usableH - introBarH) * 0.252), 252))
+          : Math.max(116, Math.min(Math.round((usableH - introBarH) * 0.205), 198));
         layout.stageH = Math.round(layout.headerH + stageBodyH);
 
         const stageMidTop = layout.headerH;
         const stageMidH = layout.stageH - stageMidTop;
         layout.eggX = cw / 2;
         layout.eggRadius = Math.max(24, Math.min(cw * 0.095, stageMidH * 0.34));
-        layout.eggY = stageMidTop + stageMidH * 0.41;
+        layout.eggY = stageMidTop + stageMidH * 0.45;
 
-        layout.barW = Math.min(cw * 0.62, 236);
-        layout.barH = Math.max(14, Math.round(usableH * 0.022));
+        // Compact anchor under hero medallion for nameplate + mini egg counter chip
+        layout.barW = Math.min(cw * 0.44, 152);
+        layout.barH = 14;
         layout.barX = (cw - layout.barW) / 2;
-        layout.barY = layout.stageH - layout.barH - Math.max(4, usableH * 0.006);
+        layout.barY = layout.stageH - layout.barH - Math.max(2, usableH * 0.004);
 
-        // Top-right HUD buttons (Album, Settings, Restart)
+        // Top-right HUD buttons (Settings far right, Restart just to its left)
         const btnR = Math.max(15, Math.min(18, cw * 0.043));
         const gap = 7;
-        layout.restartBtn = { x: cw - 12 - safeRight - btnR, y: layout.headerCenterY, r: btnR };
-        layout.soundBtn = { x: layout.restartBtn.x - btnR * 2 - gap, y: layout.headerCenterY, r: btnR }; // Settings Gear
-        layout.albumBtn = { x: layout.soundBtn.x - btnR * 2 - gap, y: layout.headerCenterY, r: btnR };
+        layout.soundBtn = { x: cw - 12 - safeRight - btnR, y: layout.headerCenterY, r: btnR }; // Settings Gear (far right)
+        layout.restartBtn = { x: layout.soundBtn.x - btnR * 2 - gap, y: layout.headerCenterY, r: btnR }; // Restart (left of Settings)
+        layout.albumBtn = { x: -999, y: -999, r: 0 };
 
         // Bottom regions: 3-Joker Power Strip + 3-Piece Dock (keep safeBottom clear for gesture bar)
         layout.powerH = Math.max(42, Math.round(usableH * 0.062));
-        const dockMinH = Math.max(94, Math.round(usableH * 0.155));
+        const dockMinH = USE_HERO_ELEMENT_RING
+          ? Math.max(86, Math.round(usableH * 0.145))
+          : Math.max(94, Math.round(usableH * 0.155));
         const bottomPad = safeBottom + 10;
-        const middleAvailH = ch - layout.stageH - layout.powerH - dockMinH - bottomPad - 18;
-        const maxBoardW = cw - 20 - safeLeft - safeRight;
-        const boardOuter = Math.floor(Math.min(maxBoardW, middleAvailH));
+        const middleAvailH = Math.max(120, ch - layout.stageH - layout.powerH - dockMinH - bottomPad - (USE_HERO_ELEMENT_RING ? 14 : 18));
+        const maxBoardW = Math.max(120, cw - 20 - safeLeft - safeRight);
+        const boardOuter = Math.max(120, Math.floor(Math.min(maxBoardW, middleAvailH)));
 
         layout.boardW = boardOuter;
         layout.boardX = Math.floor((cw - boardOuter) / 2);
-        layout.boardY = Math.floor(layout.stageH + 6 + Math.max(0, (middleAvailH - boardOuter) / 2));
+        layout.boardY = Math.floor(layout.stageH + (USE_HERO_ELEMENT_RING ? 4 : 6) + Math.max(0, (middleAvailH - boardOuter) / 2));
         layout.boardPad = Math.max(7, Math.round(boardOuter * 0.025));
         layout.cellGap = Math.max(2, Math.round(boardOuter * 0.008));
-        layout.cellSize = (boardOuter - layout.boardPad * 2 - layout.cellGap * (GRID_SIZE - 1)) / GRID_SIZE;
+        layout.cellSize = Math.max(8, (boardOuter - layout.boardPad * 2 - layout.cellGap * (GRID_SIZE - 1)) / GRID_SIZE);
 
         // AAA Action Bar: ARENA | MARKET | SUMMON (themed to the last summoned dragon)
         layout.powerY = layout.boardY + layout.boardW + 9;
@@ -1139,28 +1265,245 @@
           cards
         };
 
-        // Right-side 5 Dragon EXP bars geometry (shared by renderer, click hit-test, and flying EXP orbs)
-        const dStripW = 112;
-        const dStripGap = 2.8;
-        const dAvailStripH = Math.max(102, layout.stageH - layout.headerH - 12);
-        const dStripH = Math.max(17.5, Math.min(20.5, Math.floor((dAvailStripH - dStripGap * 4) / 5)));
-        const dStripX = cw - dStripW - 8 - safeRight;
-        const dStripStartY = layout.headerH + 6;
-        layout.dragonStrip = { x: dStripX, y: dStripStartY, w: dStripW, h: dStripH, gap: dStripGap };
+        if (USE_HERO_ELEMENT_RING) {
+          const topPad = 4;
+          const botPad = 6;
+          const availForRing = Math.max(114, layout.boardY - (layout.headerH + topPad) - botPad);
+          const ringCx = layout.eggX;
+          const frameMode = normalizeHudFrameStyle(activeHudFrame);
+          const spec = HUD_FRAME_MAP[frameMode] || HUD_FRAME_STYLES[0];
+          const aspect = spec.aspect || 1;
+          const elemLayout = spec.elemLayout;
+
+          // Reserve clean dedicated strip beneath every sculpted frame for the unified 5-chamber gold-sapphire relic bar
+          const botElemReserve = Math.round(Math.max(24, Math.min(30, availForRing * 0.175)));
+          const maxFwByW = frameMode === 'seraph'
+            ? Math.min(cw * 0.56, 224)
+            : Math.min(cw * 0.48, 200);
+          const maxFhByH = Math.max(88, Math.min(availForRing - botElemReserve - 2, 168));
+          let fh = maxFhByH;
+          let fw = fh * aspect;
+          if (fw > maxFwByW) {
+            fw = maxFwByW;
+            fh = fw / aspect;
+          }
+          fw = Math.round(fw);
+          fh = Math.round(fh);
+          const fx = Math.round(ringCx - fw * 0.5);
+          const fy = Math.round(layout.headerH + topPad + Math.max(0, (availForRing - botElemReserve - fh) * 0.42));
+          const holeCx = fx + fw * spec.holeCx;
+          const holeCy = fy + fh * spec.holeCy;
+          const holeRx = fw * spec.holeRx;
+          const holeRy = fh * spec.holeRy;
+          const holeR = Math.min(holeRx, holeRy);
+          const baseOrder = ['water_dragon', 'earth_dragon', 'lightning_dragon', 'fire_dragon', 'air_dragon'];
+          const elems = [];
+
+          // Unified sculpted 5-chamber liquid-crystal relic bar docked cleanly beneath the portrait
+          const barH = Math.round(Math.max(18, Math.min(22, botElemReserve - 6)));
+          const barW = Math.round(Math.min(cw * 0.54, Math.max(152, Math.min(198, fw * 1.18))));
+          const barX = Math.round(ringCx - barW * 0.5);
+          const barY = Math.round(Math.min(layout.boardY - barH - 5, fy + fh + Math.max(4, (botElemReserve - barH) * 0.5)));
+          const padX = 4;
+          const padY = 3;
+          const divGap = 3;
+          const cellW = (barW - padX * 2 - divGap * 4) / 5;
+          const cellH = barH - padY * 2;
+          baseOrder.forEach((petId, i) => {
+            const cxCell = barX + padX + i * (cellW + divGap);
+            const cyCell = barY + padY;
+            elems.push({
+              petId,
+              x: cxCell + cellW * 0.5,
+              y: cyCell + cellH * 0.5,
+              cellX: cxCell,
+              cellY: cyCell,
+              cellW,
+              cellH,
+              r: Math.min(cellW, cellH) * 0.5,
+              w: cellW,
+              h: cellH,
+              ang: 0
+            });
+          });
+          const relicBar = { x: barX, y: barY, w: barW, h: barH, padX, padY, divGap, cellW, cellH };
+          const ringFootprint = Math.round(Math.max(fw * 0.5, barW * 0.5 + 8) + 4);
+
+          layout.eggY = holeCy;
+          layout.heroRing = {
+            enabled: true,
+            mode: frameMode,
+            clipShape: spec.clipShape,
+            elemLayout,
+            pScale: spec.pScale || 2.26,
+            pYOff: spec.pYOff || 0.46,
+            cx: ringCx,
+            cy: holeCy,
+            fx,
+            fy,
+            fw,
+            fh,
+            holeCx,
+            holeCy,
+            holeRx,
+            holeRy,
+            rOuter: Math.round(Math.max(fw, fh) * 0.5),
+            rInner: Math.round(holeR),
+            thick: 12,
+            badgeR: 0,
+            relicBar,
+            elems,
+            segments: HERO_RING_SEGMENTS
+          };
+          layout.dragonStrip = { x: -999, y: -999, w: 0, h: 0, isCrest: false, hidden: true };
+          layout.dragonBars = {};
+          elems.forEach((el) => {
+            const hw = Math.max(14, el.w * 0.65);
+            const hh = Math.max(14, el.h * 0.65);
+            layout.dragonBars[el.petId] = { x: el.x - hw, y: el.y - hh, w: hw * 2, h: hh * 2, gx: el.x, gy: el.y };
+          });
+
+          // Symmetrical flanking icons flush above the 8x8 board: Quests (left) & Ranking (right)
+          const sideGapW = Math.max(28, Math.floor((ringCx - ringFootprint) - 8 - safeLeft - 5));
+          const sideMaxH = Math.max(30, layout.boardY - (layout.headerH + 36) - 6);
+          const rankH = Math.round(Math.max(30, Math.min(64, sideGapW / RANKING_EMBLEM_ASPECT, sideMaxH)));
+          const rankW = Math.round(rankH * RANKING_EMBLEM_ASPECT);
+          const scrollH = Math.round(Math.max(30, Math.min(64, sideGapW / QUESTS_SCROLL_ASPECT, sideMaxH)));
+          const scrollW = Math.round(scrollH * QUESTS_SCROLL_ASPECT);
+          const sideY = layout.boardY - 6 - rankH;
+          const scrollY = layout.boardY - 6 - Math.round((rankH + scrollH) * 0.5);
+          const leftAvailEnd = ringCx - ringFootprint - 5;
+          const scrollX = Math.round(Math.max(5 + safeLeft, leftAvailEnd - scrollW - Math.min(20, Math.max(2, (leftAvailEnd - 5 - safeLeft - scrollW) * 0.42))));
+          const rankX = Math.round(cw - scrollX - rankW);
+
+          layout.promoBtn = { x: -999, y: -999, w: 0, h: 0 };
+          layout.shopBtn = { x: -999, y: -999, w: 0, h: 0 };
+          layout.questsBtn = { x: scrollX, y: scrollY, w: scrollW, h: scrollH, hideLabel: true, labelY: scrollY + scrollH, narrow: false };
+          layout.rankBtn = { x: rankX, y: sideY, w: rankW, h: rankH, hideLabel: true, labelY: sideY + rankH, narrow: false };
+          layout.adminBtn = { x: -999, y: -999, w: 0, h: 0 };
+          layout.modeBtn = { x: -999, y: -999, w: 0, h: 0 };
+          layout.musicBtn = { x: -999, y: -999, w: 0, h: 0 };
+        } else {
+        layout.heroRing = null;
+        // Right-side large 5-element liquid-filling Dragon Crest nestled down-left clear of hero ring + nameplate, flush above the 8x8 board
+        const stageBodyHCrest = Math.max(122, layout.stageH - layout.headerH);
+        const portraitSizeCrest = Math.min(cw * 0.62, stageBodyHCrest * 1.18);
+        const heroCenterY = layout.eggY - 2;
+        const heroRingRx = portraitSizeCrest * 0.474;
+        const heroRingRy = portraitSizeCrest * 0.494;
+        const heroRightEdge = layout.eggX + portraitSizeCrest * 0.472 + 9;
+        const stageBodyAvail = Math.max(102, layout.stageH - layout.headerH - 12);
+        const labelReserveH = 19;
+        const availRightW = Math.max(78, cw - heroRightEdge - 5 - safeRight);
+        const maxCrestHOld = Math.max(62, stageBodyAvail - labelReserveH);
+        const prevCrestW = Math.round(Math.min(availRightW, maxCrestHOld * DRAGON_CREST_ASPECT, 152));
+        const prevCrestH = Math.round(prevCrestW / DRAGON_CREST_ASPECT);
+        const prevCrestY = Math.round(Math.max(layout.headerH + 4, Math.min(layout.barY - prevCrestH - labelReserveH + 10, heroCenterY - prevCrestH * 0.46)));
+        const scrollLabelY = prevCrestY + prevCrestH + 10;
+
+        // Place upright textless Dragon Crest flush above the top edge of the 8x8 board, sized generously clear of hero ring & nameplate
+        const npWEst = Math.min(cw * 0.56, 122);
+        const npRightEdge = layout.eggX + npWEst * 0.5;
+        const npTopY = Math.round(layout.barY - 12);
+        const npBottomY = npTopY + 16;
+        const crestBottomTarget = Math.round(layout.boardY - 4);
+        const maxHFromHeader = Math.max(52, crestBottomTarget - (layout.headerH + 4));
+        const rightEdgeLimit = cw - 5 - safeRight;
+        const ringRightAtY = (y) => {
+          const dy = (y - heroCenterY) / heroRingRy;
+          return Math.abs(dy) < 1 ? (layout.eggX + heroRingRx * Math.sqrt(1 - dy * dy)) : layout.eggX;
+        };
+        const crestAspectActive = USE_DRAGON_EYE_CREST ? DRAGON_EYE_CREST_ASPECT : DRAGON_CREST_ASPECT;
+        const crestMaxWCap = USE_DRAGON_EYE_CREST ? 138 : 164;
+        const maxCrestWSearch = Math.min(crestMaxWCap, Math.floor(Math.min(rightEdgeLimit - (layout.eggX + heroRingRx * 0.28), maxHFromHeader * crestAspectActive)));
+        let crestW = Math.max(58, Math.min(prevCrestW, maxCrestWSearch));
+        let crestH = Math.round(crestW / crestAspectActive);
+        let crestY = crestBottomTarget - crestH;
+        let crestX = rightEdgeLimit - crestW;
+        for (let w = Math.max(72, maxCrestWSearch); w >= 58; w--) {
+          const h = Math.round(w / crestAspectActive);
+          if (h > maxHFromHeader) continue;
+          const y = crestBottomTarget - h;
+          const maxRingX = Math.max(
+            ringRightAtY(USE_DRAGON_EYE_CREST ? y + h * 0.14 : y),
+            ringRightAtY(y + h * (USE_DRAGON_EYE_CREST ? 0.34 : 0.25)),
+            ringRightAtY(y + h * 0.55),
+            ringRightAtY(y + h * (USE_DRAGON_EYE_CREST ? 0.78 : 0.80))
+          );
+          const minLeftRing = Math.ceil(maxRingX + 5);
+          const minLeftNp = (y + h * 0.88 > npTopY && y < npBottomY) ? Math.ceil(npRightEdge + 5) : 0;
+          const minLeft = Math.max(minLeftRing, minLeftNp);
+          if (minLeft + w <= rightEdgeLimit) {
+            crestW = w;
+            crestH = h;
+            crestY = y;
+            crestX = Math.round(minLeft + (rightEdgeLimit - (minLeft + w)) * 0.5);
+            break;
+          }
+        }
+        layout.dragonStrip = { x: crestX, y: crestY, w: crestW, h: crestH, gap: 0, isCrest: true, isEyeCrest: USE_DRAGON_EYE_CREST, hideLabel: true, labelY: crestY + crestH };
         layout.dragonBars = {};
-        PETS.forEach((p, idx) => {
-          const ry = dStripStartY + idx * (dStripH + dStripGap);
-          layout.dragonBars[p.id] = { x: dStripX, y: ry, w: dStripW, h: dStripH, gx: dStripX + 10, gy: ry + dStripH / 2 };
+        PETS.forEach((p) => {
+          const ch = USE_DRAGON_EYE_CREST
+            ? (DRAGON_EYE_SEGMENT_ANCHORS[p.id] || DRAGON_EYE_SEGMENT_ANCHORS.fire_dragon)
+            : (DRAGON_CREST_CHAMBERS[p.id] || DRAGON_CREST_CHAMBERS.fire_dragon);
+          const gx = crestX + ch.cu * crestW;
+          const gy = crestY + ch.cv * crestH;
+          layout.dragonBars[p.id] = { x: gx - 16, y: gy - 16, w: 32, h: 32, gx, gy };
         });
 
-        // Left edge of sanctuary stage: SHOP, QUESTS, and hidden ADMIN (PROMO moved to bottom of Shop)
-        const leftPillX = 12 + safeLeft;
+        // Left edge of sanctuary stage: enlarged textless QUESTS + RANKINGS icons aligned flush above the 8x8 board (matching Dragon Crest!)
+        const leftPad = 6 + safeLeft;
+        const emblemBottomTarget = Math.round(layout.boardY - 4);
+        const maxHFromScore = Math.max(36, emblemBottomTarget - (layout.headerH + 34));
+        const npLeftEdge = layout.eggX - npWEst * 0.5;
+        const ringLeftAtY = (y) => {
+          const dy = (y - heroCenterY) / heroRingRy;
+          return Math.abs(dy) < 1 ? (layout.eggX - heroRingRx * Math.sqrt(1 - dy * dy)) : layout.eggX;
+        };
+        let scrollW = 34, scrollH = Math.round(34 / QUESTS_SCROLL_ASPECT);
+        let rankW = 36, rankH = Math.round(36 / RANKING_EMBLEM_ASPECT);
+        let iconGap = 5, leftGroupStart = leftPad;
+        let scrollY = emblemBottomTarget - scrollH;
+        let rankY = emblemBottomTarget - rankH;
+        for (let rW = Math.min(68, Math.floor(maxHFromScore * RANKING_EMBLEM_ASPECT)); rW >= 30; rW--) {
+          const rH = Math.round(rW / RANKING_EMBLEM_ASPECT);
+          const sH = rH;
+          const sW = Math.round(sH * QUESTS_SCROLL_ASPECT);
+          const yCand = emblemBottomTarget - rH;
+          const gCand = cw >= 700 ? 14 : (rW >= 48 ? 8 : 5);
+          const totalW = sW + gCand + rW;
+          const minRingX = Math.min(
+            ringLeftAtY(yCand),
+            ringLeftAtY(yCand + rH * 0.25),
+            ringLeftAtY(yCand + rH * 0.55),
+            ringLeftAtY(yCand + rH * 0.80)
+          );
+          const maxRightRing = Math.floor(minRingX - 5);
+          const maxRightNp = (yCand + rH * 0.88 > npTopY && yCand < npBottomY) ? Math.floor(npLeftEdge - 5) : cw;
+          const maxRight = Math.min(maxRightRing, maxRightNp);
+          if (leftPad + totalW <= maxRight) {
+            scrollW = sW;
+            scrollH = sH;
+            rankW = rW;
+            rankH = rH;
+            iconGap = gCand;
+            scrollY = yCand;
+            rankY = yCand;
+            leftGroupStart = Math.round(leftPad + (maxRight - (leftPad + totalW)) * 0.5);
+            break;
+          }
+        }
+        const scrollX = leftGroupStart;
+        const rankX = leftGroupStart + scrollW + iconGap;
         layout.promoBtn = { x: -999, y: -999, w: 0, h: 0 };
-        layout.shopBtn = { x: leftPillX, y: layout.headerH + 41, w: 74, h: 20 };
-        layout.questsBtn = { x: leftPillX, y: layout.headerH + 64, w: 74, h: 20 };
-        layout.adminBtn = { x: leftPillX, y: layout.headerH + 87, w: 74, h: 19 };
+        layout.shopBtn = { x: -999, y: -999, w: 0, h: 0 };
+        layout.questsBtn = { x: scrollX, y: scrollY, w: scrollW, h: scrollH, hideLabel: true, labelY: scrollY + scrollH, narrow: false };
+        layout.rankBtn = { x: rankX, y: rankY, w: rankW, h: rankH, hideLabel: true, labelY: rankY + rankH, narrow: false };
+        layout.adminBtn = { x: -999, y: -999, w: 0, h: 0 };
         layout.modeBtn = { x: -999, y: -999, w: 0, h: 0 };
         layout.musicBtn = { x: -999, y: -999, w: 0, h: 0 };
+        } // end USE_HERO_ELEMENT_RING else
 
         // Quests modal rendered via fantasy HTML overlay (#questsOverlay)
         layout.questsModal = {

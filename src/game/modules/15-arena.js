@@ -1125,7 +1125,7 @@
         const critBonus = u.id === 'ban' ? 0.10 : (u.id === 'lightning_dragon' ? 0.06 : 0);
         const critPct = Math.round((ARENA_CRIT_BASE + critBonus) * 100);
         const cp = computeCombatPower({ hp: u.maxHp, atk: u.atk, def: u.def, spd: u.spd });
-        const fmt = (n) => Math.round(n).toLocaleString('tr-TR');
+        const fmt = (n) => fmtNum(Math.round(n));
         return `
           <span class="avi-stat is-cp"><span class="avi-stat-k">CP</span><span class="avi-stat-v">${fmt(cp)}</span></span>
           <span class="avi-stat"><span class="avi-stat-k">HP</span><span class="avi-stat-v">${fmt(u.maxHp)}</span></span>
@@ -2443,11 +2443,44 @@
         if (mvp && mvpImg && mvpName && mvpStat) {
           mvpImg.src = mvp.art;
           mvpName.textContent = arenaUnitDisplayName(mvp.id);
-          mvpStat.textContent = `Hasar: ${mvp.dmgDone.toLocaleString()} • Şifa: ${mvp.healDone.toLocaleString()}`;
+          mvpStat.textContent = `Hasar: ${fmtNum(mvp.dmgDone)} • Şifa: ${fmtNum(mvp.healDone)}`;
         }
         if (sGold) sGold.textContent = `+${goldReward}G`;
         if (sTime) sTime.textContent = `${durSec}s`;
         if (sWins) sWins.textContent = String((state.stats && state.stats.arenaWins) || 0);
+        const rankLine = document.getElementById('arRankLine');
+        if (rankLine) {
+          const authApi = window.DragonsAuth;
+          const tRank = tr();
+          if (authApi && authApi.getUser && authApi.getUser() && typeof authApi.recordWeeklyArenaResult === 'function') {
+            rankLine.hidden = false;
+            rankLine.className = 'ar-rank-line pending';
+            rankLine.textContent = tRank.rankLoading || '...';
+            authApi.recordWeeklyArenaResult(win, state.selectedHero === 'ban' ? 'ban' : 'helaine').then((res) => {
+              if (!rankLine) return;
+              if (res && res.counted) {
+                rankLine.className = win ? 'ar-rank-line win' : 'ar-rank-line loss';
+                rankLine.textContent = typeof tRank.rankArenaEarned === 'function'
+                  ? tRank.rankArenaEarned(res.pointsAdded, res.dailyCount)
+                  : `+${res.pointsAdded} PUAN (${res.dailyCount}/10)`;
+              } else if (res && res.reason === 'daily_cap') {
+                rankLine.className = 'ar-rank-line muted';
+                rankLine.textContent = tRank.rankArenaCapHit || 'Günlük 10/10 limit doldu';
+              } else if (res && res.reason === 'no_nick') {
+                rankLine.className = 'ar-rank-line muted';
+                rankLine.textContent = tRank.rankNoNickNotice || '';
+              } else if (res && res.reason === 'permission_denied') {
+                rankLine.hidden = true;
+              } else {
+                rankLine.hidden = true;
+              }
+            }).catch(() => {
+              if (rankLine) rankLine.hidden = true;
+            });
+          } else {
+            rankLine.hidden = true;
+          }
+        }
         if (modal) modal.classList.add('active');
       }
 
@@ -2779,7 +2812,7 @@
           thumbs.innerHTML = imgs.map((s) => `<img src="${s}" alt="" referrerpolicy="no-referrer" />`).join('');
         }
         const cpEl = document.getElementById('apMySquadCp');
-        if (cpEl) cpEl.textContent = `CP ${myCp.toLocaleString()}`;
+        if (cpEl) cpEl.textContent = `CP ${fmtNum(myCp)}`;
 
         const list = document.getElementById('apBotList');
         if (!list) return;
@@ -2807,7 +2840,7 @@
                 </div>
                 <div class="ap-bot-row">
                   ${unitImgs}
-                  <span class="ap-bot-cp">CP <strong>${bCp.toLocaleString()}</strong></span>
+                  <span class="ap-bot-cp">CP <strong>${fmtNum(bCp)}</strong></span>
                 </div>
               </div>
               <div class="ap-card-actions">

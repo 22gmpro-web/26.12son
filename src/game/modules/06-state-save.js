@@ -239,16 +239,24 @@
         return cleanPets;
       }
 
-      function sanitizePendingExpMap(raw, unlockedPets) {
-        const clean = {};
-        if (!isPlainObj(raw)) return clean;
-        for (const [k, v] of Object.entries(raw)) {
-          if (PET_MAP[k] && (!unlockedPets || !unlockedPets[k])) {
-            const n = safeInt(v, 0, 0, 10000000);
-            if (n > 0) clean[k] = n;
+      function sanitizePendingExpMap() {
+        return {};
+      }
+
+      function ensureHeroStarterDragons(heroId) {
+        const h = heroId === 'ban' ? 'ban' : 'helaine';
+        const starters = h === 'ban'
+          ? ['lightning_dragon', 'fire_dragon']
+          : ['water_dragon', 'earth_dragon'];
+        if (!isPlainObj(state.unlockedPets)) state.unlockedPets = {};
+        let changed = false;
+        for (const pid of starters) {
+          if (!state.unlockedPets[pid] && PET_MAP[pid]) {
+            state.unlockedPets[pid] = { level: 1, exp: 0, count: 1 };
+            changed = true;
           }
         }
-        return clean;
+        return changed;
       }
 
       function sanitizeFoodsMap(raw) {
@@ -397,41 +405,52 @@
         return { level: lv, exp: rem, need: Math.max(1, EXP_TO_NEXT[lv] || 1) };
       }
 
+      function isDragonMaxLevel(petId) {
+        const rec = state.unlockedPets && state.unlockedPets[petId];
+        return Boolean(rec && Math.round(Number(rec.level) || 1) >= 50);
+      }
+
       function startGameOverAnim() {
         const runExpMap = (state.runDragonExpById && typeof state.runDragonExpById === 'object') ? state.runDragonExpById : {};
         const startMap = (state.runDragonStartById && typeof state.runDragonStartById === 'object') ? state.runDragonStartById : {};
-        const earned = Object.keys(runExpMap)
-          .filter((pid) => PET_MAP[pid] && (Number(runExpMap[pid]) || 0) > 0)
-          .map((pid) => ({ pid, gain: Math.round(Number(runExpMap[pid]) || 0) }))
-          .sort((a, b) => b.gain - a.gain)
-          .slice(0, 5);
+        const petsObj = (state.unlockedPets && typeof state.unlockedPets === 'object') ? state.unlockedPets : {};
 
-        const entries = earned.map((e) => {
-          const rec = state.unlockedPets && state.unlockedPets[e.pid];
+        // Show all 5 dragons: unlocked dragons sorted by earned EXP desc, then locked dragons (0 EXP, unlock box)
+        const allIds = PETS.map((p) => p.id);
+        const ownedIds = allIds
+          .filter((pid) => Boolean(petsObj[pid]))
+          .sort((a, b) => (Number(runExpMap[b]) || 0) - (Number(runExpMap[a]) || 0));
+        const lockedIds = allIds.filter((pid) => !petsObj[pid]);
+        const orderedIds = [...ownedIds, ...lockedIds];
+
+        const entries = orderedIds.map((pid) => {
+          const rec = petsObj[pid];
           if (rec) {
+            const wasAlreadyMax = Boolean(startMap[pid] && Math.round(Number(startMap[pid].level) || 1) >= 50);
+            const gain = wasAlreadyMax ? 0 : Math.max(0, Math.round(Number(runExpMap[pid]) || 0));
             const endLv = Math.max(1, Math.min(50, Math.round(Number(rec.level) || 1)));
             const endExp = endLv >= 50 ? 0 : Math.max(0, Number(rec.exp) || 0);
             const endTotal = calcTotalDragonExp(endLv, endExp);
             let startTotal = endTotal;
             let startLv = endLv;
             let startExp = endExp;
-            if (startMap[e.pid]) {
-              startLv = Math.max(1, Math.min(50, Math.round(Number(startMap[e.pid].level) || 1)));
-              startExp = startLv >= 50 ? 0 : Math.max(0, Number(startMap[e.pid].exp) || 0);
+            if (gain > 0 && startMap[pid]) {
+              startLv = Math.max(1, Math.min(50, Math.round(Number(startMap[pid].level) || 1)));
+              startExp = startLv >= 50 ? 0 : Math.max(0, Number(startMap[pid].exp) || 0);
               startTotal = Math.min(endTotal, calcTotalDragonExp(startLv, startExp));
               const sDecoded = expTotalToLevelAndExp(startTotal);
               startLv = sDecoded.level;
               startExp = sDecoded.exp;
-            } else if (endLv < 50) {
-              const approxAdded = Math.max(0, e.gain * (typeof isDragonBuffed === 'function' && isDragonBuffed(e.pid) ? 1.1 : 1));
+            } else if (gain > 0 && endLv < 50) {
+              const approxAdded = Math.max(0, gain * (typeof isDragonBuffed === 'function' && isDragonBuffed(pid) ? 1.1 : 1));
               startTotal = Math.max(0, endTotal - approxAdded);
               const sDecoded = expTotalToLevelAndExp(startTotal);
               startLv = sDecoded.level;
               startExp = sDecoded.exp;
             }
             return {
-              pid: e.pid,
-              gain: e.gain,
+              pid,
+              gain,
               isOwned: true,
               startLv,
               startExp,
@@ -442,18 +461,16 @@
               leveledUp: endLv > startLv
             };
           } else {
-            const pendNow = Math.max(0, Math.round(Number((state.pendingDragonExp && state.pendingDragonExp[e.pid]) || 0)));
-            const pendStart = Math.max(0, pendNow - e.gain);
             return {
-              pid: e.pid,
-              gain: e.gain,
+              pid,
+              gain: 0,
               isOwned: false,
               startLv: 1,
-              startExp: pendStart,
+              startExp: 0,
               endLv: 1,
-              endExp: pendNow,
-              startTotal: pendStart,
-              endTotal: pendNow,
+              endExp: 0,
+              startTotal: 0,
+              endTotal: 0,
               leveledUp: false
             };
           }
@@ -588,11 +605,18 @@
       }
 
       function getGuestSave() {
-        return safeParseSaveKey(GUEST_SAVE_KEY);
+        return safeParseSaveKey(GUEST_SAVE_KEY) || safeParseSaveKey(`${GUEST_SAVE_KEY}_bak`);
       }
 
       function clearGuestSave() {
         try { localStorage.removeItem(GUEST_SAVE_KEY); } catch (_) {}
+        try { localStorage.removeItem(`${GUEST_SAVE_KEY}_bak`); } catch (_) {}
+      }
+
+      function _writeSaveWithBackup(key, obj) {
+        const json = JSON.stringify(obj);
+        localStorage.setItem(key, json);
+        try { localStorage.setItem(`${key}_bak`, json); } catch (_) {}
       }
 
       function loadGuestProgress() {
@@ -603,8 +627,9 @@
           state.bestScore = safeInt(data.bestScore, 0, 0, 999999999);
           state.gold = safeInt(data.gold, 0, 0, 999999999);
           state.displayGold = state.gold;
-          state.unlockedPets = sanitizePetsMap(data.unlockedPets);
-          state.pendingDragonExp = sanitizePendingExpMap(data.pendingDragonExp, state.unlockedPets);
+          const cleanPets = sanitizePetsMap(data.unlockedPets);
+          state.unlockedPets = cleanPets;
+          state.pendingDragonExp = sanitizePendingExpMap(data.pendingDragonExp, cleanPets);
           state.eggCharge = safeInt(data.eggCharge, 0, 0, 10000);
           state.eggDisplayCharge = state.eggCharge;
           state.eggTotalHatched = safeInt(data.eggTotalHatched, 0, 0, 99999);
@@ -614,6 +639,17 @@
             state.selectedHero = data.selectedHero;
           }
           state.heroConfirmedV6 = Boolean(data.heroConfirmedV6);
+          if (state.heroConfirmedV6 || Object.keys(state.unlockedPets).length > 0) {
+            ensureHeroStarterDragons(state.selectedHero);
+          }
+          if (data.lastDragonId && PET_MAP[data.lastDragonId]) state.lastDragonId = data.lastDragonId;
+          state.hasNewPet = Boolean(data.hasNewPet);
+          state.freeBombs = safeInt(data.freeBombs, 0, 0, 99999);
+          state.freeRefreshes = safeInt(data.freeRefreshes, 0, 0, 99999);
+          state.freeSummons = safeInt(data.freeSummons, 0, 0, 99999);
+          state.freeRevives = safeInt(data.freeRevives, 0, 0, 99999);
+          state.redeemedCodes = isPlainObj(data.redeemedCodes) ? data.redeemedCodes : {};
+          state.tutorialDone = Boolean(data.tutorialDone);
           state.introDone = Boolean(data.introDone);
           state.introPostAuthDone = Boolean(data.introPostAuthDone);
           if (typeof data.guestNickname === 'string') state.guestNickname = data.guestNickname.slice(0, 32);
@@ -623,6 +659,69 @@
           sound.muted = Boolean(data.muted);
           sound.musicMuted = Boolean(data.musicMuted);
           state.vibrationEnabled = data.vibrationEnabled !== false;
+          state.dailyDate = typeof data.dailyDate === 'string' ? data.dailyDate : '';
+          state.dailyQuestSalt = safeInt(data.dailyQuestSalt, 0, 0, 999999);
+          state.dailyQuests = Array.isArray(data.dailyQuests) ? data.dailyQuests : [];
+          state.streakDay = Math.max(1, Math.min(7, safeInt(data.streakDay, 1, 1, 7)));
+          state.streakLastClaimDate = typeof data.streakLastClaimDate === 'string' ? data.streakLastClaimDate : '';
+          state.streakClaimedDays = isPlainObj(data.streakClaimedDays) ? data.streakClaimedDays : {};
+          state.pvpTickets = safeInt(data.pvpTickets, PVP_DAILY_FREE_TICKETS, 0, PVP_TICKET_BONUS_CAP);
+          state.pvpDailyAllowance = Math.max(PVP_DAILY_FREE_TICKETS, Math.min(PVP_TICKET_AD_MAX, safeInt(data.pvpDailyAllowance, PVP_DAILY_FREE_TICKETS)));
+          state.pvpTicketDate = typeof data.pvpTicketDate === 'string' ? data.pvpTicketDate : '';
+          state.seasonId = typeof data.seasonId === 'string' ? data.seasonId : '';
+          state.seasonXp = safeInt(data.seasonXp, 0, 0, 10000000);
+          state.hasRoyalPass = Boolean(data.hasRoyalPass);
+          state.seasonClaimedFree = isPlainObj(data.seasonClaimedFree) ? data.seasonClaimedFree : {};
+          state.seasonClaimedRoyal = isPlainObj(data.seasonClaimedRoyal) ? data.seasonClaimedRoyal : {};
+          state.seasonMissions = Array.isArray(data.seasonMissions) ? data.seasonMissions : [];
+          state.foodBoughtDate = typeof data.foodBoughtDate === 'string' ? data.foodBoughtDate : '';
+          state.foodBoughtToday = sanitizeFoodsMap(data.foodBoughtToday);
+          state.foodAdNextAt = Math.max(0, Number(data.foodAdNextAt) || 0);
+          if (isPlainObj(data.stats)) {
+            const rawHeroMax = isPlainObj(data.stats.heroMaxLevels) ? data.stats.heroMaxLevels : {};
+            state.stats = {
+              totalBlocks: safeInt(data.stats.totalBlocks, 0),
+              totalLines: safeInt(data.stats.totalLines, 0),
+              bestCombo: safeInt(data.stats.bestCombo, 0),
+              totalFrostBroken: safeInt(data.stats.totalFrostBroken, 0),
+              totalDragons: safeInt(data.stats.totalDragons, 0),
+              totalBombs: safeInt(data.stats.totalBombs, 0),
+              totalFeeds: safeInt(data.stats.totalFeeds, 0),
+              totalLegendCombos: safeInt(data.stats.totalLegendCombos, 0),
+              bestStreak: safeInt(data.stats.bestStreak, 0),
+              arenaWins: safeInt(data.stats.arenaWins, 0),
+              heroMaxLevels: {
+                helaine: Math.max(1, safeInt(rawHeroMax.helaine, 1, 1, 100)),
+                ban: Math.max(1, safeInt(rawHeroMax.ban, 1, 1, 100))
+              }
+            };
+          }
+          state.heroLevel = Math.max(1, Math.min(100, safeInt(data.heroLevel, 1, 1, 100)));
+          state.heroExp = safeInt(data.heroExp, 0, 0, 100000000);
+          state.heroAlloc = normalizeAlloc(data.heroAlloc, HERO_STAT_SOFT_CAP);
+          if (isPlainObj(data.heroProgress)) {
+            const hp = data.heroProgress;
+            state.heroProgress = {
+              helaine: {
+                level: Math.max(1, Math.min(100, safeInt(hp.helaine && hp.helaine.level, 1, 1, 100))),
+                exp: safeInt(hp.helaine && hp.helaine.exp, 0, 0, 100000000),
+                alloc: normalizeAlloc(hp.helaine && hp.helaine.alloc, HERO_STAT_SOFT_CAP)
+              },
+              ban: {
+                level: Math.max(1, Math.min(100, safeInt(hp.ban && hp.ban.level, 1, 1, 100))),
+                exp: safeInt(hp.ban && hp.ban.exp, 0, 0, 100000000),
+                alloc: normalizeAlloc(hp.ban && hp.ban.alloc, HERO_STAT_SOFT_CAP)
+              }
+            };
+          }
+          if (Array.isArray(data.pvpTeam)) {
+            state.pvpTeam = data.pvpTeam.filter((id) => PET_MAP[id] && state.unlockedPets[id]).slice(0, 3);
+          }
+          if (Array.isArray(data.pvpTeamDef)) {
+            state.pvpTeamDef = data.pvpTeamDef.filter((id) => PET_MAP[id] && state.unlockedPets[id]).slice(0, 3);
+          }
+          state.claimedBadges = isPlainObj(data.claimedBadges) ? data.claimedBadges : {};
+          state.badgeTiers = isPlainObj(data.badgeTiers) ? data.badgeTiers : {};
           return true;
         } catch (_) {
           return false;
@@ -689,6 +788,52 @@
           state.foods.steak = safeInt(state.foods.steak, 0) + gf.steak;
           state.foods.elixir = safeInt(state.foods.elixir, 0) + gf.elixir;
         }
+        // Merge hero progress (keep highest level/exp per hero)
+        if (isPlainObj(guest.heroProgress)) {
+          if (!isPlainObj(state.heroProgress)) {
+            state.heroProgress = {
+              helaine: { level: 1, exp: 0, alloc: { hp: 0, atk: 0, def: 0, spd: 0 } },
+              ban: { level: 1, exp: 0, alloc: { hp: 0, atk: 0, def: 0, spd: 0 } }
+            };
+          }
+          for (const hKey of ['helaine', 'ban']) {
+            const gH = guest.heroProgress[hKey];
+            if (!isPlainObj(gH)) continue;
+            const cH = state.heroProgress[hKey] || { level: 1, exp: 0, alloc: { hp: 0, atk: 0, def: 0, spd: 0 } };
+            const gScore = safeInt(gH.level, 1, 1, 100) * 10000000 + safeInt(gH.exp, 0);
+            const cScore = safeInt(cH.level, 1, 1, 100) * 10000000 + safeInt(cH.exp, 0);
+            if (gScore > cScore) {
+              state.heroProgress[hKey] = {
+                level: safeInt(gH.level, 1, 1, 100),
+                exp: safeInt(gH.exp, 0),
+                alloc: normalizeAlloc(gH.alloc, HERO_STAT_SOFT_CAP)
+              };
+            }
+          }
+        }
+        // Merge badge tiers & stats non-destructively (keep max)
+        if (isPlainObj(guest.badgeTiers)) {
+          if (!isPlainObj(state.badgeTiers)) state.badgeTiers = {};
+          for (const [bKey, bVal] of Object.entries(guest.badgeTiers)) {
+            state.badgeTiers[bKey] = Math.max(safeInt(state.badgeTiers[bKey], 0, 0, 5), safeInt(bVal, 0, 0, 5));
+          }
+        }
+        if (isPlainObj(guest.claimedBadges)) {
+          if (!isPlainObj(state.claimedBadges)) state.claimedBadges = {};
+          Object.assign(state.claimedBadges, guest.claimedBadges);
+        }
+        if (isPlainObj(guest.stats)) {
+          if (!isPlainObj(state.stats)) state.stats = { heroMaxLevels: { helaine: 1, ban: 1 } };
+          for (const sk of ['totalBlocks', 'totalLines', 'bestCombo', 'totalFrostBroken', 'totalDragons', 'totalBombs', 'totalFeeds', 'totalLegendCombos', 'bestStreak', 'arenaWins']) {
+            state.stats[sk] = Math.max(safeInt(state.stats[sk], 0), safeInt(guest.stats[sk], 0));
+          }
+        }
+        // Merge consumables & season progress
+        state.freeBombs = Math.max(safeInt(state.freeBombs, 0), safeInt(guest.freeBombs, 0));
+        state.freeRefreshes = Math.max(safeInt(state.freeRefreshes, 0), safeInt(guest.freeRefreshes, 0));
+        state.freeSummons = Math.max(safeInt(state.freeSummons, 0), safeInt(guest.freeSummons, 0));
+        state.freeRevives = Math.max(safeInt(state.freeRevives, 0), safeInt(guest.freeRevives, 0));
+        state.seasonXp = Math.max(safeInt(state.seasonXp, 0), safeInt(guest.seasonXp, 0));
         // Preserve ongoing guest match if the target account has no saved match
         if (!state.savedMatch && guestMatch) {
           state.savedMatch = guestMatch;
@@ -711,24 +856,61 @@
             ? window.DragonsAuth.getUser()
             : null;
           if (!activeUser || !activeUser.uid) {
-            // Persist FULL guest progress locally (ongoing match, gold, dragons, prefs)
+            // Persist FULL guest progress locally with backup snapshot (never lose progress on Android WebView kill)
             const hasPets = isPlainObj(state.unlockedPets) && Object.keys(state.unlockedPets).length > 0;
+            const hasBadges = isPlainObj(state.badgeTiers) && Object.values(state.badgeTiers).some((v) => Number(v) > 0);
             const hasProgress = Boolean(
-              state.introGuestMode || state.introDone || state.bestScore > 0 || state.gold > 0 || hasPets || activeMatch
+              state.introGuestMode || state.introDone || state.bestScore > 0 || state.gold > 0 || hasPets || activeMatch || hasBadges || state.eggCharge > 0 || state.heroLevel > 1 || state.heroExp > 0
             );
             if (hasProgress) {
+              if (typeof syncActiveHeroToProgress === 'function') syncActiveHeroToProgress();
               const guestPayload = {
-                guestHasProgress: Boolean(state.bestScore > 0 || state.gold > 0 || hasPets || activeMatch || state.eggCharge > 0),
+                guestHasProgress: Boolean(state.bestScore > 0 || state.gold > 0 || hasPets || activeMatch || state.eggCharge > 0 || hasBadges || state.heroLevel > 1),
                 bestScore: safeInt(state.bestScore, 0, 0, 999999999),
                 gold: safeInt(state.gold, 0, 0, 999999999),
                 unlockedPets: sanitizePetsMap(state.unlockedPets),
                 pendingDragonExp: sanitizePendingExpMap(state.pendingDragonExp, state.unlockedPets),
                 eggCharge: safeInt(state.eggCharge, 0, 0, 10000),
                 eggTotalHatched: safeInt(state.eggTotalHatched, 0, 0, 99999),
+                hasNewPet: Boolean(state.hasNewPet),
+                lastDragonId: state.lastDragonId || null,
+                freeBombs: safeInt(state.freeBombs, 0, 0, 99999),
+                freeRefreshes: safeInt(state.freeRefreshes, 0, 0, 99999),
+                freeSummons: safeInt(state.freeSummons, 0, 0, 99999),
+                freeRevives: safeInt(state.freeRevives, 0, 0, 99999),
+                redeemedCodes: state.redeemedCodes || {},
                 foods: sanitizeFoodsMap(state.foods),
+                foodBoughtDate: state.foodBoughtDate || '',
+                foodBoughtToday: sanitizeFoodsMap(state.foodBoughtToday),
+                foodAdNextAt: Math.max(0, Number(state.foodAdNextAt) || 0),
                 activeMatch,
                 selectedHero: (state.selectedHero === 'helaine' || state.selectedHero === 'ban') ? state.selectedHero : null,
                 heroConfirmedV6: Boolean(state.heroConfirmedV6),
+                heroLevel: safeInt(state.heroLevel, 1, 1, 100),
+                heroExp: safeInt(state.heroExp, 0, 0, 100000000),
+                heroAlloc: state.heroAlloc,
+                heroProgress: state.heroProgress,
+                dailyDate: state.dailyDate || '',
+                dailyQuestSalt: safeInt(state.dailyQuestSalt, 0),
+                dailyQuests: Array.isArray(state.dailyQuests) ? state.dailyQuests : [],
+                streakDay: state.streakDay || 1,
+                streakLastClaimDate: state.streakLastClaimDate || '',
+                streakClaimedDays: state.streakClaimedDays || {},
+                pvpTickets: safeInt(state.pvpTickets, PVP_DAILY_FREE_TICKETS, 0, PVP_TICKET_BONUS_CAP),
+                pvpDailyAllowance: state.pvpDailyAllowance || PVP_DAILY_FREE_TICKETS,
+                pvpTicketDate: state.pvpTicketDate || '',
+                seasonId: state.seasonId || '',
+                seasonXp: safeInt(state.seasonXp, 0),
+                hasRoyalPass: Boolean(state.hasRoyalPass),
+                seasonClaimedFree: state.seasonClaimedFree || {},
+                seasonClaimedRoyal: state.seasonClaimedRoyal || {},
+                seasonMissions: Array.isArray(state.seasonMissions) ? state.seasonMissions : [],
+                stats: state.stats || {},
+                pvpTeam: Array.isArray(state.pvpTeam) ? state.pvpTeam.slice(0, 3) : [],
+                pvpTeamDef: Array.isArray(state.pvpTeamDef) ? state.pvpTeamDef.slice(0, 3) : [],
+                claimedBadges: state.claimedBadges || {},
+                badgeTiers: state.badgeTiers || {},
+                tutorialDone: Boolean(state.tutorialDone),
                 introDone: Boolean(state.introDone),
                 introPostAuthDone: Boolean(state.introPostAuthDone),
                 guestNickname: state.guestNickname || '',
@@ -740,7 +922,7 @@
                 vibrationEnabled: state.vibrationEnabled,
                 updatedAt: Date.now()
               };
-              localStorage.setItem(GUEST_SAVE_KEY, JSON.stringify(guestPayload));
+              _writeSaveWithBackup(GUEST_SAVE_KEY, guestPayload);
             }
             return;
           }
@@ -808,7 +990,7 @@
             badgeTiers: state.badgeTiers,
             activeMatch
           };
-          localStorage.setItem(`${SAVE_KEY}_${activeUser.uid}`, JSON.stringify(payload));
+          _writeSaveWithBackup(`${SAVE_KEY}_${activeUser.uid}`, payload);
           if (typeof syncActiveHeroToProgress === 'function') syncActiveHeroToProgress();
           window.DragonsAuth.scheduleCloudSave(buildCloudSavePayload());
         } catch (_) {}
@@ -816,7 +998,7 @@
 
       let _saveProgressTimer = null;
       let _saveProgressDirty = false;
-      function scheduleSaveProgress(delayMs = 260) {
+      function scheduleSaveProgress(delayMs = 1200) {
         _saveProgressDirty = true;
         if (_saveProgressTimer) return;
         _saveProgressTimer = setTimeout(() => {
@@ -925,6 +1107,10 @@
         state.gold = Math.max(0, Math.floor(Number(cloud.gold) || 0));
         state.displayGold = state.gold;
         state.unlockedPets = (cloud.unlockedPets && typeof cloud.unlockedPets === 'object') ? cloud.unlockedPets : {};
+        state.pendingDragonExp = {};
+        if (state.heroConfirmedV6 || Object.keys(state.unlockedPets).length > 0) {
+          ensureHeroStarterDragons(state.selectedHero);
+        }
         state.eggCharge = Math.max(0, Math.floor(Number(cloud.eggCharge) || 0));
         state.eggDisplayCharge = state.eggCharge;
         state.eggTotalHatched = Math.max(0, Math.floor(Number(cloud.eggTotalHatched) || 0));
@@ -1278,7 +1464,7 @@
             loadGuestProgress();
             return;
           }
-          const data = safeParseSaveKey(`${SAVE_KEY}_${activeUser.uid}`);
+          const data = safeParseSaveKey(`${SAVE_KEY}_${activeUser.uid}`) || safeParseSaveKey(`${SAVE_KEY}_${activeUser.uid}_bak`);
           if (data) {
             state.bestScore = safeInt(data.bestScore, 0, 0, 999999999);
             state.unlimitedGold = Boolean(data.unlimitedGold);
@@ -1300,6 +1486,9 @@
             if (data.lang && I18N[data.lang]) state.lang = data.lang;
             if (data.selectedHero === 'helaine' || data.selectedHero === 'ban') state.selectedHero = data.selectedHero;
             state.heroConfirmedV6 = Boolean(data.heroConfirmedV6);
+            if (state.heroConfirmedV6 || Object.keys(state.unlockedPets).length > 0) {
+              ensureHeroStarterDragons(state.selectedHero);
+            }
             if (data.lastDragonId && PET_MAP[data.lastDragonId]) state.lastDragonId = data.lastDragonId;
             state.freeBombs = Math.max(0, Number(data.freeBombs) || 0);
             state.freeRefreshes = Math.max(0, Number(data.freeRefreshes) || 0);
@@ -2137,6 +2326,57 @@
         state.floatingTexts.push({ text, subText: subText || '', x, y, color, size, t: 0, dur: 1.1 });
       }
 
+      let _weeklyScoreTimer = null;
+      function _getWeeklyScoreStorageKey() {
+        const weekId = (window.DragonsAuth && typeof window.DragonsAuth.getCurrentWeekId === 'function')
+          ? window.DragonsAuth.getCurrentWeekId()
+          : 'local';
+        return `8x8_weekly_best_${weekId}`;
+      }
+      function getLocalWeeklyBestScore() {
+        try {
+          const val = Number(localStorage.getItem(_getWeeklyScoreStorageKey()) || 0);
+          return Number.isFinite(val) && val > 0 ? Math.floor(val) : 0;
+        } catch (_) {
+          return 0;
+        }
+      }
+      function saveLocalWeeklyBestScore(sc) {
+        const clean = Math.max(0, Math.floor(Number(sc) || 0));
+        if (clean <= 0) return;
+        try {
+          const prev = getLocalWeeklyBestScore();
+          if (clean > prev) localStorage.setItem(_getWeeklyScoreStorageKey(), String(clean));
+        } catch (_) {}
+      }
+      function flushWeeklyScoreSync(explicitScore) {
+        if (_weeklyScoreTimer) {
+          clearTimeout(_weeklyScoreTimer);
+          _weeklyScoreTimer = null;
+        }
+        const sc = Math.max(getLocalWeeklyBestScore(), Math.floor(Number(explicitScore != null ? explicitScore : state.score) || 0));
+        if (sc <= 0) return;
+        saveLocalWeeklyBestScore(sc);
+        if (window.DragonsAuth && typeof window.DragonsAuth.submitWeeklyScore === 'function' && window.DragonsAuth.getUser()) {
+          window.DragonsAuth.submitWeeklyScore(sc, state.selectedHero === 'ban' ? 'ban' : 'helaine').catch(() => {});
+        }
+      }
+      function scheduleWeeklyScoreSync(sc) {
+        const clean = Math.max(0, Math.floor(Number(sc) || 0));
+        if (clean <= 0) return;
+        const prev = getLocalWeeklyBestScore();
+        if (clean > prev) {
+          saveLocalWeeklyBestScore(clean);
+        } else {
+          return;
+        }
+        if (_weeklyScoreTimer) clearTimeout(_weeklyScoreTimer);
+        _weeklyScoreTimer = setTimeout(() => {
+          _weeklyScoreTimer = null;
+          flushWeeklyScoreSync(clean);
+        }, 4200);
+      }
+
       function addScore(points) {
         if (points <= 0) return;
         state.score += points;
@@ -2144,6 +2384,7 @@
           state.bestScore = state.score;
           scheduleSaveProgress();
         }
+        scheduleWeeklyScoreSync(state.score);
       }
 
       function triggerGameOverSoon() {
@@ -2151,6 +2392,7 @@
         state.gameOverDelay = 0.72;
         state.hintMove = null;
         state.idleTime = 0;
+        flushWeeklyScoreSync(state.score);
         haptic([18, 22, 18]);
       }
 
@@ -2195,10 +2437,15 @@
         triggerShake(5, 0.2);
       }
 
+      const _IS_MOBILE_TOUCH = typeof window !== 'undefined' && Boolean(
+        (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
+        ('ontouchstart' in window && (window.innerWidth || 0) <= 900)
+      );
       function spawnParticlesAt(x, y, palette, count, upward = 120) {
         if (REDUCED_MOTION) return;
-        const cap = 220;
-        for (let i = 0; i < count; i++) {
+        const cap = _IS_MOBILE_TOUCH ? 110 : 200;
+        const effCount = _IS_MOBILE_TOUCH ? Math.max(1, Math.ceil(count * 0.65)) : count;
+        for (let i = 0; i < effCount; i++) {
           if (state.particles.length >= cap) state.particles.shift();
           const a = Math.random() * Math.PI * 2;
           const sp = 65 + Math.random() * 255;
@@ -2240,22 +2487,38 @@
         });
 
         // Color-matched Dragon EXP orb (4 main colors: x2 EXP/block, Air Dragon white: x1 EXP/block)
+        // If that dragon is already LV.50, redirect EXP to the Hero at 1/5 rate instead!
         const petId = gem && gem.petId;
         const barTarget = (petId && layout.dragonBars && layout.dragonBars[petId]) ? layout.dragonBars[petId] : null;
         if (petId && barTarget) {
           const orbExp = petId === 'air_dragon' ? 1 : 2;
-          const endD = { x: barTarget.gx, y: barTarget.gy };
-          const cpD = {
-            x: Math.min(layout.w - 14, start.x + (endD.x - start.x) * 0.55 + 26 + Math.random() * 34),
-            y: Math.min(start.y, endD.y) + (start.y - endD.y) * 0.25 - 12 + Math.random() * 44
-          };
-          state.orbs.push({
-            target: 'dragon',
-            petId,
-            exp: orbExp,
-            sx: start.x, sy: start.y, cx: cpD.x, cy: cpD.y, ex: endD.x, ey: endD.y,
-            color: gem.light, coreColor: gem.main, t: -(delay + 0.045), dur: 0.44 + Math.random() * 0.12, trail: []
-          });
+          if (isDragonMaxLevel(petId)) {
+            const heroTargetX = layout.eggX;
+            const heroTargetY = Math.max(layout.headerH + 18, layout.eggY - 26);
+            const sideH = start.x < layout.w / 2 ? -1 : 1;
+            state.orbs.push({
+              target: 'hero',
+              exp: orbExp / 5,
+              sx: start.x, sy: start.y,
+              cx: (start.x + heroTargetX) * 0.5 + sideH * (38 + Math.random() * 44),
+              cy: Math.min(start.y, heroTargetY) - 8 + Math.random() * 48,
+              ex: heroTargetX, ey: heroTargetY,
+              color: '#FFF0A6', coreColor: '#F2B93B', t: -(delay + 0.045), dur: 0.46 + Math.random() * 0.14, trail: []
+            });
+          } else {
+            const endD = { x: barTarget.gx, y: barTarget.gy };
+            const cpD = {
+              x: Math.min(layout.w - 14, start.x + (endD.x - start.x) * 0.55 + 26 + Math.random() * 34),
+              y: Math.min(start.y, endD.y) + (start.y - endD.y) * 0.25 - 12 + Math.random() * 44
+            };
+            state.orbs.push({
+              target: 'dragon',
+              petId,
+              exp: orbExp,
+              sx: start.x, sy: start.y, cx: cpD.x, cy: cpD.y, ex: endD.x, ey: endD.y,
+              color: gem.light, coreColor: gem.main, t: -(delay + 0.045), dur: 0.44 + Math.random() * 0.12, trail: []
+            });
+          }
         }
       }
 
@@ -2280,7 +2543,7 @@
       // 5) 2x2 block at (3,3) -> clears rows 3 & 4 -> 64/64 EMPTY (ALL CLEAR!)
       const INTRO_MOVES = [
         { cells: [[0, 0], [0, 1], [0, 2]], color: 0, r: 1, c: 0 },
-        { cells: [[0, 0], [1, 0]], color: 3, r: 1, c: 7 },
+        { cells: [[0, 0], [1, 0]], spawnCells: [[0, 0], [0, 1]], rotatable: true, targetRows: 2, targetCols: 1, color: 3, r: 1, c: 7 },
         { cells: [[0, 0], [0, 1]], color: 2, r: 6, c: 0 },
         { cells: [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2]], color: 4, r: 5, c: 5 },
         { cells: [[0, 0], [0, 1], [1, 0], [1, 1]], color: 1, r: 3, c: 3 }
@@ -2307,11 +2570,17 @@
         const move = INTRO_MOVES[stepIdx];
         if (!move) return;
         const dummy = { cells: [[0, 0]], color: 0, rows: 1, cols: 1, used: true, rotatable: false };
-        const piece = makePiece({ cells: move.cells.map((pt) => [pt[0], pt[1]]) }, move.color, false);
-        piece.rotatable = false;
+        const initCells = (move.spawnCells || move.cells).map((pt) => [pt[0], pt[1]]);
+        const piece = makePiece({ cells: initCells }, move.color, Boolean(move.rotatable));
+        piece.rotatable = Boolean(move.rotatable);
+        piece.requiresRotate = Boolean(
+          move.rotatable && move.targetRows && move.targetCols &&
+          (piece.rows !== move.targetRows || piece.cols !== move.targetCols)
+        );
         state.tray = [dummy, piece, { ...dummy }];
         state.hintMove = { slotIndex: 1, r: move.r, c: move.c };
         state.idleTime = 0;
+        syncIntroHUD();
       }
 
       function syncIntroHUD() {

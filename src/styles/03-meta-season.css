@@ -1610,6 +1610,16 @@
       filter: none !important;
     }
 
+    .badge-card.badge-pop {
+      animation: badgeClaimPop 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes badgeClaimPop {
+      0%   { transform: scale(1); }
+      40%  { transform: scale(1.03); }
+      100% { transform: scale(1); }
+    }
+
     .badge-tier-pips {
       display: inline-flex;
       align-items: center;
@@ -1665,6 +1675,26 @@
       .badge-card.tier-sparkle::before,
       .badge-sparkle,
       .badges-ember { animation: none !important; }
+    }
+
+    @media (pointer: coarse) {
+      .badge-card.tier-sparkle {
+        animation: none;
+        border: 1.8px solid rgba(132, 236, 255, 0.88);
+        background: linear-gradient(122deg, #1b1f44 0%, #111835 52%, #0c1024 100%);
+        box-shadow:
+          0 0 12px rgba(124, 242, 255, 0.34),
+          0 0 18px rgba(202, 146, 255, 0.24),
+          inset 0 1px 0 rgba(255, 255, 255, 0.3);
+      }
+      .badge-card.tier-sparkle::before {
+        animation: none;
+        mix-blend-mode: normal;
+        opacity: 0.35;
+      }
+      .badge-sparkle {
+        animation: none;
+      }
     }
 
     /* Cinematic 30-Tier Royal Pass */
@@ -2023,4 +2053,444 @@
       display: inline-flex;
       opacity: 0.9;
     }
+
+    /* Weekly Leaderboards Overlay (Haftalık Rekor & Haftalık Arena) */
+    #rankingOverlay.fantasy-backdrop {
+      background:
+        radial-gradient(ellipse 90% 52% at 50% -4%, rgba(212, 162, 52, 0.28) 0%, rgba(212, 162, 52, 0) 62%),
+        radial-gradient(circle at 12% 30%, rgba(168, 42, 42, 0.16) 0%, transparent 48%),
+        radial-gradient(circle at 88% 72%, rgba(42, 118, 178, 0.18) 0%, transparent 50%),
+        rgba(4, 6, 14, 0.9);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    .ranking-panel {
+      max-width: 404px;
+      max-height: min(90vh, 760px);
+      display: flex;
+      flex-direction: column;
+      padding: 15px 13px 14px;
+      background:
+        radial-gradient(ellipse 100% 34% at 50% 0%, rgba(232, 180, 68, 0.18) 0%, rgba(232, 180, 68, 0) 70%),
+        linear-gradient(180deg, #1b1520 0%, #0d0f1b 48%, #070812 100%);
+      border: 1.5px solid rgba(238, 194, 96, 0.62);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 236, 178, 0.3),
+        0 24px 60px rgba(0, 0, 0, 0.86),
+        0 0 32px rgba(216, 152, 42, 0.18);
+    }
+
+    .rank-head {
+      position: relative;
+      justify-content: center;
+      padding: 2px 38px 10px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid rgba(238, 194, 96, 0.24);
+    }
+
+    .rank-title-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .rank-head-emblem {
+      width: 34px;
+      height: 34px;
+      object-fit: contain;
+      filter: drop-shadow(0 2px 8px rgba(255, 196, 62, 0.45));
+    }
+
+    .rank-meta-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 9px;
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    .rank-week-badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 214, 112, 0.45);
+      background: rgba(54, 38, 12, 0.72);
+      color: #ffe49c;
+      font-family: "Cinzel", Georgia, serif;
+      letter-spacing: 0.06em;
+    }
+
+    .rank-reset-timer {
+      color: rgba(196, 222, 255, 0.86);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rank-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      margin-bottom: 9px;
+    }
+
+    .rank-tab-btn {
+      padding: 9px 6px;
+      border-radius: 10px;
+      border: 1px solid rgba(190, 206, 236, 0.25);
+      background: rgba(16, 22, 42, 0.86);
+      color: rgba(212, 224, 245, 0.78);
+      font-family: "Cinzel", Georgia, serif;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+
+    .rank-tab-btn.active {
+      border-color: #ffe27c;
+      background: linear-gradient(180deg, rgba(142, 98, 22, 0.92), rgba(52, 34, 10, 0.96));
+      color: #fff5be;
+      box-shadow: 0 0 14px rgba(242, 186, 52, 0.32), inset 0 1px 0 rgba(255, 248, 210, 0.4);
+    }
+
+    .rank-arena-info {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      padding: 7px 9px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 136, 86, 0.38);
+      background: linear-gradient(90deg, rgba(72, 24, 18, 0.7), rgba(20, 14, 28, 0.86));
+      font-size: 9px;
+      font-weight: 700;
+      color: #ffe0cc;
+      line-height: 1.25;
+    }
+
+    .rank-arena-cap {
+      flex: 0 0 auto;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 218, 122, 0.56);
+      background: rgba(16, 12, 8, 0.75);
+      color: #ffe694;
+      font-size: 8.5px;
+      font-weight: 900;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rank-brackets-card {
+      margin-bottom: 9px;
+      padding: 7px 8px;
+      border-radius: 10px;
+      border: 1px solid rgba(232, 188, 96, 0.28);
+      background: rgba(10, 14, 28, 0.74);
+    }
+
+    .rank-brackets-title {
+      font-family: "Cinzel", Georgia, serif;
+      font-size: 8.2px;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      color: rgba(255, 224, 140, 0.82);
+      text-align: center;
+      margin-bottom: 5px;
+    }
+
+    .rank-brackets-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 4px;
+    }
+
+    .rb-chip {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 2px;
+      border-radius: 7px;
+      border: 1px solid rgba(180, 198, 228, 0.22);
+      background: rgba(18, 24, 44, 0.78);
+      text-align: center;
+    }
+
+    .rb-chip .rb-rank {
+      font-family: "Cinzel", Georgia, serif;
+      font-size: 9px;
+      font-weight: 900;
+      color: #e6eefc;
+      line-height: 1.1;
+    }
+
+    .rb-chip .rb-rew {
+      font-size: 6.8px;
+      font-weight: 700;
+      color: rgba(208, 222, 245, 0.68);
+      margin-top: 1px;
+    }
+
+    .rb-chip.b1 { border-color: rgba(255, 214, 82, 0.82); background: linear-gradient(180deg, rgba(102, 72, 14, 0.8), rgba(34, 22, 6, 0.9)); }
+    .rb-chip.b1 .rb-rank { color: #fff2a8; }
+    .rb-chip.b2 { border-color: rgba(208, 226, 248, 0.76); background: linear-gradient(180deg, rgba(64, 78, 98, 0.78), rgba(22, 28, 40, 0.9)); }
+    .rb-chip.b2 .rb-rank { color: #f0f6ff; }
+    .rb-chip.b3 { border-color: rgba(214, 134, 74, 0.76); background: linear-gradient(180deg, rgba(90, 48, 24, 0.8), rgba(30, 16, 10, 0.9)); }
+    .rb-chip.b3 .rb-rank { color: #ffd4ad; }
+    .rb-chip.b4 { border-color: rgba(92, 212, 255, 0.45); }
+    .rb-chip.b5 { border-color: rgba(168, 128, 255, 0.4); }
+    .rb-chip.b6 { border-color: rgba(132, 162, 198, 0.32); }
+
+    .rank-body {
+      flex: 1 1 auto;
+      min-height: 150px;
+      max-height: 350px;
+      overflow-y: auto;
+      padding-right: 2px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(236, 190, 92, 0.45) rgba(8, 9, 16, 0.4);
+    }
+
+    .rank-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .rank-group-divider {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 3px 8px;
+      margin-top: 4px;
+      border-radius: 6px;
+      font-family: "Cinzel", Georgia, serif;
+      font-size: 8.5px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      color: #d8e6ff;
+      background: rgba(24, 34, 58, 0.72);
+      border-left: 3px solid rgba(112, 196, 255, 0.65);
+    }
+    .rank-group-divider.b5 { border-left-color: rgba(178, 132, 255, 0.65); }
+    .rank-group-divider.b6 { border-left-color: rgba(148, 172, 198, 0.55); }
+
+    .rank-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 9px;
+      border-radius: 10px;
+      border: 1px solid rgba(154, 182, 228, 0.2);
+      background: linear-gradient(120deg, rgba(16, 24, 48, 0.9), rgba(10, 14, 30, 0.95));
+    }
+    .rank-row.r1 {
+      border-color: rgba(255, 218, 92, 0.86);
+      background: linear-gradient(120deg, rgba(96, 68, 14, 0.9), rgba(34, 24, 8, 0.95));
+      box-shadow: inset 0 1px 0 rgba(255, 248, 200, 0.34), 0 0 14px rgba(255, 198, 52, 0.22);
+    }
+    .rank-row.r2 {
+      border-color: rgba(212, 228, 248, 0.76);
+      background: linear-gradient(120deg, rgba(58, 70, 92, 0.88), rgba(20, 26, 38, 0.95));
+    }
+    .rank-row.r3 {
+      border-color: rgba(216, 134, 72, 0.76);
+      background: linear-gradient(120deg, rgba(78, 44, 22, 0.9), rgba(26, 16, 10, 0.95));
+    }
+    .rank-row.is-me {
+      outline: 1.5px solid rgba(102, 232, 255, 0.82);
+    }
+
+    .rr-pos {
+      flex: 0 0 32px;
+      text-align: center;
+      font-family: "Cinzel", Georgia, serif;
+      font-size: 11px;
+      font-weight: 900;
+      color: rgba(214, 228, 252, 0.86);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rr-medal {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      font-size: 12px;
+      font-weight: 900;
+      color: #1c1002;
+    }
+    .rr-medal.m1 { background: linear-gradient(180deg, #fff3a4, #e59c14); box-shadow: 0 0 10px rgba(255, 212, 72, 0.55); }
+    .rr-medal.m2 { background: linear-gradient(180deg, #f4f9ff, #8ea2bd); }
+    .rr-medal.m3 { background: linear-gradient(180deg, #f6c096, #a45420); color: #fff4e8; }
+
+    .rr-player {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .rr-nick {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-family: "Cinzel", Georgia, serif;
+      font-size: 11.5px;
+      font-weight: 900;
+      color: #fff6dc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .rr-me-tag {
+      padding: 1px 5px;
+      border-radius: 999px;
+      font-size: 7.2px;
+      background: rgba(72, 212, 255, 0.22);
+      border: 1px solid rgba(112, 228, 255, 0.65);
+      color: #a6f2ff;
+    }
+
+    .rr-hero {
+      font-size: 8px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      margin-top: 1px;
+    }
+    .rr-hero.helaine { color: #8ad8ff; }
+    .rr-hero.ban { color: #ffd478; }
+
+    .rr-val-col {
+      flex: 0 0 auto;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rr-score {
+      font-family: "Cinzel", Georgia, serif;
+      font-size: 12.5px;
+      font-weight: 900;
+      color: #ffe894;
+    }
+    .rr-score small { font-size: 8px; opacity: 0.86; }
+    .rr-sub-stat {
+      font-size: 8px;
+      font-weight: 700;
+      color: rgba(198, 216, 246, 0.72);
+    }
+
+    .rank-footer-me {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(102, 232, 255, 0.56);
+      background: linear-gradient(90deg, rgba(16, 52, 78, 0.85), rgba(14, 22, 46, 0.94));
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #e6f8ff;
+    }
+    .rfm-val {
+      font-family: "Cinzel", Georgia, serif;
+      color: #ffe88e;
+      font-weight: 900;
+    }
+
+    .rank-notice-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 20px 14px;
+      text-align: center;
+      border-radius: 12px;
+      border: 1px solid rgba(232, 188, 96, 0.34);
+      background: rgba(14, 18, 36, 0.82);
+    }
+    .rank-notice-card.warn { border-color: rgba(255, 168, 86, 0.52); }
+    .rank-notice-ico { width: 64px; height: 64px; object-fit: contain; filter: drop-shadow(0 4px 12px rgba(255, 196, 62, 0.36)); }
+    .rank-notice-txt { font-size: 11px; font-weight: 700; color: rgba(232, 240, 255, 0.9); line-height: 1.4; }
+    .rank-local-pill {
+      padding: 4px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 214, 108, 0.45);
+      background: rgba(52, 36, 12, 0.7);
+      font-size: 10.5px;
+      color: #ffe99e;
+    }
+    .rank-cta-btn {
+      padding: 9px 18px;
+      border-radius: 10px;
+      border: 1px solid #ffe682;
+      background: linear-gradient(180deg, #e5ae28, #9b6406);
+      color: #1c1002;
+      font-family: "Cinzel", Georgia, serif;
+      font-size: 10.5px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+    }
+    .rank-cta-btn.secondary {
+      background: rgba(26, 42, 72, 0.9);
+      border-color: rgba(132, 206, 255, 0.55);
+      color: #d8f2ff;
+    }
+    .rank-inline-warn {
+      margin-bottom: 7px;
+      padding: 6px 9px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 196, 86, 0.48);
+      background: rgba(68, 44, 12, 0.68);
+      color: #ffe4a8;
+      font-size: 9.5px;
+      font-weight: 700;
+      text-align: center;
+    }
+    .rank-loading, .rank-empty {
+      padding: 28px 14px;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: rgba(212, 226, 250, 0.78);
+    }
+
+    .ar-rank-line {
+      margin: 0 0 10px;
+      padding: 6px 10px;
+      border-radius: 9px;
+      text-align: center;
+      font-family: "Cinzel", Georgia, serif;
+      font-size: 10.5px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      border: 1px solid rgba(255, 220, 118, 0.52);
+      background: rgba(54, 38, 12, 0.72);
+      color: #ffe99c;
+    }
+    .ar-rank-line.win {
+      border-color: rgba(102, 244, 178, 0.68);
+      background: rgba(14, 62, 46, 0.78);
+      color: #9effcc;
+    }
+    .ar-rank-line.loss {
+      border-color: rgba(255, 186, 98, 0.58);
+      background: rgba(68, 42, 16, 0.78);
+      color: #ffdca4;
+    }
+    .ar-rank-line.muted, .ar-rank-line.pending {
+      border-color: rgba(164, 184, 218, 0.35);
+      background: rgba(18, 24, 42, 0.75);
+      color: rgba(212, 226, 248, 0.85);
+    }
+
 

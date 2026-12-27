@@ -272,9 +272,9 @@
           return;
         }
 
-        // Left edge sanctuary pills: SHOP, QUESTS, and hidden ADMIN (PROMO moved to bottom of Shop)
+        // Left edge sanctuary pills: QUESTS and hidden ADMIN (SHOP is in bottom action bar, PROMO inside Shop)
         const shb = layout.shopBtn;
-        if (pt.x >= shb.x - 4 && pt.x <= shb.x + shb.w + 4 && pt.y >= shb.y - 4 && pt.y <= shb.y + shb.h + 4) {
+        if (shb && shb.w > 0 && shb.h > 0 && pt.x >= shb.x - 4 && pt.x <= shb.x + shb.w + 4 && pt.y >= shb.y - 4 && pt.y <= shb.y + shb.h + 4) {
           e.preventDefault();
           e.stopPropagation();
           markCanvasOverlayOpened();
@@ -282,16 +282,26 @@
           return;
         }
         const qsb = layout.questsBtn;
-        if (pt.x >= qsb.x - 4 && pt.x <= qsb.x + qsb.w + 4 && pt.y >= qsb.y - 4 && pt.y <= qsb.y + qsb.h + 4) {
+        const qsbMaxY = qsb ? (qsb.hideLabel ? qsb.y + qsb.h + 4 : qsb.y + qsb.h + 18) : 0;
+        if (qsb && qsb.w > 0 && qsb.h > 0 && pt.x >= qsb.x - 4 && pt.x <= qsb.x + qsb.w + 2 && pt.y >= qsb.y - 4 && pt.y <= qsbMaxY) {
           e.preventDefault();
           e.stopPropagation();
           markCanvasOverlayOpened();
           openQuestsOverlay();
           return;
         }
+        const rkb = layout.rankBtn;
+        const rkbMaxY = rkb ? (rkb.hideLabel ? rkb.y + rkb.h + 4 : rkb.y + rkb.h + 18) : 0;
+        if (rkb && rkb.w > 0 && rkb.h > 0 && pt.x >= rkb.x - 2 && pt.x <= rkb.x + rkb.w + 4 && pt.y >= rkb.y - 4 && pt.y <= rkbMaxY) {
+          e.preventDefault();
+          e.stopPropagation();
+          markCanvasOverlayOpened();
+          openRankingOverlay();
+          return;
+        }
         if (state.adminUnlocked) {
           const ab = layout.adminBtn;
-          if (pt.x >= ab.x - 4 && pt.x <= ab.x + ab.w + 4 && pt.y >= ab.y - 4 && pt.y <= ab.y + ab.h + 4) {
+          if (ab && ab.w > 0 && ab.h > 0 && pt.x >= ab.x - 4 && pt.x <= ab.x + ab.w + 4 && pt.y >= ab.y - 4 && pt.y <= ab.y + ab.h + 4) {
             e.preventDefault();
             state.modal = 'ADMIN';
             state.bombMode = false;
@@ -300,8 +310,14 @@
           }
         }
 
-        // Right edge sanctuary strip: prominent themed Dragon EXP meters -> open Dragon Album
-        if (state.modal === 'NONE' && pt.x >= layout.w - 124 - layout.safeRight && pt.x <= layout.w - 4 - layout.safeRight && pt.y >= layout.headerH + 4 && pt.y <= layout.headerH + 118) {
+        // Right edge sanctuary crest: large 5-element liquid-filling Dragon Crest -> open Dragon Album
+        const ds = layout.dragonStrip;
+        const dsMaxY = ds
+          ? (ds.hideLabel
+              ? ds.y + ds.h + 4
+              : Math.max(ds.y + ds.h + 20, (Number.isFinite(ds.labelY) ? ds.labelY : (ds.y + ds.h + 10)) + 8))
+          : 0;
+        if (state.modal === 'NONE' && ds && pt.x >= ds.x - 4 && pt.x <= ds.x + ds.w + 4 && pt.y >= ds.y - 6 && pt.y <= dsMaxY) {
           e.preventDefault();
           e.stopPropagation();
           markCanvasOverlayOpened();
@@ -313,14 +329,7 @@
         state.idleTime = 0;
         state.hintMove = null;
 
-        // Top HUD buttons
-        if (Math.hypot(pt.x - layout.albumBtn.x, pt.y - layout.albumBtn.y) <= layout.albumBtn.r + 6) {
-          e.preventDefault();
-          e.stopPropagation();
-          markCanvasOverlayOpened();
-          openAlbumOverlay();
-          return;
-        }
+        // Top HUD buttons (Settings, Restart)
         if (Math.hypot(pt.x - layout.soundBtn.x, pt.y - layout.soundBtn.y) <= layout.soundBtn.r + 6) {
           e.preventDefault();
           e.stopPropagation();
@@ -330,8 +339,9 @@
         }
         if (Math.hypot(pt.x - layout.restartBtn.x, pt.y - layout.restartBtn.y) <= layout.restartBtn.r + 6) {
           e.preventDefault();
-          sound.playPickup();
-          resetGame();
+          e.stopPropagation();
+          markCanvasOverlayOpened();
+          openRestartConfirmOverlay();
           return;
         }
 
@@ -373,36 +383,83 @@
             openShopOverlay(true);
             return;
           }
+          if (Array.isArray(layout.goUnlockBtns)) {
+            for (const ub of layout.goUnlockBtns) {
+              if (ub && pt.x >= ub.x - 4 && pt.x <= ub.x + ub.w + 4 && pt.y >= ub.y - 4 && pt.y <= ub.y + ub.h + 4) {
+                e.preventDefault();
+                e.stopPropagation();
+                stopGameOverAnim();
+                sound.playPickup();
+                haptic(12);
+                startUnlockDragonAd(ub.pid);
+                return;
+              }
+            }
+          }
           return;
         }
 
-        // Tapping the held crystal egg pulses it mysteriously; tapping the hero portrait opens the AAA Hero screen!
+        // Tapping the held crystal egg pulses it mysteriously; tapping the hero portrait opens the AAA Hero screen; tapping the 5-element glass ring opens the Dragon Album!
         {
-          const stageBodyH = Math.max(122, layout.stageH - layout.headerH);
-          const portraitSize = Math.min(layout.w * 0.62, stageBodyH * 1.18);
-          const py = layout.eggY - portraitSize * 0.5 - 6;
-          const useEmpty = Boolean(
-            (state.dragonCine ? state.dragonCine.pet : (state.lastDragonId ? PET_MAP[state.lastDragonId] : null))
-          );
-          const eggCx = layout.eggX;
-          const eggCy = py + portraitSize * (useEmpty ? 0.675 : 0.69);
-          const eggRx = Math.max(18, portraitSize * 0.115);
-          const eggRy = Math.max(22, portraitSize * 0.145);
-          const onEgg = Math.pow((pt.x - eggCx) / eggRx, 2) + Math.pow((pt.y - eggCy) / eggRy, 2) <= 1.0;
-          if (onEgg && state.gameOverDelay <= 0) {
-            state.eggPulse = 1.05;
-            sound.playCrack(1);
-            return;
-          }
-          const hRx = portraitSize * 0.44;
-          const hRy = portraitSize * 0.46;
-          const onHeroPortrait = Math.pow((pt.x - layout.eggX) / hRx, 2) + Math.pow((pt.y - (layout.eggY - 2)) / hRy, 2) <= 1.0;
-          if (onHeroPortrait && !state.dragonCine && !state.hatchAnim) {
-            e.preventDefault();
-            e.stopPropagation();
-            markCanvasOverlayOpened();
-            openHeroOverlay();
-            return;
+          const hr = layout.heroRing;
+          if (hr && hr.enabled) {
+            const dist = Math.hypot(pt.x - hr.cx, pt.y - hr.cy);
+            const useEmpty = Boolean(
+              (state.dragonCine ? state.dragonCine.pet : (state.lastDragonId ? PET_MAP[state.lastDragonId] : null))
+            );
+            const portraitSizeR = hr.rInner * 2.18;
+            const pyR = hr.cy - portraitSizeR * 0.45;
+            const eggCx = hr.cx;
+            const eggCy = pyR + portraitSizeR * (useEmpty ? 0.675 : 0.69);
+            const eggRx = Math.max(15, portraitSizeR * 0.11);
+            const eggRy = Math.max(18, portraitSizeR * 0.14);
+            const onEgg = Math.pow((pt.x - eggCx) / eggRx, 2) + Math.pow((pt.y - eggCy) / eggRy, 2) <= 1.0;
+            if (onEgg && dist <= hr.rInner - 2 && state.gameOverDelay <= 0) {
+              state.eggPulse = 1.05;
+              sound.playCrack(1);
+              return;
+            }
+            if (dist > hr.rInner && dist <= hr.rOuter + Math.max(8, (hr.badgeR || 0) + 6)) {
+              e.preventDefault();
+              e.stopPropagation();
+              markCanvasOverlayOpened();
+              openAlbumOverlay();
+              return;
+            }
+            if (dist <= hr.rInner && !state.dragonCine && !state.hatchAnim) {
+              e.preventDefault();
+              e.stopPropagation();
+              markCanvasOverlayOpened();
+              openHeroOverlay();
+              return;
+            }
+          } else {
+            const stageBodyH = Math.max(122, layout.stageH - layout.headerH);
+            const portraitSize = Math.min(layout.w * 0.62, stageBodyH * 1.18);
+            const py = layout.eggY - portraitSize * 0.5 - 6;
+            const useEmpty = Boolean(
+              (state.dragonCine ? state.dragonCine.pet : (state.lastDragonId ? PET_MAP[state.lastDragonId] : null))
+            );
+            const eggCx = layout.eggX;
+            const eggCy = py + portraitSize * (useEmpty ? 0.675 : 0.69);
+            const eggRx = Math.max(18, portraitSize * 0.115);
+            const eggRy = Math.max(22, portraitSize * 0.145);
+            const onEgg = Math.pow((pt.x - eggCx) / eggRx, 2) + Math.pow((pt.y - eggCy) / eggRy, 2) <= 1.0;
+            if (onEgg && state.gameOverDelay <= 0) {
+              state.eggPulse = 1.05;
+              sound.playCrack(1);
+              return;
+            }
+            const hRx = portraitSize * 0.44;
+            const hRy = portraitSize * 0.46;
+            const onHeroPortrait = Math.pow((pt.x - layout.eggX) / hRx, 2) + Math.pow((pt.y - (layout.eggY - 2)) / hRy, 2) <= 1.0;
+            if (onHeroPortrait && !state.dragonCine && !state.hatchAnim) {
+              e.preventDefault();
+              e.stopPropagation();
+              markCanvasOverlayOpened();
+              openHeroOverlay();
+              return;
+            }
           }
         }
 
@@ -481,7 +538,8 @@
         if (!state.drag || e.pointerId !== state.drag.pointerId) return;
         state.drag.px = pt.x;
         state.drag.py = pt.y;
-        if (!state.drag.moved && Math.hypot(pt.x - state.drag.startX, pt.y - state.drag.startY) > 10) {
+        const moveThresh = state.drag.piece && state.drag.piece.rotatable ? 18 : 10;
+        if (!state.drag.moved && Math.hypot(pt.x - state.drag.startX, pt.y - state.drag.startY) > moveThresh) {
           state.drag.moved = true;
         }
         state.drag.targetX = pt.x;
@@ -505,19 +563,33 @@
         // Quick tap on a golden rotatable piece spins it 90° clockwise in place
         if (drag.piece.rotatable && !drag.moved && (performance.now() - drag.startTime) < 350 && state.modal === 'NONE') {
           rotatePieceCW(drag.piece);
-          state.hintMove = null;
           state.idleTime = 0;
           const slot = layout.slots[drag.slotIndex];
           spawnParticlesAt(slot.cx, slot.cy, ['#FFF2B8', '#F6D26A', '#FFB84D'], 10, 72);
           haptic(12);
           sound.playRotate();
+          if (state.introPhase === 'GUIDED') {
+            const curMove = getCurrentIntroMove();
+            if (curMove && curMove.targetRows && curMove.targetCols) {
+              const aligned = (drag.piece.rows === curMove.targetRows && drag.piece.cols === curMove.targetCols);
+              drag.piece.requiresRotate = !aligned;
+              state.hintMove = { slotIndex: drag.slotIndex, r: curMove.r, c: curMove.c };
+              if (typeof syncIntroHUD === 'function') syncIntroHUD();
+            }
+          } else {
+            state.hintMove = null;
+          }
           return;
         }
 
         if (drag.valid && state.modal === 'NONE') {
           if (state.introPhase === 'GUIDED') {
             const curMove = getCurrentIntroMove();
-            if (!curMove || drag.snapR !== curMove.r || drag.snapC !== curMove.c) {
+            const wrongOrient = Boolean(drag.piece.requiresRotate) || (
+              curMove && curMove.targetRows && curMove.targetCols &&
+              (drag.piece.rows !== curMove.targetRows || drag.piece.cols !== curMove.targetCols)
+            );
+            if (!curMove || wrongOrient || drag.snapR !== curMove.r || drag.snapC !== curMove.c) {
               const slot = layout.slots[drag.slotIndex];
               state.returning = {
                 slotIndex: drag.slotIndex, piece: drag.piece,

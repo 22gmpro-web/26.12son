@@ -8,6 +8,20 @@
       function getDragOffsetY() {
         return Math.round(Math.max(DRAG_OFFSET_Y, Math.min(96, layout.cellSize * 1.18 + 8)));
       }
+      function getNumLocale() {
+        const lang = (typeof state !== 'undefined' && state && state.lang) ? state.lang : 'en';
+        if (lang === 'tr') return 'tr-TR';
+        if (lang === 'de') return 'de-DE';
+        if (lang === 'fr') return 'fr-FR';
+        return 'en-US';
+      }
+      function fmtNum(val) {
+        const n = Number(val);
+        if (!Number.isFinite(n)) return '0';
+        const loc = getNumLocale();
+        const out = Math.round(n).toLocaleString(loc);
+        return loc === 'fr-FR' ? out.replace(/[\u202f\u00a0]/g, ' ') : out;
+      }
       const SAVE_KEY = 'blok8x8_dragons_v5';
       const LEGACY_SAVE_KEY = 'blok8x8_dragons_v4';
       const LEGACY_BEST_KEY = 'blok8x8_aaa_best_v1';

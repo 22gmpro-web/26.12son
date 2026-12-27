@@ -3,6 +3,8 @@
       // =========================================================================
       function haptic(pattern) {
         try {
+          if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+          if (typeof sound !== 'undefined' && sound && sound.bgPaused) return;
           if (state.vibrationEnabled && navigator && typeof navigator.vibrate === 'function') {
             navigator.vibrate(pattern);
           }
@@ -59,6 +61,9 @@
           if (next) {
             try { this._haltActiveVoiceOnly(); } catch (_) {}
             try { this.stopGoldTick(); } catch (_) {}
+            try {
+              if (navigator && typeof navigator.vibrate === 'function') navigator.vibrate(0);
+            } catch (_) {}
             if (this.musicTimer) {
               clearInterval(this.musicTimer);
               this.musicTimer = null;
@@ -67,6 +72,7 @@
               this.ctx.suspend().catch(() => {});
             }
           } else {
+            if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
             if (this.ctx && this.ctx.state === 'suspended') {
               this.ctx.resume().catch(() => {});
             }
@@ -77,6 +83,7 @@
         }
 
         unlock() {
+          if (this.bgPaused || (typeof document !== 'undefined' && document.visibilityState === 'hidden')) return;
           if (!this.ctx) {
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
             if (!AudioCtx) return;
@@ -245,6 +252,58 @@
                 });
             }
           }
+        }
+
+        preloadCoreAudioWithProgress(onOneDone) {
+          const tick = () => { try { if (typeof onOneDone === 'function') onOneDone(); } catch (_) {} };
+          const tasks = [];
+          const hasCtx = Boolean(this.ctx && typeof this.ctx.decodeAudioData === 'function');
+          if (!this.dragonVoiceBuffers) this.dragonVoiceBuffers = {};
+          if (!this.dragonVoiceLoading) this.dragonVoiceLoading = {};
+
+          // 6 Combo voice WAVs
+          for (let rank = 1; rank <= 6; rank++) {
+            if (this.voiceBuffers[rank]) {
+              tick();
+              continue;
+            }
+            const p = this._loadAudioWithFallback(`./assets/audio/combo_${rank}.wav`, `/api/voice/${rank}`)
+              .then((arr) => (hasCtx && arr ? this.ctx.decodeAudioData(arr) : null))
+              .then((buf) => { if (buf) this.voiceBuffers[rank] = buf; })
+              .catch(() => {})
+              .finally(() => {
+                delete this.voiceLoading[rank];
+                tick();
+              });
+            this.voiceLoading[rank] = true;
+            tasks.push(p);
+          }
+
+          // 15 Dragon roar WAVs (5 elements x 3 evolution stages)
+          for (const prefix of ['water', 'earth', 'fire', 'lightning', 'air']) {
+            for (const st of [0, 1, 2]) {
+              const key = `${prefix}_${st}`;
+              if (this.dragonVoiceBuffers[key]) {
+                tick();
+                continue;
+              }
+              this.dragonVoiceLoading[key] = true;
+              const p = fetch(`./assets/audio/dragons/${key}.wav?v=4`)
+                .then((res) => (res.ok ? res.arrayBuffer() : null))
+                .then((arr) => (hasCtx && arr ? this.ctx.decodeAudioData(arr) : null))
+                .then((buf) => { if (buf) this.dragonVoiceBuffers[key] = buf; })
+                .catch(() => {})
+                .finally(() => {
+                  delete this.dragonVoiceLoading[key];
+                  tick();
+                });
+              tasks.push(p);
+            }
+          }
+
+          // Also kick off hero cinematic voice lines
+          try { this.preloadHeroVoicesOnly(); } catch (_) {}
+          return Promise.all(tasks);
         }
 
         playDragonAttackVoice(petId, stage = 0) {
@@ -1010,6 +1069,14 @@
           this.noise(0.025, 0.036, 'highpass', 3200, 5000, 0, 0.8, 'white', 0.15);
         }
 
+        playPageFlip() {
+          if (!this._canPlaySfx('pageFlip', 120)) return;
+          // Soft parchment lift + mid-sweep rustle + delicate paper settle
+          this.noise(0.075, 0.05, 'bandpass', 1400, 2900, 0, 1.35, 'pink', 0.12);
+          this.noise(0.115, 0.062, 'bandpass', 2400, 1300, 0.042, 1.6, 'white', 0.16);
+          this.noise(0.045, 0.028, 'highpass', 3400, 2600, 0.135, 1.0, 'white', 0.08);
+        }
+
         playRotate() {
           if (!this._canPlaySfx('rotate', 60)) return;
           this.tone('triangle', 620, 930, 0.07, 0.085, 0);
@@ -1639,11 +1706,25 @@
 
       const sound = new SoundEngine();
 
-      document.addEventListener('visibilitychange', () => {
-        sound.setBackgroundPaused(document.visibilityState === 'hidden');
-      });
+      const _syncAudioBgState = () => {
+        const hidden = (typeof document !== 'undefined' && document.visibilityState === 'hidden');
+        sound.setBackgroundPaused(hidden);
+      };
+      document.addEventListener('visibilitychange', _syncAudioBgState);
       window.addEventListener('pagehide', () => sound.setBackgroundPaused(true));
+      window.addEventListener('freeze', () => sound.setBackgroundPaused(true));
+      window.addEventListener('blur', () => {
+        if (document.visibilityState === 'hidden' || !document.hasFocus()) {
+          sound.setBackgroundPaused(true);
+        }
+      });
       window.addEventListener('pageshow', () => {
+        if (document.visibilityState !== 'hidden') sound.setBackgroundPaused(false);
+      });
+      window.addEventListener('focus', () => {
+        if (document.visibilityState !== 'hidden') sound.setBackgroundPaused(false);
+      });
+      document.addEventListener('resume', () => {
         if (document.visibilityState !== 'hidden') sound.setBackgroundPaused(false);
       });
 

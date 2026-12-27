@@ -28,6 +28,7 @@
     <!-- 1. Start / Title Screen -->
     <div id="titleScreen" class="ui-overlay active">
       <div class="title-frame">
+        <img id="titleArtBg" class="title-art-bg" alt="" aria-hidden="true" referrerpolicy="no-referrer" />
         <img id="titleArtImg" class="title-art" alt="8x8 Dragons" referrerpolicy="no-referrer" />
         <canvas id="titleFxCanvas" aria-hidden="true"></canvas>
         <div class="title-starfield" aria-hidden="true">
@@ -100,10 +101,12 @@
             if (saved && ARTS[saved]) lang = saved;
           } catch (_) {}
           const art = document.getElementById('titleArtImg');
+          const artBg = document.getElementById('titleArtBg');
           const txt = document.getElementById('titlePlayTextCutout');
           const btn = document.getElementById('titlePlayBtn');
           const code = document.getElementById('titleLangCode');
           if (art) art.setAttribute('src', ARTS[lang]);
+          if (artBg) artBg.setAttribute('src', ARTS[lang]);
           if (txt) txt.setAttribute('src', BTNS[lang]);
           if (btn) {
             btn.setAttribute('aria-label', LABELS[lang]);
@@ -114,19 +117,16 @@
       </script>
     </div>
 
-    <!-- 1b. AAA Cinematic Video Loading Screen -->
+    <!-- 1b. AAA Crisp Full-Screen Loading Screen (Zero video decode stalls) -->
     <div id="loadingScreen" class="ui-overlay">
-      <img class="loading-video-backdrop" loading="lazy" src="./assets/game/loading_intro_poster.jpg" alt="" aria-hidden="true" draggable="false" />
-      <video
-        id="loadingIntroVideo"
-        class="loading-intro-video"
-        src="./assets/game/loading_intro.mp4?v=3"
-        poster="./assets/game/loading_intro_poster.jpg"
-        preload="none"
-        playsinline
-        webkit-playsinline
-        disablepictureinpicture
-      ></video>
+      <img class="loading-splash-bg" loading="eager" decoding="async" src="./assets/game/loading_splash_hd.jpg" alt="" aria-hidden="true" draggable="false" />
+      <img id="loadingSplashArt" class="loading-splash-art" loading="eager" decoding="async" src="./assets/game/loading_splash_hd.jpg" alt="8x8 Dragons" draggable="false" />
+      <div class="loading-splash-vignette" aria-hidden="true"></div>
+      <div class="loading-progress-wrap" aria-hidden="true">
+        <div class="loading-progress-track">
+          <div id="loadingProgressBar" class="loading-progress-bar"></div>
+        </div>
+      </div>
       <span class="entry-version-badge" aria-label="Version 1.0.12">v1.0.12</span>
     </div>
 
@@ -438,6 +438,18 @@
             </div>
           </div>
 
+          <div class="setting-row" style="flex-direction: column; align-items: stretch;">
+            <div class="setting-label" id="settingsHudFrameLabel">Portrait Frame</div>
+            <div class="hud-frame-row" role="radiogroup" aria-label="Portrait Frame">
+              <button class="lang-btn hud-frame-btn" data-hud-frame="eclipse" type="button" role="radio">Eclipse Moon</button>
+              <button class="lang-btn hud-frame-btn" data-hud-frame="aegis" type="button" role="radio">Winged Aegis</button>
+              <button class="lang-btn hud-frame-btn" data-hud-frame="chalice" type="button" role="radio">Royal Mirror</button>
+              <button class="lang-btn hud-frame-btn" data-hud-frame="seraph" type="button" role="radio">Seraph Wings</button>
+              <button class="lang-btn hud-frame-btn" data-hud-frame="hexcore" type="button" role="radio">Hex Relic</button>
+              <button class="lang-btn hud-frame-btn" data-hud-frame="crown" type="button" role="radio">King's Crown</button>
+            </div>
+          </div>
+
           <div class="setting-row">
             <div class="setting-label" id="settingsMusicLabel">Music</div>
             <button id="toggleMusicBtn" class="toggle-btn on" type="button">ON</button>
@@ -511,7 +523,7 @@
         </div>
         <div class="promo-crest-wrap" aria-hidden="true">
           <div class="promo-crest">
-            <img src="./assets/game/dragon_coin.webp?v=1" alt="" referrerpolicy="no-referrer" />
+            <img src="./assets/game/dragon_coin.webp?v=3" alt="" referrerpolicy="no-referrer" />
           </div>
         </div>
         <div class="settings-group" style="gap: 10px;">
@@ -547,6 +559,16 @@
           </span>
           <span class="shop-promo-chev" aria-hidden="true">›</span>
         </button>
+        <button id="shopAdminBtn" class="shop-promo-btn shop-admin-btn" type="button" hidden>
+          <span class="shop-promo-left">
+            <svg class="shop-promo-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2 4 6v6c0 5.5 3.4 9.7 8 10 4.6-.3 8-4.5 8-10V6l-8-4Z"></path>
+              <circle cx="12" cy="11" r="2.2"></circle>
+            </svg>
+            <span id="shopAdminBtnLabel">ADMIN</span>
+          </span>
+          <span class="shop-promo-chev" aria-hidden="true">›</span>
+        </button>
       </div>
     </div>
 
@@ -579,6 +601,21 @@
         <div class="del-actions">
           <button id="delCancelBtn" class="del-cancel-btn" type="button">Cancel</button>
           <button id="delConfirmBtn" class="del-confirm-btn" type="button" disabled>Delete Account</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 8c. Restart Board Confirmation Overlay -->
+    <div id="restartConfirmOverlay" class="ui-overlay fantasy-backdrop" role="dialog" aria-modal="true" aria-labelledby="restartConfirmTitle">
+      <div class="fantasy-panel" style="max-width: 320px;">
+        <div class="panel-head">
+          <div class="panel-title" id="restartConfirmTitle">YENİDEN BAŞLAT</div>
+          <button id="restartConfirmCloseBtn" class="panel-close" type="button" aria-label="Close">×</button>
+        </div>
+        <div id="restartConfirmBody" class="del-warn-text" style="text-align:center;">Tahta sıfırlanacak, yeniden başlatılsın mı?</div>
+        <div class="del-actions">
+          <button id="restartConfirmNoBtn" class="del-cancel-btn" type="button">Hayır</button>
+          <button id="restartConfirmYesBtn" class="restart-confirm-btn" type="button">Evet</button>
         </div>
       </div>
     </div>
@@ -631,6 +668,44 @@
         <div id="rrValue" class="rr-value"></div>
         <div id="rrSub" class="rr-sub"></div>
         <div id="rrDots" class="rr-dots"></div>
+      </div>
+    </div>
+
+    <!-- 9b. Weekly Leaderboards Overlay (Haftalık Rekor & Haftalık Arena) -->
+    <div id="rankingOverlay" class="ui-overlay fantasy-backdrop" role="dialog" aria-modal="true" aria-labelledby="rankTitle">
+      <div class="fantasy-panel ranking-panel">
+        <div class="panel-head rank-head">
+          <div class="rank-title-wrap">
+            <img class="rank-head-emblem" src="./assets/game/ranking_emblem.webp?v=1" alt="" referrerpolicy="no-referrer" />
+            <div class="panel-title" id="rankTitle">SIRALAMA</div>
+          </div>
+          <button id="rankCloseBtn" class="panel-close" type="button" aria-label="Close">×</button>
+        </div>
+        <div class="rank-meta-bar">
+          <span id="rankWeekBadge" class="rank-week-badge">2026-W52</span>
+          <span id="rankResetTimer" class="rank-reset-timer">Sıfırlanmaya: —</span>
+        </div>
+        <div class="rank-tabs" role="tablist">
+          <button id="rankTabScoreBtn" class="rank-tab-btn active" type="button" role="tab" aria-selected="true">HAFTALIK REKOR</button>
+          <button id="rankTabArenaBtn" class="rank-tab-btn" type="button" role="tab" aria-selected="false">HAFTALIK ARENA</button>
+        </div>
+        <div id="rankArenaInfoStrip" class="rank-arena-info" hidden>
+          <span id="rankArenaRulesTxt">Galibiyet +100 · Yenilgi +20 · Sadece saldırı · Günlük ilk 10 saldırı sayılır</span>
+          <span id="rankArenaCapChip" class="rank-arena-cap">Bugün: 0/10</span>
+        </div>
+        <div class="rank-brackets-card">
+          <div id="rankRewardsTitle" class="rank-brackets-title">DERECE ÖDÜLLERİ</div>
+          <div class="rank-brackets-grid">
+            <div class="rb-chip b1"><span class="rb-rank">1</span><span class="rb-rew">Yakında</span></div>
+            <div class="rb-chip b2"><span class="rb-rank">2</span><span class="rb-rew">Yakında</span></div>
+            <div class="rb-chip b3"><span class="rb-rank">3</span><span class="rb-rew">Yakında</span></div>
+            <div class="rb-chip b4"><span class="rb-rank">4-10</span><span class="rb-rew">Yakında</span></div>
+            <div class="rb-chip b5"><span class="rb-rank">10-25</span><span class="rb-rew">Yakında</span></div>
+            <div class="rb-chip b6"><span class="rb-rank">25-50</span><span class="rb-rew">Yakında</span></div>
+          </div>
+        </div>
+        <div id="rankBody" class="rank-body"></div>
+        <div id="rankFooterMe" class="rank-footer-me" hidden></div>
       </div>
     </div>
 
@@ -899,6 +974,7 @@
             <div class="ar-stat-box"><b id="arStatTime">0s</b><span>SÜRE</span></div>
             <div class="ar-stat-box"><b id="arStatWins">0</b><span>ZAFER</span></div>
           </div>
+          <div id="arRankLine" class="ar-rank-line" hidden></div>
           <div class="ar-btn-row">
             <button id="arRematchBtn" class="ar-btn" type="button">RÖVANŞ</button>
             <button id="arPickerBtn" class="ar-btn secondary" type="button">RAKİP SEÇ</button>

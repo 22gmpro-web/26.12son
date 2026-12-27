@@ -14,7 +14,6 @@
     if (isTitleArt) {
       el.closest('.title-frame')?.classList.add('art-missing');
     }
-    el.closest('.loading-crest-inner')?.classList.add('art-missing');
     const heroCard = el.closest('.hero-card');
     if (heroCard) {
       heroCard.setAttribute('data-hero-label', el.alt || (heroCard.classList.contains('ban') ? 'BAN' : 'HELAINE'));
@@ -63,7 +62,6 @@
     if (img.classList.contains('title-art')) {
       img.closest('.title-frame')?.classList.remove('art-missing');
     }
-    img.closest('.loading-crest-inner')?.classList.remove('art-missing');
     img.closest('.hero-card')?.classList.remove('art-missing');
     img.closest('.album-card')?.classList.remove('art-missing');
   }, true);

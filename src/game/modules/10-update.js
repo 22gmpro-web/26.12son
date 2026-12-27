@@ -266,34 +266,57 @@
           if (u >= 1) {
             state.orbs.splice(i, 1);
             if (o.target === 'dragon' && o.petId) {
-              const bRect = layout.dragonBars && layout.dragonBars[o.petId];
-              const hitX = bRect ? bRect.gx : o.ex;
-              const hitY = bRect ? bRect.gy : o.ey;
-              if (!state.dragonBarFlash) state.dragonBarFlash = {};
-              state.dragonBarFlash[o.petId] = 1.0;
-              const gainExp = Math.max(1, Number(o.exp) || 1);
-              state.runDragonExp = (Number(state.runDragonExp) || 0) + gainExp;
-              if (!state.runDragonExpById || typeof state.runDragonExpById !== 'object') state.runDragonExpById = {};
-              state.runDragonExpById[o.petId] = (Number(state.runDragonExpById[o.petId]) || 0) + gainExp;
-              if (!state.dragonBarGain) state.dragonBarGain = {};
-              const prevGain = state.dragonBarGain[o.petId];
-              state.dragonBarGain[o.petId] = {
-                amount: (prevGain && prevGain.timer > 0 ? prevGain.amount : 0) + gainExp,
-                timer: 0.92
-              };
-              spawnParticlesAt(hitX, hitY, [o.color, '#FFFFFF'], 3, 22);
-              if (state.unlockedPets && state.unlockedPets[o.petId]) {
-                awardDragonExp(o.petId, gainExp, false);
+              if (o.visualOnly) {
+                const bRect = layout.dragonBars && layout.dragonBars[o.petId];
+                const hitX = bRect ? bRect.gx : o.ex;
+                const hitY = bRect ? bRect.gy : o.ey;
+                if (!state.dragonBarFlash) state.dragonBarFlash = {};
+                state.dragonBarFlash[o.petId] = 1.0;
+                if (state.dragonBarGain && state.dragonBarGain[o.petId]) {
+                  state.dragonBarGain[o.petId].timer = Math.max(state.dragonBarGain[o.petId].timer, 0.92);
+                }
+                spawnParticlesAt(hitX, hitY, [o.color, '#FFFFFF'], 4, 24);
+                sound.playOrbHit(Math.max(1, state.combo || 1));
+              } else if (!state.unlockedPets || !state.unlockedPets[o.petId]) {
+                // Locked dragons never gain or accumulate EXP
+              } else if (isDragonMaxLevel(o.petId)) {
+                const gainHeroExp = Math.max(0, (Number(o.exp) || 1) / 5);
+                if (gainHeroExp > 0) {
+                  state.eggPulse = Math.min(0.85, state.eggPulse + 0.10);
+                  spawnParticlesAt(layout.eggX, Math.max(layout.headerH + 18, layout.eggY - 26), ['#FFE88A', '#FFFFFF'], 3, 20);
+                  awardHeroExp(gainHeroExp, false);
+                }
               } else {
-                if (!state.pendingDragonExp) state.pendingDragonExp = {};
-                state.pendingDragonExp[o.petId] = (Number(state.pendingDragonExp[o.petId]) || 0) + gainExp;
-                scheduleSaveProgress();
+                const bRect = layout.dragonBars && layout.dragonBars[o.petId];
+                const hitX = bRect ? bRect.gx : o.ex;
+                const hitY = bRect ? bRect.gy : o.ey;
+                if (!state.dragonBarFlash) state.dragonBarFlash = {};
+                state.dragonBarFlash[o.petId] = 1.0;
+                const gainExp = Math.max(1, Number(o.exp) || 1);
+                state.runDragonExp = (Number(state.runDragonExp) || 0) + gainExp;
+                if (!state.runDragonExpById || typeof state.runDragonExpById !== 'object') state.runDragonExpById = {};
+                state.runDragonExpById[o.petId] = (Number(state.runDragonExpById[o.petId]) || 0) + gainExp;
+                if (!state.dragonBarGain) state.dragonBarGain = {};
+                const prevGain = state.dragonBarGain[o.petId];
+                state.dragonBarGain[o.petId] = {
+                  amount: (prevGain && prevGain.timer > 0 ? prevGain.amount : 0) + gainExp,
+                  timer: 0.92
+                };
+                spawnParticlesAt(hitX, hitY, [o.color, '#FFFFFF'], 3, 22);
+                awardDragonExp(o.petId, gainExp, false);
               }
             } else if (o.target === 'hero') {
-              const gainHeroExp = Math.max(1, Number(o.exp) || 1);
-              state.eggPulse = Math.min(0.85, state.eggPulse + 0.16);
-              spawnParticlesAt(o.ex, o.ey, [o.color || '#FFE88A', '#FFFFFF'], 4, 24);
-              awardHeroExp(gainHeroExp, false);
+              if (o.visualOnly) {
+                state.eggPulse = Math.min(0.85, state.eggPulse + 0.16);
+                spawnParticlesAt(o.ex, o.ey, [o.color || '#FFE88A', '#FFFFFF'], 4, 24);
+              } else {
+                const gainHeroExp = Math.max(0, Number(o.exp) || 0);
+                if (gainHeroExp > 0) {
+                  state.eggPulse = Math.min(0.85, state.eggPulse + 0.16);
+                  spawnParticlesAt(o.ex, o.ey, [o.color || '#FFE88A', '#FFFFFF'], 4, 24);
+                  awardHeroExp(gainHeroExp, false);
+                }
+              }
             } else {
               state.eggFlash = Math.min(1, state.eggFlash + 0.32);
               state.eggPulse = Math.min(0.85, state.eggPulse + 0.28);
