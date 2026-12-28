@@ -199,7 +199,8 @@
       }
 
       function getFoodAdCooldownMs() {
-        return Math.max(0, (Number(state.foodAdNextAt) || 0) - Date.now());
+        const now = typeof getServerNowMs === 'function' ? getServerNowMs() : Date.now();
+        return Math.max(0, (Number(state.foodAdNextAt) || 0) - now);
       }
 
       function formatCooldownHMS(ms) {
@@ -212,7 +213,7 @@
 
       function buyFoodItem(foodId) {
         const item = FOOD_MAP[foodId];
-        if (!item) return false;
+        if (!item || item.adOnly) return false;
         const t = tr();
         if (getFoodRemainingToday(foodId) <= 0) {
           showToast(t.foodDailyLimitReached, t.foodNames[foodId]);
@@ -249,6 +250,23 @@
         trackQuestAndAchievements('feed', 1);
         const t = tr();
         showToast(t.foodFed(t.dragonNames[petId] || petId, Math.round(item.exp * (isDragonBuffed(petId) ? 1.1 : 1))), t.foodNames[foodId]);
+        sound.playCoin();
+        saveProgress();
+        return true;
+      }
+
+      function feedHero(foodId) {
+        const item = FOOD_MAP[foodId];
+        if (!item || !item.adOnly) return false;
+        if ((state.foods[foodId] || 0) <= 0) return false;
+        if (state.heroLevel >= 100) return false;
+        state.foods[foodId] -= 1;
+        awardHeroExp(item.exp, false);
+        trackQuestAndAchievements('feed', 1);
+        const t = tr();
+        const heroId = state.selectedHero === 'ban' ? 'ban' : 'helaine';
+        const hName = (HEROES[heroId] && HEROES[heroId].name) || 'Hero';
+        showToast(t.foodFed(hName, item.exp), t.foodNames[foodId]);
         sound.playCoin();
         saveProgress();
         return true;
@@ -1022,7 +1040,6 @@
           // Replace the stale trap tray (lone 3x3) right as the board empties so the player immediately sees 3 bright easy blocks!
           if (dc.isIntroGift && !dc.trayReplaced && dc.lifted.size >= dc.targets.length) {
             dc.trayReplaced = true;
-            state.introPhase = 'NONE';
             state.introEasyUntil = Date.now() + 75000;
             refillTray(false);
             syncIntroHUD();
@@ -1192,7 +1209,7 @@
             // Free onboarding Air Dragon gift: keep collection unlocks (unlockedPets), quests,
             // achievements, stats, lastDragonId, gold, and score clean, while giving real EXP flow
             // to BOTH the Air Dragon (pendingDragonExp / bar flash if locked) and the Hero!
-            state.introPhase = 'NONE';
+            state.introPhase = 'TOUR_HERO';
             state.introDone = true;
             state.introGuestMode = !hasActiveAuthUser();
             state.introEasyUntil = Date.now() + 75000; // 75s of small, easy pieces

@@ -30,6 +30,8 @@
           this.nickVoicePromises = {};
           this.voiceToken = 0;
           this.activeVoiceSrc = null;
+          this.activeDragonVoiceSrc = null;
+          this.activeDragonVoiceEndAt = 0;
           this.activeVoiceNodes = null;
           this.activeNickHtmlAudio = null;
           this.lastVoicePlayedAt = 0;
@@ -120,7 +122,11 @@
         _isValidWavBuffer(arr) {
           if (!arr || arr.byteLength <= 44) return false;
           const b = new Uint8Array(arr, 0, 4);
-          return b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46; // 'RIFF'
+          // Accept WAV ('RIFF'), MP3 with ID3 tag ('ID3'), or raw MPEG audio frame sync (0xFF 0xE0+)
+          const isWav = b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46;
+          const isId3 = b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33;
+          const isMpeg = b[0] === 0xff && (b[1] & 0xe0) === 0xe0;
+          return isWav || isId3 || isMpeg;
         }
 
         _fetchWavArrayBuffer(url, timeoutMs = 6000) {
@@ -206,7 +212,7 @@
                 this.heroVoiceBuffers,
                 this.heroVoicePromises,
                 key,
-                `./assets/audio/hero/hero_${key}.wav?v=2`,
+                `./assets/audio/hero/hero_${key}.mp3?v=3`,
                 `/api/hero-select-voice/${h}/${l}/${idx}?v=2`
               ).catch(() => {});
             }
@@ -218,7 +224,7 @@
           for (let rank = 1; rank <= 6; rank++) {
             if (this.voiceBuffers[rank] || this.voiceLoading[rank]) continue;
             this.voiceLoading[rank] = true;
-            this._loadAudioWithFallback(`./assets/audio/combo_${rank}.wav`, `/api/voice/${rank}`)
+            this._loadAudioWithFallback(`./assets/audio/combo_${rank}.mp3?v=3`, `/api/voice/${rank}`)
               .then((arr) => this.ctx.decodeAudioData(arr))
               .then((buf) => {
                 this.voiceBuffers[rank] = buf;
@@ -232,23 +238,48 @@
           }
           // Preload Helaine & Ban cinematic voice lines (deduplicated)
           this.preloadHeroVoicesOnly();
-          // Preload all 15 stage-specific dragon attack voices (Baby / Young / Adult x 5 elements!)
+          // Preload stage-specific dragon attack voices for the active language (HD studio mastered MP3s)
+          this.preloadDragonVoices();
+        }
+
+        _getDragonVoiceLang() {
+          const l = (typeof state !== 'undefined' && state.lang) ? state.lang : 'en';
+          return (l === 'tr' || l === 'de' || l === 'fr') ? l : 'en';
+        }
+
+        _resolveDragonVoicePath(key, langCode) {
+          const all15 = { air_0:1, air_1:1, air_2:1, fire_0:1, fire_1:1, fire_2:1, lightning_0:1, lightning_1:1, lightning_2:1, water_0:1, water_1:1, water_2:1, earth_0:1, earth_1:1, earth_2:1 };
+          const avail = {
+            tr: all15,
+            en: all15,
+            de: all15,
+            fr: all15
+          };
+          const l = (langCode === 'tr' || langCode === 'de' || langCode === 'fr') ? langCode : 'en';
+          const useLang = (avail[l] && avail[l][key]) ? l : (avail.en[key] ? 'en' : 'tr');
+          return { cacheKey: `${useLang}_${key}`, url: `./assets/audio/dragons/${useLang}/${key}.mp3?v=10` };
+        }
+
+        preloadDragonVoices(langCode) {
+          if (!this.ctx) return;
           if (!this.dragonVoiceBuffers) this.dragonVoiceBuffers = {};
           if (!this.dragonVoiceLoading) this.dragonVoiceLoading = {};
+          const l = langCode || this._getDragonVoiceLang();
           for (const prefix of ['water', 'earth', 'fire', 'lightning', 'air']) {
             for (const st of [0, 1, 2]) {
               const key = `${prefix}_${st}`;
-              if (this.dragonVoiceBuffers[key] || this.dragonVoiceLoading[key]) continue;
-              this.dragonVoiceLoading[key] = true;
-              fetch(`./assets/audio/dragons/${key}.wav?v=4`)
+              const { cacheKey, url } = this._resolveDragonVoicePath(key, l);
+              if (this.dragonVoiceBuffers[cacheKey] || this.dragonVoiceLoading[cacheKey]) continue;
+              this.dragonVoiceLoading[cacheKey] = true;
+              fetch(url)
                 .then((res) => (res.ok ? res.arrayBuffer() : null))
                 .then((arr) => (arr ? this.ctx.decodeAudioData(arr) : null))
                 .then((buf) => {
-                  if (buf) this.dragonVoiceBuffers[key] = buf;
+                  if (buf) this.dragonVoiceBuffers[cacheKey] = buf;
                 })
                 .catch(() => {})
                 .finally(() => {
-                  delete this.dragonVoiceLoading[key];
+                  delete this.dragonVoiceLoading[cacheKey];
                 });
             }
           }
@@ -260,6 +291,7 @@
           const hasCtx = Boolean(this.ctx && typeof this.ctx.decodeAudioData === 'function');
           if (!this.dragonVoiceBuffers) this.dragonVoiceBuffers = {};
           if (!this.dragonVoiceLoading) this.dragonVoiceLoading = {};
+          const activeLang = this._getDragonVoiceLang();
 
           // 6 Combo voice WAVs
           for (let rank = 1; rank <= 6; rank++) {
@@ -267,7 +299,7 @@
               tick();
               continue;
             }
-            const p = this._loadAudioWithFallback(`./assets/audio/combo_${rank}.wav`, `/api/voice/${rank}`)
+            const p = this._loadAudioWithFallback(`./assets/audio/combo_${rank}.mp3?v=3`, `/api/voice/${rank}`)
               .then((arr) => (hasCtx && arr ? this.ctx.decodeAudioData(arr) : null))
               .then((buf) => { if (buf) this.voiceBuffers[rank] = buf; })
               .catch(() => {})
@@ -279,22 +311,23 @@
             tasks.push(p);
           }
 
-          // 15 Dragon roar WAVs (5 elements x 3 evolution stages)
+          // 15 Dragon attack voiceovers (5 elements x 3 evolution stages, localized HD studio MP3s)
           for (const prefix of ['water', 'earth', 'fire', 'lightning', 'air']) {
             for (const st of [0, 1, 2]) {
               const key = `${prefix}_${st}`;
-              if (this.dragonVoiceBuffers[key]) {
+              const { cacheKey, url } = this._resolveDragonVoicePath(key, activeLang);
+              if (this.dragonVoiceBuffers[cacheKey]) {
                 tick();
                 continue;
               }
-              this.dragonVoiceLoading[key] = true;
-              const p = fetch(`./assets/audio/dragons/${key}.wav?v=4`)
+              this.dragonVoiceLoading[cacheKey] = true;
+              const p = fetch(url)
                 .then((res) => (res.ok ? res.arrayBuffer() : null))
                 .then((arr) => (hasCtx && arr ? this.ctx.decodeAudioData(arr) : null))
-                .then((buf) => { if (buf) this.dragonVoiceBuffers[key] = buf; })
+                .then((buf) => { if (buf) this.dragonVoiceBuffers[cacheKey] = buf; })
                 .catch(() => {})
                 .finally(() => {
-                  delete this.dragonVoiceLoading[key];
+                  delete this.dragonVoiceLoading[cacheKey];
                   tick();
                 });
               tasks.push(p);
@@ -314,6 +347,7 @@
           if (!meta) return;
           const st = Math.max(0, Math.min(2, stage | 0));
           const key = `${meta.prefix}_${st}`;
+          const { cacheKey, url } = this._resolveDragonVoicePath(key, this._getDragonVoiceLang());
           if (!this.dragonVoiceBuffers) this.dragonVoiceBuffers = {};
 
           const playBuf = (buf) => {
@@ -322,44 +356,29 @@
                 try { this.activeVoiceSrc.stop(); } catch (_) {}
                 this.activeVoiceSrc = null;
               }
+              if (this.activeDragonVoiceSrc) {
+                try { this.activeDragonVoiceSrc.stop(); } catch (_) {}
+                this.activeDragonVoiceSrc = null;
+              }
               const src = this.ctx.createBufferSource();
               src.buffer = buf;
               const isAir = petId === 'air_dragon';
-              const eq = this.ctx.createBiquadFilter();
-              if (isAir) {
-                // Signature mythic sky-sovereign warmth & grandeur exclusively for Air Dragon
-                eq.type = 'lowshelf';
-                eq.frequency.setValueAtTime(st === 2 ? 190 : 220, this.ctx.currentTime);
-                eq.gain.setValueAtTime(st === 2 ? 4.2 : st === 1 ? 3.2 : 2.2, this.ctx.currentTime);
-              } else if (st === 0) {
-                // Warm studio de-harsh curve for young hatchling dragons (no shrill treble boost)
-                eq.type = 'highshelf';
-                eq.frequency.setValueAtTime(3800, this.ctx.currentTime);
-                eq.gain.setValueAtTime(-2.2, this.ctx.currentTime);
-              } else {
-                eq.type = 'lowshelf';
-                eq.frequency.setValueAtTime(st === 2 ? 220 : 250, this.ctx.currentTime);
-                eq.gain.setValueAtTime(st === 2 ? 3.0 : 1.5, this.ctx.currentTime);
-              }
+              // Uniform balanced studio loudness across ALL 5 dragons & ALL 3 stages!
               const gain = this.ctx.createGain();
-              gain.gain.setValueAtTime(
-                isAir ? (st === 2 ? 1.48 : st === 1 ? 1.34 : 1.24) : (st === 2 ? 1.32 : st === 1 ? 1.18 : 1.06),
-                this.ctx.currentTime
-              );
-              src.connect(eq);
-              eq.connect(gain);
+              gain.gain.setValueAtTime(1.18, this.ctx.currentTime);
+              src.connect(gain);
               gain.connect(this._out());
 
-              // Air Dragon gets a unique ethereal slap-delay doubling aura so it feels unmistakably legendary
+              // Subtle ethereal air echo without boosting overall loudness above other dragons
               if (isAir) {
                 const echo = this.ctx.createDelay(0.25);
-                echo.delayTime.setValueAtTime(st === 2 ? 0.14 : 0.095, this.ctx.currentTime);
+                echo.delayTime.setValueAtTime(st === 2 ? 0.13 : 0.09, this.ctx.currentTime);
                 const echoGain = this.ctx.createGain();
-                echoGain.gain.setValueAtTime(st === 2 ? 0.30 : 0.22, this.ctx.currentTime);
+                echoGain.gain.setValueAtTime(st === 2 ? 0.18 : 0.14, this.ctx.currentTime);
                 const echoFilter = this.ctx.createBiquadFilter();
                 echoFilter.type = 'bandpass';
-                echoFilter.frequency.setValueAtTime(1100, this.ctx.currentTime);
-                echoFilter.Q.setValueAtTime(0.7, this.ctx.currentTime);
+                echoFilter.frequency.setValueAtTime(1150, this.ctx.currentTime);
+                echoFilter.Q.setValueAtTime(0.8, this.ctx.currentTime);
                 gain.connect(echo);
                 echo.connect(echoFilter);
                 echoFilter.connect(echoGain);
@@ -369,28 +388,31 @@
 
               if (this.reverb) {
                 const send = this.ctx.createGain();
-                send.gain.setValueAtTime(
-                  isAir ? (st === 2 ? 0.50 : st === 1 ? 0.38 : 0.30) : (st === 2 ? 0.30 : st === 1 ? 0.18 : 0.12),
-                  this.ctx.currentTime
-                );
+                send.gain.setValueAtTime(st === 2 ? 0.24 : st === 1 ? 0.18 : 0.14, this.ctx.currentTime);
                 gain.connect(send);
                 send.connect(this.reverb);
               }
-              this.activeVoiceSrc = src;
-              src.onended = () => { if (this.activeVoiceSrc === src) this.activeVoiceSrc = null; };
+              this.activeDragonVoiceSrc = src;
+              this.activeDragonVoiceEndAt = performance.now() + ((buf.duration || 2.5) * 1000) + 120;
+              src.onended = () => {
+                if (this.activeDragonVoiceSrc === src) {
+                  this.activeDragonVoiceSrc = null;
+                  this.activeDragonVoiceEndAt = 0;
+                }
+              };
               src.start(0);
             } catch (_) {}
           };
 
-          if (this.dragonVoiceBuffers[key]) {
-            playBuf(this.dragonVoiceBuffers[key]);
+          if (this.dragonVoiceBuffers[cacheKey]) {
+            playBuf(this.dragonVoiceBuffers[cacheKey]);
           } else {
-            fetch(`./assets/audio/dragons/${key}.wav?v=4`)
+            fetch(url)
               .then((res) => (res.ok ? res.arrayBuffer() : null))
               .then((arr) => (arr ? this.ctx.decodeAudioData(arr) : null))
               .then((buf) => {
                 if (buf) {
-                  this.dragonVoiceBuffers[key] = buf;
+                  this.dragonVoiceBuffers[cacheKey] = buf;
                   playBuf(buf);
                 }
               })
@@ -410,7 +432,7 @@
           const l = (rawLang === 'tr' || rawLang === 'de' || rawLang === 'fr') ? rawLang : 'en';
           const i = (idx >= 1 && idx <= 3) ? idx : 1;
           const key = `${h}_${l}_${i}`;
-          const primaryUrl = `./assets/audio/hero/hero_${key}.wav?v=2`;
+          const primaryUrl = `./assets/audio/hero/hero_${key}.mp3?v=3`;
           const fallbackUrl = `/api/hero-select-voice/${h}/${l}/${i}?v=2`;
           const isAllowed = () => (
             token === this.voiceToken &&
@@ -508,7 +530,7 @@
                 this.heroVoiceBuffers,
                 this.heroVoicePromises,
                 key,
-                `./assets/audio/hero/hero_${key}.wav?v=2`,
+                `./assets/audio/hero/hero_${key}.mp3?v=3`,
                 `/api/hero-select-voice/${h}/${l}/${idx}?v=2`
               ).catch(() => {});
               jobs.push(p);
@@ -530,7 +552,7 @@
               this.nickVoiceBuffers,
               this.nickVoicePromises,
               key,
-              `./assets/audio/nick/nick_${key}.wav?v=2`,
+              `./assets/audio/nick/nick_${key}.mp3?v=3`,
               `/api/nick-voice/${h}/${l}/${idx}`
             ).catch(() => {});
           }
@@ -540,7 +562,7 @@
               this.nickVoiceBuffers,
               this.nickVoicePromises,
               airKey,
-              `./assets/audio/nick/${airKey}.wav`,
+              `./assets/audio/nick/${airKey}.mp3?v=3`,
               `/api/air-reserved-voice/${l}`
             ).catch(() => {});
           }
@@ -552,6 +574,13 @@
             this.activeVoiceSrc = null;
             try { s.onended = null; s.stop(); } catch (_) {}
             try { s.disconnect(); } catch (_) {}
+          }
+          if (this.activeDragonVoiceSrc) {
+            const d = this.activeDragonVoiceSrc;
+            this.activeDragonVoiceSrc = null;
+            this.activeDragonVoiceEndAt = 0;
+            try { d.onended = null; d.stop(); } catch (_) {}
+            try { d.disconnect(); } catch (_) {}
           }
           if (this.activeVoiceNodes) {
             const nodes = this.activeVoiceNodes;
@@ -598,7 +627,7 @@
             if (!isAllowed()) return;
             try {
               this._haltActiveVoiceOnly();
-              const audio = new Audio(`./assets/audio/nick/nick_${key}.wav?v=2`);
+              const audio = new Audio(`./assets/audio/nick/nick_${key}.mp3?v=3`);
               audio.volume = 0.96;
               this.activeNickHtmlAudio = audio;
               audio.onplay = () => {
@@ -682,7 +711,7 @@
               this.nickVoiceBuffers,
               this.nickVoicePromises,
               key,
-              `./assets/audio/nick/nick_${key}.wav?v=2`,
+              `./assets/audio/nick/nick_${key}.mp3?v=3`,
               `/api/nick-voice/${h}/${l}/${i}`
             )
               .then((buf) => playBuf(buf))
@@ -703,7 +732,7 @@
             if (token !== this.voiceToken) return;
             try {
               this._haltActiveVoiceOnly();
-              const audio = new Audio(`./assets/audio/nick/${airKey}.wav`);
+              const audio = new Audio(`./assets/audio/nick/${airKey}.mp3?v=3`);
               audio.volume = 1.0;
               this.activeNickHtmlAudio = audio;
               audio.onended = () => { if (this.activeNickHtmlAudio === audio) this.activeNickHtmlAudio = null; };
@@ -780,7 +809,7 @@
               this.nickVoiceBuffers,
               this.nickVoicePromises,
               airKey,
-              `./assets/audio/nick/${airKey}.wav`,
+              `./assets/audio/nick/${airKey}.mp3?v=3`,
               `/api/air-reserved-voice/${l}`
             )
               .then((buf) => playBufEcho(buf))
@@ -796,6 +825,10 @@
             return false;
           }
           const nowMs = performance.now();
+          // Never interrupt or talk over an active dragon attack voiceover (e.g., Legendary combo triggered by a dragon)
+          if (this.activeDragonVoiceSrc && nowMs < (this.activeDragonVoiceEndAt || 0)) {
+            return false;
+          }
           const isLegend = rank >= 6;
           const isMilestoneCombo = combo >= 10 && combo % 5 === 0;
           if (!force && !isMilestoneCombo) {

@@ -188,32 +188,8 @@
             }
           }
 
-          // Lightning outer margin crackling arcs
-          if (activeElemId === 'lightning_dragon') {
-            state.outerArcTimer -= dt * boost;
-            if (state.outerArcTimer <= 0) {
-              state.outerArcTimer = 0.55 + Math.random() * 1.15;
-              const side = Math.random() < 0.5 ? 'left' : 'right';
-              const bx = side === 'left'
-                ? Math.max(8, layout.boardX * 0.46)
-                : Math.min(layout.w - 8, layout.boardX + layout.boardW + (layout.w - (layout.boardX + layout.boardW)) * 0.54);
-              const sy = layout.boardY + Math.random() * (layout.boardW * 0.55);
-              const segs = [];
-              const count = 6;
-              let cx = bx, cy = sy;
-              segs.push({ x: cx, y: cy });
-              for (let i = 1; i <= count; i++) {
-                cx += (Math.random() - 0.5) * 20;
-                cy += 22 + Math.random() * 26;
-                segs.push({ x: cx, y: cy });
-              }
-              state.outerArcs.push({ segs, t: 0, dur: 0.22 + Math.random() * 0.14 });
-            }
-          }
-          for (let i = state.outerArcs.length - 1; i >= 0; i--) {
-            state.outerArcs[i].t += dt;
-            if (state.outerArcs[i].t >= state.outerArcs[i].dur) state.outerArcs.splice(i, 1);
-          }
+          // Side/outer margin lightning arcs removed (keep lightning arcs inside action buttons)
+          if (state.outerArcs.length > 0) state.outerArcs.length = 0;
         }
 
         for (let r = 0; r < GRID_SIZE; r++) {

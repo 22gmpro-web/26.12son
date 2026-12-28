@@ -1,0 +1,225 @@
+import "dotenv/config";
+import express from "express";
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
+import { GoogleGenAI } from "@google/genai";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const PORT = 3000;
+const VOICE_CACHE_DIR = path.resolve(__dirname, "cache", "voices");
+fs.mkdirSync(VOICE_CACHE_DIR, { recursive: true });
+
+// Audio TTS requires v1beta; single module-scope client
+const audioAi = new GoogleGenAI({
+  apiKey: process.env.GEMINI_API_KEY,
+  apiVersion: "v1beta",
+  httpOptions: {
+    headers: {
+      "User-Agent": "aistudio-build",
+    },
+  },
+});
+
+// Expressive human announcer lines escalating like Block Blast! / arcade classics
+const ANNOUNCER_LINES: Record<number, { text: string; style: string; voice: string }> = {
+  1: {
+    text: "Good!",
+    voice: "Puck",
+    style: "Upbeat, warm, smiling mobile puzzle game announcer, crisp punchy energy, short and lively",
+  },
+  2: {
+    text: "Great!",
+    voice: "Puck",
+    style: "Excited, joyful, energetic arcade game announcer, bright upward inflection, crisp delivery",
+  },
+  3: {
+    text: "Amazing!",
+    voice: "Puck",
+    style: "Clear, neutral standard American English accent, crisp bright enthusiastic mobile game announcer, short punchy joyful delivery, no exaggerated accent or drawl",
+  },
+  4: {
+    text: "Perfect!",
+    voice: "Puck",
+    style: "Euphoric, ecstatic, triumphant game announcer celebrating a flawless combo with big energy",
+  },
+  5: {
+    text: "Unbelievable!",
+    voice: "Fenrir",
+    style: "Mind-blown, booming, stadium-hype arcade announcer shouting with raw awe and excitement",
+  },
+  6: {
+    text: "Legendary!",
+    voice: "Fenrir",
+    style: "Epic, majestic, powerful heroic game announcer roaring an unforgettable victory callout",
+  },
+};
+
+const HERO_VOICE_LINES: Record<string, { text: string; style: string; voice: string }> = {
+  "helaine_1": {
+    text: "Thank you for choosing me. Let us begin our journey!",
+    voice: "Aoede",
+    style: "Polite, kind, gentle, warm young fantasy heroine voice, clear neutral American English, soft sincere gratitude with uplifting cinematic warmth",
+  },
+  "helaine_2": {
+    text: "It is an honor to stand with you. Shall we begin?",
+    voice: "Aoede",
+    style: "Graceful, gentle, kind and polite female fantasy mage voice, clear neutral American English, calm inspiring cinematic tone",
+  },
+  "ban_1": {
+    text: "Great choice! I knew you'd pick me. Let's get started!",
+    voice: "Fenrir",
+    style: "Confident, excited, energetic heroic male game character voice, clear neutral American English, bold charismatic smile, dynamic cinematic punch",
+  },
+  "ban_2": {
+    text: "Awesome! Together we're unstoppable. Let's go!",
+    voice: "Fenrir",
+    style: "Bold, enthusiastic, confident male adventure hero voice, clear neutral American English, exhilarating cinematic energy, punchy upbeat delivery",
+  },
+};
+
+const memCache = new Map<string, Buffer>();
+const inFlight = new Map<string, Promise<Buffer>>();
+
+async function synthesizeAndCacheWav(
+  cacheKey: string,
+  fileName: string,
+  spec: { text: string; style: string; voice: string }
+): Promise<Buffer> {
+  const cached = memCache.get(cacheKey);
+  if (cached) return cached;
+
+  const filePath = path.join(VOICE_CACHE_DIR, fileName);
+  if (fs.existsSync(filePath)) {
+    const buf = fs.readFileSync(filePath);
+    if (buf.length > 44) {
+      memCache.set(cacheKey, buf);
+      return buf;
+    }
+  }
+
+  const pending = inFlight.get(cacheKey);
+  if (pending) return pending;
+
+  const job = (async () => {
+    try {
+      if (!process.env.GEMINI_API_KEY) {
+        throw new Error("GEMINI_API_KEY is not configured on the server");
+      }
+      const interaction = await audioAi.interactions.create({
+        model: "gemini-3.8-flash-tts",
+        input: [
+          {
+            type: "text",
+            text: spec.text,
+            annotations: [
+              {
+                type: "speech_metadata",
+                style: spec.style,
+              },
+            ],
+          },
+        ],
+        response_format: { type: "audio" },
+        generation_config: {
+          speech_config: [
+            {
+              language: "en-US",
+              voice: spec.voice,
+            },
+          ],
+        },
+        store: false,
+      });
+
+      const audio = interaction.output_audio;
+      if (!audio?.data) {
+        throw new Error("TTS response did not include audio data");
+      }
+
+      const wavBuf = Buffer.from(audio.data, "base64");
+      memCache.set(cacheKey, wavBuf);
+      try {
+        fs.writeFileSync(filePath, wavBuf);
+      } catch (writeErr) {
+        console.warn("Could not persist voice cache file:", writeErr);
+      }
+      return wavBuf;
+    } finally {
+      inFlight.delete(cacheKey);
+    }
+  })();
+
+  inFlight.set(cacheKey, job);
+  return job;
+}
+
+async function startServer() {
+  const app = express();
+
+  app.get("/api/voice/:rank", async (req, res) => {
+    const rank = Number.parseInt(req.params.rank, 10);
+    if (!Number.isInteger(rank) || !ANNOUNCER_LINES[rank]) {
+      res.status(400).json({ error: "Invalid combo rank (expected 1..6)" });
+      return;
+    }
+    try {
+      const wav = await synthesizeAndCacheWav(`combo_${rank}`, `combo_${rank}.wav`, ANNOUNCER_LINES[rank]);
+      res.setHeader("Content-Type", "audio/wav");
+      res.setHeader("Cache-Control", "public, max-age=86400");
+      res.status(200).send(wav);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Failed to generate announcer audio";
+      console.error(`/api/voice/${rank} error:`, message);
+      res.status(502).json({ error: message });
+    }
+  });
+
+  app.get("/api/hero-voice/:hero/:idx", async (req, res) => {
+    const hero = String(req.params.hero || "").toLowerCase();
+    const idx = Number.parseInt(req.params.idx, 10);
+    const key = `${hero}_${idx}`;
+    const spec = HERO_VOICE_LINES[key];
+    if (!spec) {
+      res.status(400).json({ error: "Invalid hero voice key" });
+      return;
+    }
+    try {
+      const wav = await synthesizeAndCacheWav(`hero_${key}`, `hero_${key}.wav`, spec);
+      res.setHeader("Content-Type", "audio/wav");
+      res.setHeader("Cache-Control", "public, max-age=86400");
+      res.status(200).send(wav);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Failed to generate hero voice audio";
+      console.error(`/api/hero-voice/${hero}/${idx} error:`, message);
+      res.status(502).json({ error: message });
+    }
+  });
+
+  const isProd = process.env.NODE_ENV === "production";
+  if (!isProd) {
+    const { createServer: createViteServer } = await import("vite");
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: "spa",
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distPath = path.resolve(__dirname, "dist");
+    app.use(express.static(distPath));
+    app.get("*", (_req, res) => {
+      res.sendFile(path.join(distPath, "index.html"));
+    });
+  }
+
+  app.listen(PORT, "0.0.0.0", () => {
+    console.log(`Server listening on http://localhost:${PORT}`);
+  });
+}
+
+startServer().catch((err) => {
+  console.error("Failed to start server:", err);
+  process.exit(1);
+});

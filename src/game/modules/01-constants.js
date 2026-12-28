@@ -139,10 +139,12 @@
       const REWARD_ART = {
         calendarBg: './assets/game/rewards/calendar_bg.webp',
         gold: './assets/game/rewards/gold_coins_pile.webp',
-        berry: './assets/game/rewards/dragon_food_bowl.webp',
-        steak: './assets/game/rewards/dragon_feast_steak.webp',
-        elixir: './assets/game/rewards/astral_elixir_vial.webp',
+        berry: './assets/game/rewards/dragon_food_bowl.webp?v=2',
+        steak: './assets/game/rewards/dragon_feast_steak.webp?v=2',
+        elixir: './assets/game/rewards/astral_elixir_vial.webp?v=2',
+        heart_elixir: './assets/game/rewards/dragonheart_elixir.webp',
         summon: './assets/game/rewards/summon_eggs_pack.webp',
+        questSummon: './assets/game/rewards/quest_summon_egg.webp',
         questHeader: './assets/game/rewards/daily_quests_crest.webp',
         questBronze: './assets/game/rewards/quest_bronze_emblem.webp',
         questSilver: './assets/game/rewards/quest_silver_emblem.webp',
@@ -160,12 +162,13 @@
         arena_wins: './assets/game/badges/badge_arena_champion.webp',
         best_score: './assets/game/badges/badge_score_legend.webp',
         legend_combo: './assets/game/badges/badge_combo_sovereign.webp',
-        feed: './assets/game/rewards/dragon_feast_steak.webp'
+        feed: './assets/game/rewards/dragon_feast_steak.webp?v=2'
       };
       const FOOD_ITEMS = [
-        { id: 'berry',  img: REWARD_ART.berry,  icon: '🍖', exp: 100, cost: 300,  dailyLimit: 5 },
-        { id: 'steak',  img: REWARD_ART.steak,  icon: '🥩', exp: 260, cost: 700,  dailyLimit: 2 },
-        { id: 'elixir', img: REWARD_ART.elixir, icon: '🧪', exp: 650, cost: 1600, dailyLimit: 1 }
+        { id: 'berry',        img: REWARD_ART.berry,        icon: '🍖', exp: 100,  cost: 300,  dailyLimit: 5 },
+        { id: 'steak',        img: REWARD_ART.steak,        icon: '🥩', exp: 260,  cost: 700,  dailyLimit: 2 },
+        { id: 'elixir',       img: REWARD_ART.elixir,       icon: '🧪', exp: 650,  cost: 1600, dailyLimit: 1 },
+        { id: 'heart_elixir', img: REWARD_ART.heart_elixir, icon: '💖', exp: 1500, cost: 0,    dailyLimit: 0, adOnly: true }
       ];
       const FOOD_MAP = Object.fromEntries(FOOD_ITEMS.map((f) => [f.id, f]));
 

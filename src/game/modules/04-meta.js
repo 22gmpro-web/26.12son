@@ -167,9 +167,102 @@
         }));
       }
 
-      function getTodayKey() {
-        const d = new Date();
-        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const DAILY_RESET_SHIFT_MS = 5 * 3600 * 1000; // 22:00 TRT (UTC+3) === 19:00 UTC
+      const SERVER_CLOCK_TZ = 'Europe/Istanbul';
+      let _serverClockOffsetMs = 0;
+      let _serverClockSynced = false;
+      let _lastKnownServerDayKey = '';
+
+      function getServerNowMs() {
+        return Date.now() + _serverClockOffsetMs;
+      }
+
+      function formatServerClockHHmm(nowMs) {
+        const ts = Number.isFinite(Number(nowMs)) ? Number(nowMs) : getServerNowMs();
+        try {
+          return new Intl.DateTimeFormat('en-GB', {
+            timeZone: SERVER_CLOCK_TZ,
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false
+          }).format(new Date(ts));
+        } catch (_) {
+          const d = new Date(ts + 3 * 3600 * 1000);
+          return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
+        }
+      }
+
+      function formatServerClockText(nowMs) {
+        return `${formatServerClockHHmm(nowMs)} (UTC+3)`;
+      }
+
+      function updateServerClockDOM() {
+        if (typeof document === 'undefined') return;
+        const label = formatServerClockText();
+        ['questsServerClock', 'arenaServerClock', 'shopServerClock'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el && el.textContent !== label) el.textContent = label;
+        });
+        const curDay = getTodayKey();
+        if (_lastKnownServerDayKey && _lastKnownServerDayKey !== curDay) {
+          _lastKnownServerDayKey = curDay;
+          if (typeof ensureDailyMeta === 'function') ensureDailyMeta();
+          if (typeof ensureFoodDailyReset === 'function') ensureFoodDailyReset();
+          if (typeof state !== 'undefined' && state) {
+            if (state.modal === 'ARENA' && typeof renderArenaPicker === 'function') renderArenaPicker();
+            if (state.modal === 'QUESTS' && typeof renderQuestsOverlay === 'function') renderQuestsOverlay();
+            if (state.modal === 'SHOP' && typeof renderShopCards === 'function') renderShopCards();
+          }
+        } else if (!_lastKnownServerDayKey) {
+          _lastKnownServerDayKey = curDay;
+        }
+      }
+
+      function syncServerClock() {
+        if (typeof fetch !== 'function') return Promise.resolve();
+        const reqStarted = Date.now();
+        return fetch('/api/server-time', { cache: 'no-store' })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((data) => {
+            if (data && Number.isFinite(Number(data.nowMs))) {
+              const rtt = Math.max(0, Date.now() - reqStarted);
+              const serverNow = Number(data.nowMs) + Math.round(rtt * 0.5);
+              _serverClockOffsetMs = serverNow - Date.now();
+              _serverClockSynced = true;
+              updateServerClockDOM();
+            }
+          })
+          .catch(() => {});
+      }
+
+      syncServerClock();
+      if (typeof window !== 'undefined' && !window._serverClockTimersInit) {
+        window._serverClockTimersInit = true;
+        setInterval(updateServerClockDOM, 15000);
+        setInterval(() => { void syncServerClock(); }, 60000);
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') {
+            void syncServerClock();
+          }
+        });
+      }
+
+      function getTodayKey(nowMs) {
+        const ts = Number.isFinite(Number(nowMs)) ? Number(nowMs) : getServerNowMs();
+        const d = new Date(ts + DAILY_RESET_SHIFT_MS);
+        return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+      }
+
+      function getNextDailyResetMs(nowMs) {
+        const ts = Number.isFinite(Number(nowMs)) ? Number(nowMs) : getServerNowMs();
+        const shifted = new Date(ts + DAILY_RESET_SHIFT_MS);
+        const nextShiftedStart = Date.UTC(
+          shifted.getUTCFullYear(),
+          shifted.getUTCMonth(),
+          shifted.getUTCDate() + 1,
+          0, 0, 0, 0
+        );
+        return nextShiftedStart - DAILY_RESET_SHIFT_MS;
       }
 
       function buildQuestSeries(tier, type, values, baseGold, goldStep, foodFn, ticketCount, passXp) {

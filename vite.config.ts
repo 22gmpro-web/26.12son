@@ -45,7 +45,7 @@ function gameEngineBundlePlugin() {
         const msg = err instanceof Error ? err.message : String(err);
         throw new Error(`[game-engine] Syntax error in assembled modules: ${msg}\nModules: ${ranges.map((r) => `${r.name}(${r.startLine}-${r.endLine})`).join(', ')}`);
       }
-      return { code, map: null };
+      return { code, map: { mappings: '' } };
     },
   };
 }

@@ -134,29 +134,17 @@
               }
             }
           } else if (id === 'lightning_dragon') {
-            // Charged gold sparks + thin crackling outer margin arcs
+            // Side crackling lightning arcs removed — keep subtle charged gold motes & button lightning arcs
             ctx.globalCompositeOperation = 'lighter';
-            for (let i = 0; i < 20; i++) {
+            for (let i = 0; i < 16; i++) {
               const fx = state.elementalFx[i];
               const px = getFlankX(fx) + Math.sin(time * 6 + fx.sway) * 5;
               const py = fx.y * h;
               const flicker = 0.35 + 0.65 * Math.abs(Math.sin(time * 14 + fx.sway));
-              ctx.fillStyle = `rgba(255, 234, 128, ${(fx.alpha * 0.65 + burst * 0.35) * flicker})`;
+              ctx.fillStyle = `rgba(255, 234, 128, ${(fx.alpha * 0.55 + burst * 0.30) * flicker})`;
               ctx.beginPath();
               ctx.arc(px, py, 1.2 + fx.r * 0.32, 0, Math.PI * 2);
               ctx.fill();
-            }
-            for (const arc of state.outerArcs) {
-              const u = arc.t / arc.dur;
-              const alpha = (1 - u) * (0.48 + burst * 0.42);
-              ctx.strokeStyle = `rgba(255, 240, 152, ${alpha})`;
-              ctx.lineWidth = 1.9 * (1 - u * 0.4);
-              ctx.beginPath();
-              arc.segs.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
-              ctx.stroke();
-              ctx.strokeStyle = `rgba(255, 255, 255, ${alpha * 0.78})`;
-              ctx.lineWidth = 0.8;
-              ctx.stroke();
             }
           } else if (id === 'air_dragon') {
             // Silky diagonal wind streams sweeping across outer canvas
@@ -198,6 +186,18 @@
         ctx.restore();
       }
 
+      function drawCoverImg(img, w, h, zoom = 1, anchorY = 0.5) {
+        const iw = img.naturalWidth;
+        const ih = img.naturalHeight;
+        if (!iw || !ih) return;
+        const scale = Math.max(w / iw, h / ih) * zoom;
+        const dw = iw * scale;
+        const dh = ih * scale;
+        const dx = (w - dw) * 0.5;
+        const dy = (h - dh) * anchorY;
+        ctx.drawImage(img, dx, dy, dw, dh);
+      }
+
       function drawBackground() {
         const w = layout.w;
         const h = layout.h;
@@ -211,10 +211,29 @@
         ctx.fillStyle = bg;
         ctx.fillRect(0, 0, w, h);
 
+        // Realistic 9:16 elemental backdrop when available (Air Dragon pilot)
+        const realBg = (themePet && typeof realisticBgImgs !== 'undefined') ? realisticBgImgs[themePet.id] : null;
+        const hasRealBg = Boolean(realBg && realBg.complete && realBg.naturalWidth > 0);
+        if (hasRealBg) {
+          const gentleZoom = 1.02 + Math.sin(state.time * 0.25) * 0.012;
+          ctx.save();
+          ctx.globalAlpha = 0.92;
+          drawCoverImg(realBg, w, h, gentleZoom, 0.22);
+          ctx.restore();
+          // Subtle readability scrim so top HUD, hero ring, and 8x8 board stay razor clear
+          const scrim = ctx.createLinearGradient(0, 0, 0, h);
+          scrim.addColorStop(0, 'rgba(6, 10, 24, 0.42)');
+          scrim.addColorStop(0.26, 'rgba(8, 12, 30, 0.16)');
+          scrim.addColorStop(0.55, 'rgba(6, 9, 22, 0.42)');
+          scrim.addColorStop(1, 'rgba(4, 6, 16, 0.62)');
+          ctx.fillStyle = scrim;
+          ctx.fillRect(0, 0, w, h);
+        }
+
         const aura = themePet ? themePet.aura : 'rgba(24, 227, 142, 0.42)';
         const spot = ctx.createRadialGradient(layout.eggX, layout.eggY, 8, layout.eggX, layout.eggY, w * 0.62);
-        spot.addColorStop(0, aura);
-        spot.addColorStop(0.5, themePet ? themePet.aura.replace(/[\d.]+\)$/, '0.16)') : 'rgba(65, 92, 198, 0.15)');
+        spot.addColorStop(0, hasRealBg ? aura.replace(/[\d.]+\)$/, '0.24)') : aura);
+        spot.addColorStop(0.5, themePet ? themePet.aura.replace(/[\d.]+\)$/, hasRealBg ? '0.08)' : '0.16)') : 'rgba(65, 92, 198, 0.15)');
         spot.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.fillStyle = spot;
         ctx.fillRect(0, 0, w, h * 0.68);
@@ -292,9 +311,11 @@
         const hudRightLimit = leftmostHudBtn ? (leftmostHudBtn.x - leftmostHudBtn.r - 10) : (layout.w - 100);
         const availHudW = Math.max(120, hudRightLimit - leftX);
         const isNarrowHud = layout.w <= 380 || availHudW < 195;
-        const scoreFontPx = isNarrowHud ? 15.5 : 18.5;
-        const bestFontPx = isNarrowHud ? 14 : 16;
-        const labelFontPx = isNarrowHud ? 8 : 8.5;
+        const scoreFontPx = isNarrowHud ? 18 : 22;
+        const bestFontPx = isNarrowHud ? 16 : 19;
+        const labelFontPx = isNarrowHud ? 8.8 : 9.4;
+        const labelY = y - 6.5;
+        const valY = y + 11.5;
 
         if (!_IS_MOBILE_TOUCH) {
           ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
@@ -303,47 +324,47 @@
         }
         ctx.fillStyle = 'rgba(196, 218, 255, 0.88)';
         ctx.font = `800 ${labelFontPx}px "Cinzel", Georgia, serif`;
-        ctx.fillText(t.score, leftX, y - 9.5);
+        ctx.fillText(t.score, leftX, labelY);
         const scoreStr = fmtNum(Math.round(state.displayScore));
         ctx.font = `900 ${scoreFontPx}px "Cinzel", Georgia, serif`;
         const measuredScoreW = ctx.measureText(scoreStr).width;
-        const scoreGrad = ctx.createLinearGradient(0, y - 2, 0, y + 17);
+        const scoreGrad = ctx.createLinearGradient(0, valY - 9, 0, valY + 10);
         scoreGrad.addColorStop(0, '#FFFFFF');
         scoreGrad.addColorStop(0.55, '#E4EEFF');
         scoreGrad.addColorStop(1, '#9EB8E6');
-        ctx.lineWidth = 2.6;
+        ctx.lineWidth = 2.8;
         ctx.strokeStyle = 'rgba(8, 12, 30, 0.9)';
-        ctx.strokeText(scoreStr, leftX, y + 7.5);
+        ctx.strokeText(scoreStr, leftX, valY);
         ctx.fillStyle = scoreGrad;
-        ctx.fillText(scoreStr, leftX, y + 7.5);
+        ctx.fillText(scoreStr, leftX, valY);
 
         // Sculpted fantasy BEST label & legendary inner-shimmering royal-gold numerals
-        const minScoreGap = isNarrowHud ? 12 : 18;
-        const scoreAdv = Math.min(availHudW * 0.54, Math.max(isNarrowHud ? 58 : 72, measuredScoreW + minScoreGap));
+        const minScoreGap = isNarrowHud ? 14 : 20;
+        const scoreAdv = Math.min(availHudW * 0.56, Math.max(isNarrowHud ? 64 : 80, measuredScoreW + minScoreGap));
         const bestX = leftX + scoreAdv;
-        const maxBestW = Math.max(44, hudRightLimit - bestX);
+        const maxBestW = Math.max(46, hudRightLimit - bestX);
         ctx.fillStyle = 'rgba(255, 224, 134, 0.92)';
         ctx.font = `800 ${labelFontPx}px "Cinzel", Georgia, serif`;
-        ctx.fillText(t.best, bestX, y - 9.5);
+        ctx.fillText(t.best, bestX, labelY);
         const bestStr = fmtNum(state.bestScore);
         ctx.font = `900 ${bestFontPx}px "Cinzel", Georgia, serif`;
         let effectiveBestPx = bestFontPx;
         let bestW = Math.ceil(ctx.measureText(bestStr).width);
         if (bestW > maxBestW && bestW > 0) {
-          effectiveBestPx = Math.max(10.5, bestFontPx * (maxBestW / bestW));
+          effectiveBestPx = Math.max(11, bestFontPx * (maxBestW / bestW));
           ctx.font = `900 ${effectiveBestPx.toFixed(1)}px "Cinzel", Georgia, serif`;
           bestW = Math.ceil(ctx.measureText(bestStr).width);
         }
-        const bestGrad = ctx.createLinearGradient(0, y - 1, 0, y + 16);
+        const bestGrad = ctx.createLinearGradient(0, valY - 8, 0, valY + 9);
         bestGrad.addColorStop(0, '#FFFDF0');
         bestGrad.addColorStop(0.38, '#FFE37A');
         bestGrad.addColorStop(0.72, '#E0A32A');
         bestGrad.addColorStop(1, '#9E620A');
-        ctx.lineWidth = 2.6;
+        ctx.lineWidth = 2.8;
         ctx.strokeStyle = 'rgba(28, 15, 2, 0.94)';
-        ctx.strokeText(bestStr, bestX, y + 7.5);
+        ctx.strokeText(bestStr, bestX, valY);
         ctx.fillStyle = bestGrad;
-        ctx.fillText(bestStr, bestX, y + 7.5);
+        ctx.fillText(bestStr, bestX, valY);
         ctx.shadowBlur = 0;
         ctx.shadowOffsetY = 0;
 
@@ -398,13 +419,13 @@
           bxCtx.globalCompositeOperation = 'source-over';
 
           if (targetW > 0 && targetH > 0 && bOff.width > 0 && bOff.height > 0) {
-            ctx.drawImage(bOff, 0, 0, targetW, targetH, bestX - padB, y + 7.5 - offH / 2, offW, offH);
+            ctx.drawImage(bOff, 0, 0, targetW, targetH, bestX - padB, valY - offH / 2, offW, offH);
           }
         }
 
-        // Ornate Beveled Treasury Gold Plaque directly BELOW SCORE
+        // Ornate Beveled Treasury Gold Plaque directly BELOW SCORE (shifted slightly down for breathing room)
         const pillX = 12 + layout.safeLeft;
-        const pillY = layout.headerH + 8;
+        const pillY = layout.headerH + 17;
         const pillH = 26;
         const goldTxt = state.unlimitedGold
           ? '∞'
@@ -573,7 +594,14 @@
               if (imgReady && imgEl) {
                 qc.imageSmoothingEnabled = true;
                 qc.imageSmoothingQuality = 'high';
-                qc.drawImage(imgEl, ox, oy, box.w, box.h);
+                const natW = imgEl.naturalWidth || 1;
+                const natH = imgEl.naturalHeight || 1;
+                const fit = Math.min(box.w / natW, box.h / natH);
+                const dw = natW * fit;
+                const dh = natH * fit;
+                const dx = ox + (box.w - dw) * 0.5;
+                const dy = oy + (box.h - dh) * 0.5;
+                qc.drawImage(imgEl, dx, dy, dw, dh);
               } else if (isScroll) {
                 const pg = qc.createLinearGradient(ox, oy, ox, oy + box.h);
                 pg.addColorStop(0, '#FFF8E6');
@@ -719,6 +747,23 @@
           ctx.closePath();
           ctx.fill();
         });
+
+        // Server clock (Europe/Istanbul, UTC+3) tucked cleanly under top-right Settings & Restart buttons
+        if (typeof formatServerClockHHmm === 'function' && layout.soundBtn) {
+          const clockRightX = layout.soundBtn.x + layout.soundBtn.r;
+          const clockY = layout.soundBtn.y + layout.soundBtn.r + 12;
+          const clockShort = `${formatServerClockHHmm()} (UTC+3)`;
+          ctx.save();
+          ctx.font = '800 11px ui-monospace, SFMono-Regular, Menlo, monospace';
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'middle';
+          ctx.lineWidth = 3.0;
+          ctx.strokeStyle = 'rgba(5, 8, 18, 0.92)';
+          ctx.strokeText(clockShort, clockRightX, clockY);
+          ctx.fillStyle = 'rgba(255, 232, 166, 0.96)';
+          ctx.fillText(clockShort, clockRightX, clockY);
+          ctx.restore();
+        }
       }
 
       function drawEggShape(cx, cy, r, wobbleRad, crackLevel, flash) {
@@ -810,16 +855,16 @@
         ctx.restore();
       }
 
-      function drawPerchedShoulderDragon(pet, x, y, portraitSize, time, stage) {
+      function drawPerchedShoulderDragon(pet, x, y, portraitSize, time, stage, scaleBase = 0.285) {
         if (!pet) return;
         const meta = dragonPerchMeta[pet.id] || dragonPerchMeta.water_dragon;
-        const img = dragonPerchImages[pet.id];
+        const img = typeof ensurePerchImg === 'function' ? ensurePerchImg(pet.id) : dragonPerchImages[pet.id];
         if (!img || !img.complete || img.naturalWidth <= 0) return;
 
         // Subtle breathing float so the exact painted dragon feels alive on the hero's shoulder
         const bob = Math.sin(time * 2.8) * (portraitSize * 0.008);
         const stageScale = stage >= 2 ? 1.08 : stage === 1 ? 1.04 : 1.0;
-        const drawH = portraitSize * 0.285 * meta.scaleMul * stageScale;
+        const drawH = portraitSize * scaleBase * meta.scaleMul * stageScale;
         const aspect = img.naturalWidth / img.naturalHeight;
         const drawW = drawH * aspect;
 
@@ -1446,6 +1491,68 @@
       // Unified frame renderer is defined inside drawUpperStage() for all 10 gold-sapphire silhouettes.
 
 
+      const CRYSTAL_EGG_PALS = {
+        water_dragon:     ['#062C85', '#159BFF', '#8CF0FF'],
+        earth_dragon:     ['#053B1A', '#14B84A', '#8AFFA4'],
+        fire_dragon:      ['#69060E', '#EB2A24', '#FF9B42'],
+        lightning_dragon: ['#734B00', '#F5BC0B', '#FFF580'],
+        air_dragon:       ['#2D4866', '#94B8DA', '#EEF8FF']
+      };
+      const _tintedEggCache = new Map();
+      function hexToRgbTuple(hex) {
+        const h = String(hex || '#FFFFFF').replace('#', '');
+        return [
+          parseInt(h.slice(0, 2), 16) / 255,
+          parseInt(h.slice(2, 4), 16) / 255,
+          parseInt(h.slice(4, 6), 16) / 255
+        ];
+      }
+      function getTintedCrystalEgg(palKey, pal) {
+        const img = (typeof crystalEggImg !== 'undefined') ? crystalEggImg : null;
+        if (!img || !img.complete || !(img.naturalWidth > 0)) return null;
+        const cached = _tintedEggCache.get(palKey);
+        if (cached) return cached;
+        const w = img.naturalWidth;
+        const h = img.naturalHeight;
+        const off = document.createElement('canvas');
+        off.width = w;
+        off.height = h;
+        const octx = off.getContext('2d');
+        octx.drawImage(img, 0, 0, w, h);
+        const id = octx.getImageData(0, 0, w, h);
+        const data = id.data;
+        const d = hexToRgbTuple(pal[0]);
+        const m = hexToRgbTuple(pal[1]);
+        const b = hexToRgbTuple(pal[2]);
+        for (let i = 0; i < data.length; i += 4) {
+          if (data[i + 3] === 0) continue;
+          const v = data[i] / 255;
+          let r, g, bl;
+          if (v < 0.42) {
+            const u = v / 0.42;
+            r = d[0] + (m[0] - d[0]) * u;
+            g = d[1] + (m[1] - d[1]) * u;
+            bl = d[2] + (m[2] - d[2]) * u;
+          } else if (v < 0.78) {
+            const u = (v - 0.42) / 0.36;
+            r = m[0] + (b[0] - m[0]) * u;
+            g = m[1] + (b[1] - m[1]) * u;
+            bl = m[2] + (b[2] - m[2]) * u;
+          } else {
+            const u = (v - 0.78) / 0.22;
+            r = b[0] + (1 - b[0]) * u;
+            g = b[1] + (1 - b[1]) * u;
+            bl = b[2] + (1 - b[2]) * u;
+          }
+          data[i] = Math.max(0, Math.min(255, Math.round(r * 255)));
+          data[i + 1] = Math.max(0, Math.min(255, Math.round(g * 255)));
+          data[i + 2] = Math.max(0, Math.min(255, Math.round(bl * 255)));
+        }
+        octx.putImageData(id, 0, 0);
+        _tintedEggCache.set(palKey, off);
+        return off;
+      }
+
       function drawUpperStage() {
         const cx = layout.eggX;
         const cy = layout.eggY;
@@ -1464,7 +1571,11 @@
         const lastStage = lastRec ? getDragonFormStage(lastRec.level) : 0;
         const swapShoulderDragon = Boolean(themePet && (themePet.id !== defaultShoulderId || lastStage > 0));
         const emptyImg = heroId === 'ban' ? heroEggImages.banEmpty : heroEggImages.helaineEmpty;
-        const useEmptyImg = swapShoulderDragon && emptyImg && emptyImg.complete && emptyImg.naturalWidth > 0;
+        const perchImg = (swapShoulderDragon && themePet)
+          ? (typeof ensurePerchImg === 'function' ? ensurePerchImg(themePet.id) : dragonPerchImages[themePet.id])
+          : null;
+        const perchReady = Boolean(perchImg && perchImg.complete && perchImg.naturalWidth > 0);
+        const useEmptyImg = swapShoulderDragon && emptyImg && emptyImg.complete && emptyImg.naturalWidth > 0 && perchReady;
         const heroImg = useEmptyImg ? emptyImg : heroEggImages[heroId];
 
       // Crisp AAA vector elemental glyph for crystal orbs (legible at 14-22px even when empty)
@@ -1560,16 +1671,180 @@
         return { smooth, isUnlocked, isMax, rec };
       }
 
-      function drawHeroInsideClip(heroImg, heroId, useEmptyImg, themePet, swapShoulderDragon, lastStage, cx, cy, pSize, breathY, flash, vigInner, vigOuter, pYOff = 0.45) {
+      // Reversible toggle: set false to restore the original dark hero portrait background & disc
+      const HERO_BLEND_WITHOUT_BG = false;
+      const _heroCutoutCache = new Map();
+
+      function getHeroCutoutCanvas(heroImg) {
+        if (!HERO_BLEND_WITHOUT_BG || !heroImg || !heroImg.complete || !(heroImg.naturalWidth > 0)) {
+          return heroImg;
+        }
+        const key = `${heroImg.currentSrc || heroImg.src || ''}|${heroImg.naturalWidth}x${heroImg.naturalHeight}`;
+        const cached = _heroCutoutCache.get(key);
+        if (cached) return cached;
+        try {
+          const w = heroImg.naturalWidth;
+          const h = heroImg.naturalHeight;
+          const off = document.createElement('canvas');
+          off.width = w;
+          off.height = h;
+          const octx = off.getContext('2d', { willReadFrequently: true });
+          octx.drawImage(heroImg, 0, 0, w, h);
+          const imgData = octx.getImageData(0, 0, w, h);
+          const d = imgData.data;
+
+          // Sample average dark corner color from all 4 corners
+          const samplePx = (sx, sy) => {
+            const idx = (sy * w + sx) * 4;
+            return [d[idx], d[idx + 1], d[idx + 2]];
+          };
+          const corners = [samplePx(2, 2), samplePx(w - 3, 2), samplePx(2, h - 3), samplePx(w - 3, h - 3)];
+          const bgR = (corners[0][0] + corners[1][0] + corners[2][0] + corners[3][0]) / 4;
+          const bgG = (corners[0][1] + corners[1][1] + corners[2][1] + corners[3][1]) / 4;
+          const bgB = (corners[0][2] + corners[1][2] + corners[2][2] + corners[3][2]) / 4;
+
+          const total = w * h;
+          const visited = new Uint8Array(total);
+          const isBg = new Uint8Array(total);
+          const stack = new Int32Array(total);
+          let sp = 0;
+
+          const distFromBg = (p) => {
+            const i = p * 4;
+            const dr = d[i] - bgR;
+            const dg = d[i + 1] - bgG;
+            const db = d[i + 2] - bgB;
+            return Math.sqrt(dr * dr + dg * dg + db * db);
+          };
+          const luma = (p) => {
+            const i = p * 4;
+            return d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
+          };
+          const pushIfBg = (x, y) => {
+            if (x < 0 || y < 0 || x >= w || y >= h) return;
+            const p = y * w + x;
+            if (visited[p]) return;
+            visited[p] = 1;
+            const dist = distFromBg(p);
+            const lm = luma(p);
+            // Allow outer dark sky and tiny faint backdrop glow while stopping firmly at outlines/hair/armor
+            if (dist < 42 && lm < 56) {
+              isBg[p] = 1;
+              stack[sp++] = p;
+            }
+          };
+
+          for (let x = 0; x < w; x++) {
+            pushIfBg(x, 0);
+            pushIfBg(x, h - 1);
+          }
+          for (let y = 0; y < h; y++) {
+            pushIfBg(0, y);
+            pushIfBg(w - 1, y);
+          }
+
+          while (sp > 0) {
+            const p = stack[--sp];
+            const x = p % w;
+            const y = (p - x) / w;
+            pushIfBg(x + 1, y);
+            pushIfBg(x - 1, y);
+            pushIfBg(x, y + 1);
+            pushIfBg(x, y - 1);
+          }
+
+          // Clear connected background pixels and softly feather 1px edge against background
+          for (let y = 0; y < h; y++) {
+            const row = y * w;
+            for (let x = 0; x < w; x++) {
+              const p = row + x;
+              const i = p * 4;
+              if (isBg[p]) {
+                d[i + 3] = 0;
+              } else if (x > 0 && x < w - 1 && y > 0 && y < h - 1) {
+                const touchesBg = isBg[p - 1] || isBg[p + 1] || isBg[p - w] || isBg[p + w];
+                if (touchesBg) {
+                  const dist = distFromBg(p);
+                  if (dist < 62) {
+                    const alphaFactor = Math.max(0.28, Math.min(1, (dist - 28) / 34));
+                    d[i + 3] = Math.round(d[i + 3] * alphaFactor);
+                  }
+                }
+              }
+            }
+          }
+
+          // Remove tiny isolated dim background stars floating outside the silhouette
+          for (let y = 1; y < h - 1; y++) {
+            const row = y * w;
+            for (let x = 1; x < w - 1; x++) {
+              const p = row + x;
+              if (!isBg[p]) {
+                const bgNeighbors = isBg[p - 1] + isBg[p + 1] + isBg[p - w] + isBg[p + w];
+                if (bgNeighbors >= 3 && distFromBg(p) < 120) {
+                  d[p * 4 + 3] = 0;
+                }
+              }
+            }
+          }
+
+          octx.putImageData(imgData, 0, 0);
+          _heroCutoutCache.set(key, off);
+          return off;
+        } catch (_) {
+          return heroImg;
+        }
+      }
+
+      function drawHeroInsideClip(heroImg, heroId, useEmptyImg, themePet, swapShoulderDragon, lastStage, cx, cy, pSize, breathY, flash, vigInner, vigOuter, pYOff = 0.45, pXOff = 0.50, isCircularRing = false) {
         if (!heroImg || !heroImg.complete || !(heroImg.naturalWidth > 0)) return;
-        const px = cx - pSize * 0.5;
+        const px = cx - pSize * pXOff;
         const py = cy - pSize * pYOff + breathY;
-        ctx.drawImage(heroImg, px, py, pSize, pSize);
-        const eggCx = px + pSize * 0.50;
-        const eggCy = py + pSize * (useEmptyImg ? 0.675 : 0.69);
-        const eggRx = pSize * 0.094;
-        const eggRy = pSize * 0.132;
-        if (themePet) {
+        const drawSrc = HERO_BLEND_WITHOUT_BG ? getHeroCutoutCanvas(heroImg) : heroImg;
+        ctx.drawImage(drawSrc, px, py, pSize, pSize);
+
+        const palKey = themePet ? themePet.id : (heroId === 'ban' ? 'lightning_dragon' : 'water_dragon');
+        const eggPal = CRYSTAL_EGG_PALS[palKey] || CRYSTAL_EGG_PALS.water_dragon;
+        const tintedEgg = getTintedCrystalEgg(palKey, eggPal);
+        const handsFg = (typeof heroHandsFgImgs !== 'undefined' && heroHandsFgImgs) ? heroHandsFgImgs[heroId] : null;
+        if (tintedEgg) {
+          const isBan = heroId === 'ban';
+          // Exact pixel-matched egg box inside both palms (matched to 512x512 hero portraits & 192x240 crystal egg content margins)
+          const ew = pSize * (136.8 / 512);
+          const eh = pSize * ((isBan ? 154.6 : 166.1) / 512);
+          const ex = px + pSize * 0.5 - ew * 0.5;
+          const ey = py + pSize * ((isBan ? 287 : 283) / 512) - eh * (16 / 240);
+          // Subtle pulsing elemental aura around the crystal egg
+          const pulse = 0.5 + 0.5 * Math.sin(state.time * 3.1);
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          const haloG = ctx.createRadialGradient(ex + ew * 0.5, ey + eh * 0.5, ew * 0.12, ex + ew * 0.5, ey + eh * 0.5, ew * 0.78);
+          haloG.addColorStop(0, eggPal[2]);
+          haloG.addColorStop(0.55, eggPal[1]);
+          haloG.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.globalAlpha = 0.24 + pulse * 0.16 + flash * 0.34;
+          ctx.fillStyle = haloG;
+          ctx.beginPath();
+          ctx.ellipse(ex + ew * 0.5, ey + eh * 0.5, ew * 0.68, eh * 0.60, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+          ctx.drawImage(tintedEgg, ex, ey, ew, eh);
+          if (flash > 0.02) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'screen';
+            ctx.globalAlpha = Math.min(0.65, flash * 0.55);
+            ctx.drawImage(tintedEgg, ex, ey, ew, eh);
+            ctx.restore();
+          }
+          // Restore hero's fingers / leather gloves naturally wrapping over the front of the egg
+          if (handsFg && handsFg.complete && handsFg.naturalWidth > 0) {
+            ctx.drawImage(handsFg, px + pSize * (175 / 512), py + pSize * (270 / 512), pSize * (162 / 512), pSize * (175 / 512));
+          }
+        } else if (themePet) {
+          const eggCx = px + pSize * 0.50;
+          const eggCy = py + pSize * (useEmptyImg ? 0.675 : 0.69);
+          const eggRx = pSize * 0.094;
+          const eggRy = pSize * 0.132;
           ctx.save();
           ctx.beginPath();
           ctx.ellipse(eggCx, eggCy, eggRx, eggRy, 0, 0, Math.PI * 2);
@@ -1592,13 +1867,17 @@
           ctx.fillStyle = `rgba(255, 250, 220, ${flash * 0.34})`;
           ctx.fillRect(px - 8, py - 8, pSize + 16, pSize + 16);
         }
-        const vig = ctx.createRadialGradient(cx, cy, vigInner, cx, cy, vigOuter);
-        vig.addColorStop(0, 'rgba(0,0,0,0)');
-        vig.addColorStop(1, 'rgba(5, 8, 20, 0.58)');
-        ctx.fillStyle = vig;
-        ctx.fillRect(cx - vigOuter - 4, cy - vigOuter - 4, (vigOuter + 4) * 2, (vigOuter + 4) * 2);
+        if (!HERO_BLEND_WITHOUT_BG) {
+          const vig = ctx.createRadialGradient(cx, cy, vigInner, cx, cy, vigOuter);
+          vig.addColorStop(0, 'rgba(0,0,0,0)');
+          vig.addColorStop(1, 'rgba(5, 8, 20, 0.52)');
+          ctx.fillStyle = vig;
+          ctx.fillRect(cx - vigOuter - 4, cy - vigOuter - 4, (vigOuter + 4) * 2, (vigOuter + 4) * 2);
+        }
         if (swapShoulderDragon && useEmptyImg) {
-          drawPerchedShoulderDragon(themePet, px + pSize * (heroId === 'ban' ? 0.742 : 0.752), py + pSize * (heroId === 'ban' ? 0.525 : 0.538), pSize, state.time, lastStage);
+          const perchX = px + pSize * (isCircularRing ? (heroId === 'ban' ? 0.708 : 0.715) : (heroId === 'ban' ? 0.742 : 0.752));
+          const perchY = py + pSize * (heroId === 'ban' ? 0.525 : 0.538);
+          drawPerchedShoulderDragon(themePet, perchX, perchY, pSize, state.time, lastStage, isCircularRing ? 0.252 : 0.285);
         }
       }
 
@@ -1947,6 +2226,151 @@
         return popQueue;
       }
 
+      function drawElementalRingArcs(hr, fx, fy, fw, fh, cx, cy, time) {
+        const popQueue = [];
+        const elems = hr.elems || [];
+        const arcsImg = (typeof hudElementalArcsImg !== 'undefined') ? hudElementalArcsImg : null;
+        const arcsReady = Boolean(arcsImg && arcsImg.complete && arcsImg.naturalWidth > 0);
+        const traceAnnularArc = (aDeg0, aDeg1, rInPx, rOutPx) => {
+          const r0 = aDeg0 * Math.PI / 180;
+          const r1 = aDeg1 * Math.PI / 180;
+          const acw = r1 < r0;
+          ctx.beginPath();
+          ctx.arc(cx, cy, rOutPx, r0, r1, acw);
+          ctx.arc(cx, cy, rInPx, r1, r0, !acw);
+          ctx.closePath();
+        };
+
+        elems.forEach((el, idx) => {
+          const arc = el.arc;
+          if (!arc) return;
+          const petId = el.petId;
+          const th = HUD_ELEM_PAL[petId] || HUD_ELEM_PAL.water_dragon;
+          const { smooth, isUnlocked, isMax } = drawSmoothElementFill(petId);
+          const fillFrac = !isUnlocked ? 0 : (smooth <= 0.002 ? 0 : (isMax ? 1 : Math.max(0.08, Math.min(1, smooth))));
+          const bf = isUnlocked && state.dragonBarFlash && state.dragonBarFlash[petId] ? state.dragonBarFlash[petId] : 0;
+          const gainObj = isUnlocked && state.dragonBarGain && state.dragonBarGain[petId];
+          if (gainObj && gainObj.timer > 0) {
+            popQueue.push({ x: el.x, y: el.y, th, gainObj });
+          }
+
+          const rInPx = arc.rIn * fw - 2;
+          const rOutPx = arc.rOut * fw + 2;
+          const rMidPx = (rInPx + rOutPx) * 0.5;
+
+          // 1. Recessed smoked element-tinted empty crystal glass chamber (crisp even at 0% EXP!)
+          ctx.save();
+          traceAnnularArc(arc.aStart, arc.aEnd, rInPx, rOutPx);
+          ctx.clip();
+          const emptyG = ctx.createRadialGradient(cx, cy, rInPx, cx, cy, rOutPx);
+          emptyG.addColorStop(0, '#090F22');
+          emptyG.addColorStop(0.55, '#131D38');
+          emptyG.addColorStop(1, '#080D1C');
+          ctx.fillStyle = emptyG;
+          ctx.fillRect(fx, fy, fw, fh);
+          ctx.fillStyle = th.emptyTint;
+          ctx.globalAlpha = 0.55;
+          ctx.fillRect(fx, fy, fw, fh);
+          // Soft curved glass highlight inside empty tube so glass thickness reads immediately
+          ctx.strokeStyle = 'rgba(230, 246, 255, 0.22)';
+          ctx.lineWidth = Math.max(1.5, fw * 0.012);
+          const gR0 = arc.aStart * Math.PI / 180;
+          const gR1 = arc.aEnd * Math.PI / 180;
+          ctx.beginPath();
+          ctx.arc(cx, cy, rInPx + (rOutPx - rInPx) * 0.72, gR0, gR1, gR1 < gR0);
+          ctx.stroke();
+          ctx.restore();
+
+          // 2. Original pixel-faithful glowing elemental arc art clipped to live EXP fill fraction!
+          if (fillFrac > 0) {
+            const curEnd = arc.aStart + (arc.aEnd - arc.aStart) * fillFrac;
+            ctx.save();
+            traceAnnularArc(arc.aStart, curEnd, rInPx, rOutPx);
+            ctx.clip();
+            if (arcsReady) {
+              ctx.drawImage(arcsImg, fx, fy, fw, fh);
+            } else {
+              const fbG = ctx.createRadialGradient(cx, cy, rInPx, cx, cy, rOutPx);
+              fbG.addColorStop(0, th.deep);
+              fbG.addColorStop(0.5, th.mid);
+              fbG.addColorStop(1, th.bright);
+              ctx.fillStyle = fbG;
+              ctx.fillRect(fx, fy, fw, fh);
+            }
+
+            // Subtle living glow pulse inside charged glass tube
+            ctx.save();
+            ctx.globalCompositeOperation = 'screen';
+            ctx.globalAlpha = (isMax ? 0.14 : 0.08) + 0.05 * Math.sin(time * (2.5 + idx * 0.4)) + bf * 0.42;
+            ctx.fillStyle = isMax ? '#FFFFFF' : th.glow;
+            ctx.fillRect(fx, fy, fw, fh);
+            ctx.restore();
+
+            // LV.50 MAX: card-style diagonal holographic foil sweep across the original vivid artwork!
+            if (isMax) {
+              const holoCycle = (time * 0.36 + idx * 0.13) % 1;
+              const diagShift = -fw * 0.45 + holoCycle * (fw * 1.9);
+              ctx.save();
+              ctx.globalCompositeOperation = 'screen';
+              const hFoil = ctx.createLinearGradient(fx + diagShift - 20, fy, fx + diagShift + 26, fy + fh);
+              hFoil.addColorStop(0.0, 'rgba(255,255,255,0)');
+              hFoil.addColorStop(0.28, 'rgba(130,245,255,0.34)');
+              hFoil.addColorStop(0.50, 'rgba(255,255,255,0.58)');
+              hFoil.addColorStop(0.72, 'rgba(255,165,245,0.34)');
+              hFoil.addColorStop(1.0, 'rgba(255,255,255,0)');
+              ctx.fillStyle = hFoil;
+              ctx.fillRect(fx, fy, fw, fh);
+              ctx.restore();
+            }
+
+            // Impact flash pulse on EXP orb hit
+            if (bf > 0.02) {
+              ctx.fillStyle = th.crest;
+              ctx.globalAlpha = bf * 0.55;
+              ctx.fillRect(fx, fy, fw, fh);
+            }
+            ctx.restore();
+
+            // 3. Crisp bright radial liquid meniscus edge right at the live fill front
+            if (fillFrac < 0.985) {
+              const mRad = curEnd * Math.PI / 180;
+              const x1 = cx + Math.cos(mRad) * (rInPx + 1.5);
+              const y1 = cy + Math.sin(mRad) * (rInPx + 1.5);
+              const x2 = cx + Math.cos(mRad) * (rOutPx - 1.5);
+              const y2 = cy + Math.sin(mRad) * (rOutPx - 1.5);
+              ctx.save();
+              ctx.strokeStyle = th.crest;
+              ctx.shadowColor = th.glow;
+              ctx.shadowBlur = 5;
+              ctx.lineWidth = 2.0;
+              ctx.beginPath();
+              ctx.moveTo(x1, y1);
+              ctx.lineTo(x2, y2);
+              ctx.stroke();
+              ctx.shadowBlur = 0;
+              ctx.strokeStyle = '#FFFFFF';
+              ctx.lineWidth = 0.9;
+              ctx.stroke();
+              ctx.restore();
+            }
+          }
+
+          // Subtle active radial glint dot at chamber center on orb impact
+          if (bf > 0.15) {
+            const cRad = arc.midDeg * Math.PI / 180;
+            ctx.save();
+            ctx.globalAlpha = bf * 0.5;
+            ctx.fillStyle = th.crest;
+            ctx.beginPath();
+            ctx.arc(cx + Math.cos(cRad) * rMidPx, cy + Math.sin(cRad) * rMidPx, 4 + bf * 4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        });
+
+        return popQueue;
+      }
+
       function drawUnifiedHeroFrame(hr, heroImg, heroId, useEmptyImg, themePet, cinePet, eggTintColor, swapShoulderDragon, lastStage, time, flash, t) {
         const launchShake = (state.dragonCine && state.dragonCine.t / state.dragonCine.dur < 0.18) ? Math.sin(time * 58) * 3.0 : 0;
         const wobbleX = launchShake || (state.hatchAnim ? Math.sin(state.hatchAnim.t * 40) * (2.0 + (state.hatchAnim.t / state.hatchAnim.dur) * 3.2) : 0);
@@ -1959,11 +2383,12 @@
         const cy = hr.holeCy;
         const holeR = Math.min(hr.holeRx, hr.holeRy);
         const auraColor = themePet ? themePet.ring : eggTintColor;
+        const isRingArcs = hr.elemLayout === 'ringArcs';
 
         // 1. Soft cohesive midnight-sapphire + active elemental volumetric aura behind frame
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        const hR = Math.max(fw, fh) * 0.68;
+        const hR = Math.max(fw, fh) * 0.66;
         const auraG = ctx.createRadialGradient(cx, cy, holeR * 0.4, cx, cy, hR);
         auraG.addColorStop(0, themePet ? themePet.aura : 'rgba(90, 152, 255, 0.28)');
         auraG.addColorStop(0.55, 'rgba(42, 82, 185, 0.14)');
@@ -1975,33 +2400,58 @@
         ctx.fill();
         ctx.restore();
 
+        // Intro spotlight tour contrast: grey out whichever control is NOT currently spotlighted
+        const isTourHero = state.introPhase === 'TOUR_HERO';
+        const isTourBars = state.introPhase === 'TOUR_BARS';
+
         // 2. Crisp custom-shaped portrait clip seated tightly behind the sculpted gold inner lip
         ctx.save();
+        if (isTourBars) {
+          try { ctx.filter = 'grayscale(1) brightness(0.42)'; } catch (_) {}
+        }
         traceUnifiedHeroClip(ctx, hr, cx, cy);
-        ctx.fillStyle = '#081028';
-        ctx.fill();
+        if (!HERO_BLEND_WITHOUT_BG) {
+          ctx.fillStyle = '#081028';
+          ctx.fill();
+        }
         ctx.clip();
         const pSize = Math.max(hr.holeRx, hr.holeRy) * (hr.pScale || 2.24);
+        const pXOff = isRingArcs ? 0.504 : 0.50;
         drawHeroInsideClip(
           heroImg, heroId, useEmptyImg, themePet, swapShoulderDragon, lastStage,
           cx, cy, pSize, breathY, flash,
           holeR * 0.62, Math.max(hr.holeRx, hr.holeRy) + 3,
-          hr.pYOff || 0.46
+          hr.pYOff || 0.46, pXOff, isRingArcs
         );
+        if (isTourBars) {
+          ctx.fillStyle = 'rgba(20, 24, 34, 0.56)';
+          ctx.fillRect(cx - pSize, cy - pSize, pSize * 2, pSize * 2);
+        }
         ctx.restore();
 
         // Subtle animated glowing edge inside inner lip reacting to active element / flash
         ctx.save();
         traceUnifiedHeroClip(ctx, hr, cx, cy);
-        ctx.strokeStyle = auraColor;
-        ctx.shadowColor = auraColor;
-        ctx.shadowBlur = 4 + flash * 8;
-        ctx.globalAlpha = 0.28 + 0.1 * Math.sin(time * 2.6) + flash * 0.28;
-        ctx.lineWidth = 1.25;
+        ctx.strokeStyle = isTourHero ? '#FFE478' : auraColor;
+        ctx.shadowColor = isTourHero ? '#FFE478' : auraColor;
+        ctx.shadowBlur = isTourHero ? (10 + Math.sin(time * 6) * 5) : (4 + flash * 8);
+        ctx.globalAlpha = isTourHero ? 0.96 : (0.28 + 0.1 * Math.sin(time * 2.6) + flash * 0.28);
+        ctx.lineWidth = isTourHero ? 3.0 : 1.25;
         ctx.stroke();
         ctx.restore();
 
-        // 3. Sculpted 3D gold-and-sapphire frame WebP — 100% CLEAN & UNOBSTRUCTED
+        // 3A. For the 5-Element circular ring, draw the 5 live curved glass EXP chambers BEHIND the metal ring!
+        let popQueue = [];
+        if (isRingArcs) {
+          ctx.save();
+          if (isTourHero) {
+            try { ctx.filter = 'grayscale(1) brightness(0.38)'; } catch (_) {}
+          }
+          popQueue = drawElementalRingArcs(hr, fx, fy, fw, fh, cx, cy, time);
+          ctx.restore();
+        }
+
+        // 3B. Sculpted 3D gold-and-sapphire frame WebP — 100% CLEAN & UNOBSTRUCTED
         const frameImg = (typeof hudFrameImgs !== 'undefined' && hudFrameImgs) ? hudFrameImgs[hr.mode] : null;
         if (frameImg && frameImg.complete && frameImg.naturalWidth > 0) {
           ctx.save();
@@ -2012,29 +2462,59 @@
           ctx.restore();
 
           // Subtle diagonal luxury specular glint (gentle so gold shadows & navy enamel stay crisp)
-          const sheen = getFrameSheenCanvas(frameImg, fw, fh, time);
-          if (sheen) {
-            ctx.save();
-            ctx.globalCompositeOperation = 'screen';
-            ctx.globalAlpha = 0.16;
-            ctx.drawImage(sheen, fx, fy, fw, fh);
-            ctx.restore();
+          if (!isRingArcs) {
+            const sheen = getFrameSheenCanvas(frameImg, fw, fh, time);
+            if (sheen) {
+              ctx.save();
+              ctx.globalCompositeOperation = 'screen';
+              ctx.globalAlpha = 0.16;
+              ctx.drawImage(sheen, fx, fy, fw, fh);
+              ctx.restore();
+            }
           }
         }
 
-        // 4. Unified 5-chamber sculpted gold-sapphire crystal EXP relic bar cleanly beneath the frame
-        const eggTargetY = cy + holeR * 0.42;
-        const popQueue = drawRelicElementBar(hr, cx, eggTargetY, wobbleX, time);
+        // 4. For legacy relic-bar frames, draw the horizontal 5-chamber crystal EXP bar beneath the frame
+        if (!isRingArcs) {
+          const eggTargetY = cy + holeR * 0.42;
+          ctx.save();
+          if (isTourHero) {
+            try { ctx.filter = 'grayscale(1) brightness(0.38)'; } catch (_) {}
+          }
+          popQueue = drawRelicElementBar(hr, cx, eggTargetY, wobbleX, time);
+          ctx.restore();
+        }
+        // Pulsing spotlight ring around element bars during TOUR_BARS
+        if (isTourBars) {
+          const pulseB = 0.5 + 0.5 * Math.sin(time * 6);
+          ctx.save();
+          ctx.strokeStyle = '#FFE478';
+          ctx.shadowColor = '#FFD24D';
+          ctx.shadowBlur = 10 + pulseB * 8;
+          ctx.lineWidth = 2.6;
+          if (isRingArcs) {
+            const barOuterR = fw * 0.43;
+            ctx.beginPath();
+            ctx.arc(cx, cy, barOuterR, 0, Math.PI * 2);
+            ctx.stroke();
+          } else if (hr.relicBar) {
+            roundRectPath(ctx, hr.relicBar.x - 4, hr.relicBar.y - 4, hr.relicBar.w + 8, hr.relicBar.h + 8, 9);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
 
         // 5. Notification badge on upper-right corner when any dragon levels up / unlocks
         if (state.hasNewPet) {
           const pulse = 0.72 + Math.sin(time * 6) * 0.28;
+          const dotX = isRingArcs ? (fx + fw * 0.80) : (fx + fw - 8);
+          const dotY = isRingArcs ? (fy + fh * 0.16) : (fy + 10);
           ctx.save();
           ctx.fillStyle = '#FF5252';
           ctx.shadowColor = '#FF5252';
           ctx.shadowBlur = 7 * pulse;
           ctx.beginPath();
-          ctx.arc(fx + fw - 8, fy + 10, 4.3, 0, Math.PI * 2);
+          ctx.arc(dotX, dotY, 4.3, 0, Math.PI * 2);
           ctx.fill();
           ctx.strokeStyle = '#FFF0D6';
           ctx.lineWidth = 1.1;
@@ -2067,7 +2547,7 @@
           ctx.beginPath();
           ctx.ellipse(cx + wobbleX, cy - 2 + breathY, portraitSize * 0.44, portraitSize * 0.46, 0, 0, Math.PI * 2);
           ctx.clip();
-          ctx.drawImage(heroImg, px, py, portraitSize, portraitSize);
+          ctx.drawImage(HERO_BLEND_WITHOUT_BG ? getHeroCutoutCanvas(heroImg) : heroImg, px, py, portraitSize, portraitSize);
 
           // Physically recolor the hero's held crystal egg to permanently stay the last summoned dragon's color!
           const eggCx = px + portraitSize * 0.50;
@@ -2101,13 +2581,15 @@
           }
 
           // Feathered edge vignette so portrait melts seamlessly into dragon-tinted background
-          const bgHex = themePet ? themePet.bgTop : '#12163A';
-          const edge = ctx.createRadialGradient(cx + wobbleX, cy - 2 + breathY, portraitSize * 0.28, cx + wobbleX, cy - 2 + breathY, portraitSize * 0.47);
-          edge.addColorStop(0, 'rgba(0,0,0,0)');
-          edge.addColorStop(0.76, 'rgba(10, 12, 24, 0.24)');
-          edge.addColorStop(1, bgHex);
-          ctx.fillStyle = edge;
-          ctx.fillRect(px, py, portraitSize, portraitSize);
+          if (!HERO_BLEND_WITHOUT_BG) {
+            const bgHex = themePet ? themePet.bgTop : '#12163A';
+            const edge = ctx.createRadialGradient(cx + wobbleX, cy - 2 + breathY, portraitSize * 0.28, cx + wobbleX, cy - 2 + breathY, portraitSize * 0.47);
+            edge.addColorStop(0, 'rgba(0,0,0,0)');
+            edge.addColorStop(0.76, 'rgba(10, 12, 24, 0.24)');
+            edge.addColorStop(1, bgHex);
+            ctx.fillStyle = edge;
+            ctx.fillRect(px, py, portraitSize, portraitSize);
+          }
           ctx.restore();
 
           // Tinted glowing egg aura right over the unbroken crystal egg held in the hero's hands!
@@ -3790,73 +4272,63 @@
       }
 
       function drawSummonMedallionIcon(ix, iy, s, themePet) {
+        const heroId = state.selectedHero === 'ban' ? 'ban' : 'helaine';
+        const palKey = themePet ? themePet.id : (heroId === 'ban' ? 'lightning_dragon' : 'water_dragon');
+        const eggPal = CRYSTAL_EGG_PALS[palKey] || CRYSTAL_EGG_PALS.water_dragon;
+        const tintedEgg = getTintedCrystalEgg(palKey, eggPal);
+        const now = state.time;
+        const pulse = 0.5 + 0.5 * Math.sin(now * 3.1);
+        const bobY = Math.sin(now * 2.8) * 1.4;
+        const tilt = Math.sin(now * 2.1) * 0.085;
+
         ctx.save();
-        ctx.translate(ix, iy);
-        const rot = state.time * 0.9;
-        // Elemental aura halo behind medallion
-        const glow = ctx.createRadialGradient(0, 0, s * 0.15, 0, 0, s * 1.15);
-        glow.addColorStop(0, themePet ? themePet.aura : 'rgba(255, 224, 120, 0.5)');
+        ctx.translate(ix, iy + bobY);
+
+        // Pulsing elemental aura halo behind the crystal egg (matching hero's held egg)
+        const glow = ctx.createRadialGradient(0, 0, s * 0.12, 0, 0, s * 1.18);
+        glow.addColorStop(0, eggPal[2]);
+        glow.addColorStop(0.5, eggPal[1]);
         glow.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        ctx.globalAlpha = 0.42 + pulse * 0.28;
         ctx.fillStyle = glow;
         ctx.beginPath();
-        ctx.arc(0, 0, s * 1.15, 0, Math.PI * 2);
+        ctx.arc(0, 0, s * 1.18, 0, Math.PI * 2);
         ctx.fill();
-
-        // Dark cosmic medallion interior
-        ctx.beginPath();
-        ctx.arc(0, 0, s * 0.72, 0, Math.PI * 2);
-        ctx.fillStyle = themePet ? themePet.bgBot : '#0B122C';
-        ctx.fill();
-
-        // 4 swirling elemental dragon-crest arcs (Water, Fire, Earth, Lightning)
-        const arcColors = ['#4CE3FF', '#FF4D5E', '#48EA8C', '#FFE24D'];
-        ctx.save();
-        ctx.rotate(rot);
-        for (let k = 0; k < 4; k++) {
-          ctx.save();
-          ctx.rotate((k * Math.PI) / 2);
-          ctx.strokeStyle = arcColors[k];
-          ctx.lineWidth = s * 0.16;
-          ctx.lineCap = 'round';
-          ctx.beginPath();
-          ctx.arc(s * 0.17, 0, s * 0.34, -1.1, 1.05);
-          ctx.stroke();
-          // Tiny bright dragon eye dot at arc head
-          ctx.fillStyle = '#FFFFFF';
-          ctx.beginPath();
-          ctx.arc(s * 0.36, -s * 0.25, s * 0.06, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        }
         ctx.restore();
 
-        // Glowing central elemental core
-        const coreCol = themePet ? themePet.ring : '#FFF3B8';
-        ctx.fillStyle = coreCol;
-        ctx.shadowColor = coreCol;
-        ctx.shadowBlur = 8;
-        ctx.beginPath();
-        ctx.arc(0, 0, s * 0.16, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.shadowBlur = 0;
-
-        // Ornate studded outer golden bezel ring
-        ctx.strokeStyle = themePet ? themePet.trim : '#F6CC64';
-        ctx.lineWidth = s * 0.14;
-        ctx.beginPath();
-        ctx.arc(0, 0, s * 0.72, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.strokeStyle = '#6A3F09';
-        ctx.lineWidth = 0.8;
-        ctx.beginPath();
-        ctx.arc(0, 0, s * 0.79, 0, Math.PI * 2);
-        ctx.stroke();
-        // 8 gold studs around ring
-        for (let k = 0; k < 8; k++) {
-          const ang = (k * Math.PI) / 4;
-          ctx.fillStyle = '#FFF5C2';
+        ctx.rotate(tilt);
+        const eggH = s * 1.88;
+        const eggW = eggH * (192 / 240);
+        if (tintedEgg) {
+          ctx.save();
+          if (!_IS_MOBILE_TOUCH) {
+            ctx.shadowColor = eggPal[2];
+            ctx.shadowBlur = 7 + pulse * 5;
+          }
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(tintedEgg, -eggW * 0.5, -eggH * 0.5, eggW, eggH);
+          ctx.restore();
+          // Subtle living shimmer pulse on the crystal egg
+          if (pulse > 0.25) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'screen';
+            ctx.globalAlpha = (pulse - 0.25) * 0.34;
+            ctx.drawImage(tintedEgg, -eggW * 0.5, -eggH * 0.5, eggW, eggH);
+            ctx.restore();
+          }
+        } else {
+          // Graceful fallback oval egg while asset loads
+          const eg = ctx.createRadialGradient(-s * 0.18, -s * 0.24, s * 0.08, 0, 0, s * 0.92);
+          eg.addColorStop(0, '#FFFFFF');
+          eg.addColorStop(0.35, eggPal[2]);
+          eg.addColorStop(0.75, eggPal[1]);
+          eg.addColorStop(1, eggPal[0]);
+          ctx.fillStyle = eg;
           ctx.beginPath();
-          ctx.arc(Math.cos(ang) * s * 0.72, Math.sin(ang) * s * 0.72, s * 0.055, 0, Math.PI * 2);
+          ctx.ellipse(0, 0, s * 0.62, s * 0.84, 0, 0, Math.PI * 2);
           ctx.fill();
         }
         ctx.restore();
@@ -3871,72 +4343,51 @@
           const rad = Math.min(18, btn.h * 0.42);
           const isSummon = btn.id === 'dragon';
           const isArena = btn.id === 'arena';
+          const isMarket = !isArena && !isSummon;
+          const dimForIntro = state.introPhase !== 'NONE' && (isArena || isMarket);
           const isFree = isSummon && state.freeSummons > 0;
           const affordable = !isSummon || isFree || state.unlimitedGold || state.gold >= btn.cost;
-          const pulse = 0.5 + 0.5 * Math.sin(now * (isSummon ? 3.4 : 2.2));
+          const pulse = dimForIntro ? 0 : (0.5 + 0.5 * Math.sin(now * 3.4));
 
           ctx.save();
 
-          // Outer aura glow (skip expensive GPU blur passes on mobile touch GPUs)
-          if (!_IS_MOBILE_TOUCH) {
-            if (isSummon) {
-              ctx.shadowColor = themePet ? themePet.ring : 'rgba(246, 204, 102, 0.72)';
-              ctx.shadowBlur = affordable ? (10 + pulse * 10) : 4;
-            } else if (themePet) {
-              ctx.shadowColor = themePet.aura;
-              ctx.shadowBlur = 6 + pulse * 3;
-            } else {
-              ctx.shadowColor = 'rgba(20, 32, 88, 0.55)';
-              ctx.shadowBlur = 6;
-            }
+          // Outer aura glow (identical across ARENA, MARKET & SUMMON; suppressed on dimmed tutorial buttons)
+          if (!_IS_MOBILE_TOUCH && !dimForIntro) {
+            ctx.shadowColor = themePet ? themePet.ring : 'rgba(246, 204, 102, 0.72)';
+            ctx.shadowBlur = affordable ? (10 + pulse * 10) : 4;
           }
 
-          // Button body fill
+          // Button body fill (unified dragon-themed background on ARENA, MARKET & SUMMON)
           const bg = ctx.createLinearGradient(btn.x, btn.y, btn.x, btn.y + btn.h);
-          if (isSummon && themePet) {
+          if (themePet) {
             bg.addColorStop(0, themePet.bgTop);
             bg.addColorStop(0.55, themePet.bgMid);
             bg.addColorStop(1, themePet.bgBot);
-          } else if (isSummon) {
+          } else {
             bg.addColorStop(0, '#3B4D96');
             bg.addColorStop(0.55, '#25326B');
             bg.addColorStop(1, '#161F46');
-          } else {
-            // Royal sapphire beveled body softly harmonized with last summoned dragon
-            bg.addColorStop(0, '#394D93');
-            bg.addColorStop(0.55, '#27356E');
-            bg.addColorStop(1, '#1A244E');
           }
           ctx.fillStyle = bg;
           roundRectPath(ctx, btn.x, btn.y, btn.w, btn.h, rad);
           ctx.fill();
           ctx.shadowBlur = 0;
 
-          // Clipped interior gloss + LIVE elemental dragon VFX on SUMMON!
+          // Clipped interior gloss + LIVE elemental dragon VFX on ALL 3 buttons!
           ctx.save();
           roundRectPath(ctx, btn.x + 1, btn.y + 1, btn.w - 2, btn.h - 2, Math.max(4, rad - 1));
           ctx.clip();
 
           // Soft top specular bevel sheen
           const sheen = ctx.createLinearGradient(btn.x, btn.y, btn.x, btn.y + btn.h * 0.5);
-          sheen.addColorStop(0, 'rgba(255, 255, 255, 0.16)');
+          sheen.addColorStop(0, dimForIntro ? 'rgba(255, 255, 255, 0.05)' : 'rgba(255, 255, 255, 0.16)');
           sheen.addColorStop(1, 'rgba(255, 255, 255, 0)');
           ctx.fillStyle = sheen;
           ctx.fillRect(btn.x, btn.y, btn.w, btn.h * 0.5);
 
-          // Subtle themed radial wash on ARENA/MARKET corners so frame ties cleanly to last dragon
-          if (!isSummon && themePet) {
-            const rw = ctx.createRadialGradient(btn.x + btn.w * 0.5, btn.y + btn.h, 2, btn.x + btn.w * 0.5, btn.y + btn.h, btn.w * 0.65);
-            rw.addColorStop(0, themePet.aura);
-            rw.addColorStop(1, 'rgba(0,0,0,0)');
-            ctx.globalAlpha = 0.24;
-            ctx.fillStyle = rw;
-            ctx.fillRect(btn.x, btn.y, btn.w, btn.h);
-            ctx.globalAlpha = 1;
-          }
-
-          // Full living elemental VFX inside SUMMON button!
-          if (isSummon && themePet) {
+          // Full living elemental VFX inside ARENA, MARKET & SUMMON buttons (paused when dimmed during tutorial)
+          const phaseOff = isArena ? 0.0 : isSummon ? 2.1 : 1.05;
+          if (themePet && !dimForIntro) {
             const eid = themePet.id;
             const innerGlow = ctx.createRadialGradient(btn.x + btn.w * 0.28, btn.y + btn.h * 0.5, 4, btn.x + btn.w * 0.5, btn.y + btn.h * 0.5, btn.w * 0.72);
             innerGlow.addColorStop(0, themePet.aura);
@@ -3946,10 +4397,11 @@
             ctx.fillRect(btn.x, btn.y, btn.w, btn.h);
             ctx.globalAlpha = 1;
 
+            const tBtn = now + phaseOff;
             if (eid === 'fire_dragon') {
               for (let k = 0; k < 8; k++) {
-                const ph = ((now * (0.9 + (k % 3) * 0.25) + k * 0.37) % 1);
-                const ex = btn.x + 8 + ((k * 23 + Math.sin(now * 4 + k) * 6) % (btn.w - 16));
+                const ph = ((tBtn * (0.9 + (k % 3) * 0.25) + k * 0.37) % 1);
+                const ex = btn.x + 8 + ((k * 23 + Math.sin(tBtn * 4 + k) * 6) % (btn.w - 16));
                 const ey = btn.y + btn.h - ph * (btn.h + 4);
                 ctx.fillStyle = k % 2 === 0 ? '#FFD966' : '#FF5A36';
                 ctx.globalAlpha = Math.sin(ph * Math.PI) * 0.85;
@@ -3962,13 +4414,13 @@
               ctx.lineWidth = 1.4;
               ctx.beginPath();
               for (let px = 0; px <= btn.w; px += 8) {
-                const wy = btn.y + btn.h * 0.68 + Math.sin(px * 0.1 + now * 3.8) * 3.5;
+                const wy = btn.y + btn.h * 0.68 + Math.sin(px * 0.1 + tBtn * 3.8) * 3.5;
                 if (px === 0) ctx.moveTo(btn.x + px, wy); else ctx.lineTo(btn.x + px, wy);
               }
               ctx.stroke();
               for (let k = 0; k < 6; k++) {
-                const ph = ((now * 0.55 + k * 0.29) % 1);
-                const bx = btn.x + 12 + ((k * 27) % (btn.w - 24)) + Math.sin(now * 2.5 + k) * 3;
+                const ph = ((tBtn * 0.55 + k * 0.29) % 1);
+                const bx = btn.x + 12 + ((k * 27) % (btn.w - 24)) + Math.sin(tBtn * 2.5 + k) * 3;
                 const by = btn.y + btn.h - ph * btn.h;
                 ctx.strokeStyle = 'rgba(216, 248, 255, 0.7)';
                 ctx.lineWidth = 0.9;
@@ -3979,8 +4431,8 @@
               }
             } else if (eid === 'earth_dragon') {
               for (let k = 0; k < 7; k++) {
-                const ph = ((now * 0.42 + k * 0.41) % 1);
-                const ex = btn.x + 10 + ((k * 25 + Math.sin(now * 2 + k) * 5) % (btn.w - 20));
+                const ph = ((tBtn * 0.42 + k * 0.41) % 1);
+                const ex = btn.x + 10 + ((k * 25 + Math.sin(tBtn * 2 + k) * 5) % (btn.w - 20));
                 const ey = btn.y + btn.h - ph * btn.h;
                 ctx.fillStyle = k % 2 === 0 ? '#7DFFB2' : '#FFE074';
                 ctx.globalAlpha = Math.sin(ph * Math.PI) * 0.78;
@@ -3990,7 +4442,7 @@
                 ctx.fill();
               }
             } else if (eid === 'lightning_dragon') {
-              const arcOn = Math.sin(now * 19) > 0.45 || Math.sin(now * 7.3) > 0.78;
+              const arcOn = Math.sin(tBtn * 19) > 0.45 || Math.sin(tBtn * 7.3) > 0.78;
               if (arcOn) {
                 ctx.strokeStyle = '#FFFCE0';
                 ctx.shadowColor = '#FFE31A';
@@ -3998,17 +4450,17 @@
                 ctx.lineWidth = 1.3;
                 ctx.globalAlpha = 0.9;
                 ctx.beginPath();
-                const sy = btn.y + (Math.sin(now * 11) > 0 ? 5 : btn.h - 5);
+                const sy = btn.y + (Math.sin(tBtn * 11) > 0 ? 5 : btn.h - 5);
                 ctx.moveTo(btn.x + 10, sy);
                 for (let sIdx = 1; sIdx <= 6; sIdx++) {
-                  ctx.lineTo(btn.x + 10 + ((btn.w - 20) * sIdx) / 6, sy + (Math.sin(now * 43 + sIdx * 3.1) * 4.5));
+                  ctx.lineTo(btn.x + 10 + ((btn.w - 20) * sIdx) / 6, sy + (Math.sin(tBtn * 43 + sIdx * 3.1) * 4.5));
                 }
                 ctx.stroke();
                 ctx.shadowBlur = 0;
               }
             } else if (eid === 'air_dragon') {
               for (let k = 0; k < 4; k++) {
-                const ph = ((now * 1.15 + k * 0.31) % 1);
+                const ph = ((tBtn * 1.15 + k * 0.31) % 1);
                 const sx = btn.x - 20 + ph * (btn.w + 40);
                 const sy = btn.y + 8 + k * ((btn.h - 16) / 3);
                 ctx.strokeStyle = 'rgba(242, 250, 255, 0.58)';
@@ -4023,9 +4475,9 @@
             ctx.globalAlpha = 1;
           }
 
-          // Shimmering metallic sweep glint on SUMMON button
-          if (isSummon && affordable) {
-            const sweepPos = ((now * 0.42) % 1.8) - 0.3;
+          // Shimmering metallic sweep glint on ALL 3 action buttons (suppressed while dimmed in tutorial)
+          if (affordable && !dimForIntro) {
+            const sweepPos = (((now + phaseOff * 0.35) * 0.42) % 1.8) - 0.3;
             if (sweepPos >= -0.2 && sweepPos <= 1.2) {
               const sx = btn.x + sweepPos * btn.w;
               const swg = ctx.createLinearGradient(sx - 20, btn.y, sx + 20, btn.y + btn.h);
@@ -4038,30 +4490,58 @@
           }
           ctx.restore();
 
-          // Ornate forged frame border tinted to last summoned dragon!
-          const borderCol = isSummon
-            ? (isFree ? '#78FFBE' : themePet ? themePet.ring : '#FFE27A')
-            : (themePet ? themePet.ring : 'rgba(218, 190, 118, 0.56)');
+          // Ornate forged frame border tinted to last summoned dragon on ALL 3 buttons!
+          const borderCol = isFree
+            ? '#78FFBE'
+            : (themePet ? themePet.ring : '#FFE27A');
           ctx.strokeStyle = borderCol;
-          ctx.lineWidth = isSummon ? 2.1 : 1.55;
+          ctx.lineWidth = 2.0;
           roundRectPath(ctx, btn.x + 0.5, btn.y + 0.5, btn.w - 1, btn.h - 1, rad);
           ctx.stroke();
 
           // Subtle inner gold hairline rim
-          ctx.strokeStyle = isSummon && themePet ? themePet.trim : 'rgba(255, 244, 196, 0.28)';
+          ctx.strokeStyle = themePet ? themePet.trim : 'rgba(255, 244, 196, 0.28)';
           ctx.lineWidth = 0.8;
           roundRectPath(ctx, btn.x + 2.2, btn.y + 2.2, btn.w - 4.4, btn.h - 4.4, Math.max(3, rad - 2));
           ctx.stroke();
 
-          // Custom illustrated AAA icon on the left
-          const iconS = Math.min(btn.h * 0.34, 16.5);
-          const ix = btn.x + Math.max(18, iconS + 9);
+          // High-relief generated emblems for ARENA & MARKET + animated hero Crystal Egg for SUMMON
+          const iconS = Math.min(btn.h * 0.36, 17.5);
+          const ix = btn.x + Math.max(19, iconS + 9);
           const iy = btn.y + btn.h * 0.5;
           ctx.save();
           ctx.globalAlpha = affordable ? 1 : 0.62;
-          if (isArena) drawArenaShieldIcon(ix, iy, iconS);
-          else if (!isSummon) drawMarketChestIcon(ix, iy, iconS);
-          else drawSummonMedallionIcon(ix, iy, iconS, themePet);
+          const drawFittedEmblem = (imgEl, fallbackFn) => {
+            if (imgEl && imgEl.complete && imgEl.naturalWidth > 0) {
+              const targetBox = Math.min(btn.h - 8, 34);
+              const fit = Math.min(targetBox / imgEl.naturalWidth, targetBox / imgEl.naturalHeight);
+              const dw = imgEl.naturalWidth * fit;
+              const dh = imgEl.naturalHeight * fit;
+              if (!_IS_MOBILE_TOUCH) {
+                ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
+                ctx.shadowBlur = 5;
+                ctx.shadowOffsetY = 1.5;
+              }
+              ctx.imageSmoothingEnabled = true;
+              ctx.imageSmoothingQuality = 'high';
+              ctx.drawImage(imgEl, ix - dw * 0.5, iy - dh * 0.5, dw, dh);
+            } else {
+              fallbackFn();
+            }
+          };
+          if (isArena) {
+            drawFittedEmblem(
+              typeof arenaEmblemImg !== 'undefined' ? arenaEmblemImg : null,
+              () => drawArenaShieldIcon(ix, iy, iconS)
+            );
+          } else if (!isSummon) {
+            drawFittedEmblem(
+              typeof marketEmblemImg !== 'undefined' ? marketEmblemImg : null,
+              () => drawMarketChestIcon(ix, iy, iconS)
+            );
+          } else {
+            drawSummonMedallionIcon(ix, iy, iconS, themePet);
+          }
           ctx.restore();
 
           // AAA Engraved Gold Serif Typography ("Cinzel", Georgia, serif)
@@ -4082,7 +4562,7 @@
           ctx.strokeStyle = 'rgba(10, 12, 26, 0.92)';
           ctx.strokeText(label, textCx, titleY, availTextW);
           const tg = ctx.createLinearGradient(textCx, titleY - titleFontSize * 0.6, textCx, titleY + titleFontSize * 0.6);
-          if (isSummon && themePet) {
+          if (themePet) {
             tg.addColorStop(0, '#FFFFFF');
             tg.addColorStop(0.52, themePet.core || '#FFF3C4');
             tg.addColorStop(1, themePet.ring || '#E6A832');
@@ -4102,6 +4582,53 @@
             ctx.fillText(subText, textCx, btn.y + btn.h * 0.74, availTextW);
           }
           ctx.restore();
+
+          // Lock overlay on ARENA button until hero & all 5 dragons reach Lv.5
+          if (isArena && typeof getArenaUnlockStatus === 'function' && !getArenaUnlockStatus().unlocked) {
+            ctx.save();
+            roundRectPath(ctx, btn.x + 1, btn.y + 1, btn.w - 2, btn.h - 2, Math.max(4, rad - 1));
+            ctx.fillStyle = 'rgba(6, 8, 16, 0.56)';
+            ctx.fill();
+            const lcx = btn.x + btn.w * 0.5;
+            const lcy = btn.y + btn.h * 0.5 + 1;
+            // Badge circle
+            ctx.beginPath();
+            ctx.arc(lcx, lcy - 1, Math.min(13, btn.h * 0.34), 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(18, 14, 8, 0.92)';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(247, 197, 72, 0.92)';
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+            // Padlock shackle
+            ctx.beginPath();
+            ctx.arc(lcx, lcy - 3.6, 3.6, Math.PI, 0, false);
+            ctx.strokeStyle = '#ffe599';
+            ctx.lineWidth = 1.7;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+            // Padlock body
+            roundRectPath(ctx, lcx - 5.2, lcy - 3.6, 10.4, 7.6, 1.8);
+            ctx.fillStyle = '#f5be48';
+            ctx.fill();
+            ctx.strokeStyle = '#6c4706';
+            ctx.lineWidth = 0.9;
+            ctx.stroke();
+            // Keyhole
+            ctx.beginPath();
+            ctx.arc(lcx, lcy - 0.1, 1.25, 0, Math.PI * 2);
+            ctx.fillStyle = '#2a1a04';
+            ctx.fill();
+            ctx.restore();
+          }
+
+          // Dim ARENA & MARKET cleanly while tutorial is active so focus stays on the board / Summon
+          if (dimForIntro) {
+            ctx.save();
+            roundRectPath(ctx, btn.x, btn.y, btn.w, btn.h, rad);
+            ctx.fillStyle = 'rgba(7, 10, 20, 0.64)';
+            ctx.fill();
+            ctx.restore();
+          }
 
           ctx.restore();
         }
@@ -4362,6 +4889,8 @@
         ctx.fillStyle = `rgba(3, 4, 10, ${0.7 * dim})`;
         ctx.fillRect(0, 0, w, h);
         ctx.restore();
+
+        // Air Dragon attack backdrop swap removed per request (attacks play cleanly over the live game backdrop)
 
         // ---------------- WATER DRAGON: VERTICAL COLUMN TSUNAMIS + HELAINE DIAGONALS ----------------
         if (pet.id === 'water_dragon') {
@@ -5046,21 +5575,22 @@
         ctx.fillStyle = 'rgba(180, 196, 224, 0.7)';
         ctx.font = '800 9.5px -apple-system, sans-serif';
         ctx.fillText('TEST EVOLUTION FORM', am.x + 14, am.y + 166);
-        ctx.fillText('BLOCK STYLE (8)', am.x + 14, am.y + 245);
-        ctx.fillText('CAST DRAGON NOW', am.x + 14, am.y + 354);
+        ctx.fillText('BLOCK STYLE (8)', am.x + 14, am.y + 277);
+        ctx.fillText('CAST DRAGON NOW', am.x + 14, am.y + 386);
 
         for (const btn of am.btns) {
           const isInfActive = btn.id === 'toggle_inf' && state.unlimitedGold;
           const isResetAll = btn.id === 'reset_all';
+          const isResetCd = btn.id === 'reset_cooldowns';
           const isStageActive = (btn.id === 'stage_0' || btn.id === 'stage_1' || btn.id === 'stage_2') && state.adminTestStage === btn.stageVal;
           const isStyleBtn = Boolean(btn.blockStyleVal);
           const isStyleActive = isStyleBtn && activeBlockStyle === btn.blockStyleVal;
           const pet = btn.petId ? PET_MAP[btn.petId] : null;
-          ctx.fillStyle = isResetAll ? '#6E1824' : isInfActive ? '#8C6B14' : isStageActive ? '#1C6E8F' : isStyleActive ? '#26395E' : isStyleBtn ? '#12182B' : pet ? pet.shellBot : '#1B243D';
+          ctx.fillStyle = isResetAll ? '#6E1824' : isResetCd ? '#165963' : isInfActive ? '#8C6B14' : isStageActive ? '#1C6E8F' : isStyleActive ? '#26395E' : isStyleBtn ? '#12182B' : pet ? pet.shellBot : '#1B243D';
           roundRectPath(ctx, btn.x, btn.y, btn.w, btn.h, 9);
           ctx.fill();
-          ctx.strokeStyle = isResetAll ? '#FF6B7B' : isInfActive ? '#FFE878' : isStageActive ? '#7CF2FF' : isStyleActive ? '#FFE066' : pet ? pet.ring : 'rgba(170, 194, 232, 0.32)';
-          ctx.lineWidth = isInfActive || isStageActive || isResetAll || isStyleActive ? 2.0 : 1.1;
+          ctx.strokeStyle = isResetAll ? '#FF6B7B' : isResetCd ? '#5CF2E0' : isInfActive ? '#FFE878' : isStageActive ? '#7CF2FF' : isStyleActive ? '#FFE066' : pet ? pet.ring : 'rgba(170, 194, 232, 0.32)';
+          ctx.lineWidth = isInfActive || isStageActive || isResetAll || isResetCd || isStyleActive ? 2.0 : 1.1;
           ctx.stroke();
 
           if (isStyleBtn) {
@@ -5457,12 +5987,87 @@
         const piece = state.tray[hm.slotIndex];
         if (!slot || !piece || piece.used) return;
 
+        const isTouchPointer = _IS_MOBILE_TOUCH || (typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches);
+        const pieceBelowOff = Math.round(layout.cellSize * ((piece.rows || 1) * 0.5) + 18);
+
+        const drawPointerIcon = (tipX, tipY) => {
+          ctx.save();
+          ctx.translate(tipX, tipY);
+          if (isTouchPointer) {
+            // Stylized pointing hand/finger icon anchored at the fingertip (0, 0)
+            ctx.fillStyle = 'rgba(8, 12, 26, 0.42)';
+            ctx.beginPath();
+            ctx.ellipse(3, 28, 11, 4.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#FFFDF7';
+            ctx.strokeStyle = '#182046';
+            ctx.lineWidth = 2.0;
+            ctx.lineJoin = 'round';
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            // Index finger pointing upward
+            ctx.moveTo(-3.2, 12);
+            ctx.lineTo(-3.2, 2.5);
+            ctx.quadraticCurveTo(-3.2, -1.2, 0.3, -1.2);
+            ctx.quadraticCurveTo(3.8, -1.2, 3.8, 2.5);
+            ctx.lineTo(3.8, 11.2);
+            // Curled middle finger knuckle
+            ctx.quadraticCurveTo(5.6, 9.2, 7.6, 10.6);
+            ctx.quadraticCurveTo(8.8, 11.5, 8.6, 13.4);
+            // Curled ring finger knuckle
+            ctx.quadraticCurveTo(10.4, 11.8, 12.1, 13.2);
+            ctx.quadraticCurveTo(13.2, 14.2, 12.9, 16.0);
+            // Curled pinky + outer palm curve
+            ctx.quadraticCurveTo(14.5, 15.0, 15.6, 16.6);
+            ctx.quadraticCurveTo(16.6, 18.6, 15.2, 22.8);
+            ctx.quadraticCurveTo(13.8, 27.0, 9.4, 28.4);
+            // Base of palm to thumb
+            ctx.lineTo(-2.6, 28.4);
+            ctx.quadraticCurveTo(-6.8, 27.4, -8.8, 22.8);
+            ctx.lineTo(-10.8, 17.6);
+            ctx.quadraticCurveTo(-11.4, 15.4, -9.2, 14.4);
+            ctx.quadraticCurveTo(-7.2, 13.8, -5.6, 16.0);
+            ctx.lineTo(-3.2, 18.2);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Subtle fingernail & knuckle crease lines for crisp readability
+            ctx.fillStyle = 'rgba(220, 232, 255, 0.85)';
+            roundRectPath(ctx, -2.0, 0.6, 4.4, 4.1, 1.8);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(24, 32, 70, 0.36)';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(4.1, 12.5); ctx.lineTo(4.1, 17.2);
+            ctx.moveTo(8.3, 13.8); ctx.lineTo(8.0, 18.1);
+            ctx.moveTo(12.2, 16.0); ctx.lineTo(11.6, 19.6);
+            ctx.stroke();
+          } else {
+            // Crisp stylized pointer arrow for desktop mouse users
+            ctx.fillStyle = '#FFFFFF';
+            ctx.strokeStyle = '#182046';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(5, 23);
+            ctx.lineTo(12, 17);
+            ctx.lineTo(20, 15);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          }
+          ctx.restore();
+        };
+
         const needsRot = Boolean(isGuidedIntro && piece.rotatable && piece.requiresRotate);
         if (needsRot) {
           const pulse = 0.5 + 0.5 * Math.sin(state.time * 6.5);
           const tapOff = Math.sin(state.time * 6.5) * 4;
           const rx = slot.cx;
           const ry = slot.cy;
+          const handY = Math.min(layout.h - 34, ry + Math.min(34, pieceBelowOff)) + tapOff;
           ctx.save();
           // Golden rotating arrow ring around the block
           const ringR = Math.max(28, layout.cellSize * 0.92);
@@ -5482,27 +6087,16 @@
           ctx.lineTo(ax + Math.cos(tipA - 2.35) * 6, ay + Math.sin(tipA - 2.35) * 6);
           ctx.closePath();
           ctx.fill();
-          // Tapping pulse circle + pointer hand
+          // Tapping pulse circle + finger icon tucked cleanly below the block
+          const ringY = Math.min(layout.h - 38, ry + Math.min(30, pieceBelowOff));
           ctx.strokeStyle = '#FFF3B0';
           ctx.lineWidth = 2.6;
           ctx.beginPath();
-          ctx.arc(rx, ry, 14 + pulse * 10, 0, Math.PI * 2);
+          ctx.arc(rx, ringY, 12 + pulse * 8, 0, Math.PI * 2);
           ctx.stroke();
-          ctx.fillStyle = 'rgba(255, 240, 168, 0.28)';
+          ctx.fillStyle = 'rgba(255, 240, 168, 0.24)';
           ctx.fill();
-          const hx = rx + 2;
-          const hy = ry + 2 + tapOff;
-          ctx.fillStyle = '#FFFFFF';
-          ctx.strokeStyle = '#182046';
-          ctx.lineWidth = 2.2;
-          ctx.beginPath();
-          ctx.moveTo(hx, hy);
-          ctx.lineTo(hx + 5, hy + 23);
-          ctx.lineTo(hx + 12, hy + 17);
-          ctx.lineTo(hx + 20, hy + 15);
-          ctx.closePath();
-          ctx.fill();
-          ctx.stroke();
+          drawPointerIcon(rx, handY);
           ctx.restore();
           return;
         }
@@ -5512,35 +6106,26 @@
         const moveU = Math.max(0, Math.min(1, (u - 0.12) / 0.68));
         const ease = moveU < 0.5 ? 2 * moveU * moveU : 1 - Math.pow(-2 * moveU + 2, 2) / 2;
         const hx = slot.cx + (target.x - slot.cx) * ease;
-        const hy = slot.cy + (target.y - slot.cy) * ease - Math.sin(ease * Math.PI) * 28;
+        const rawHy = slot.cy + (target.y - slot.cy) * ease - Math.sin(ease * Math.PI) * 28 + pieceBelowOff;
+        const hy = Math.min(layout.h - 34, rawHy);
         const alpha = u < 0.12 ? u / 0.12 : u > 0.85 ? (1 - u) / 0.15 : 1;
 
         ctx.save();
         ctx.globalAlpha = (isGuidedIntro ? 0.98 : 0.9) * alpha;
-        // Glowing touch ring
+        // Glowing touch ring positioned below the piece so the piece stays unobstructed
         ctx.strokeStyle = isGuidedIntro ? '#FFF09E' : '#FFE478';
-        ctx.lineWidth = isGuidedIntro ? 3 : 2.4;
+        ctx.lineWidth = isGuidedIntro ? 2.8 : 2.3;
         if (isGuidedIntro && !_IS_MOBILE_TOUCH) {
           ctx.shadowColor = 'rgba(255, 224, 102, 0.95)';
           ctx.shadowBlur = 14;
         }
         ctx.beginPath();
-        ctx.arc(hx, hy, (isGuidedIntro ? 18 : 14) + Math.sin(state.time * 8) * 3.5, 0, Math.PI * 2);
+        ctx.arc(hx, hy, (isGuidedIntro ? 14 : 12) + Math.sin(state.time * 8) * 3, 0, Math.PI * 2);
         ctx.stroke();
-        ctx.fillStyle = isGuidedIntro ? 'rgba(255, 240, 168, 0.34)' : 'rgba(255, 240, 168, 0.25)';
+        ctx.fillStyle = isGuidedIntro ? 'rgba(255, 240, 168, 0.30)' : 'rgba(255, 240, 168, 0.22)';
         ctx.fill();
-        // Clean stylized hand pointer icon
-        ctx.fillStyle = '#FFFFFF';
-        ctx.strokeStyle = '#182046';
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.moveTo(hx, hy);
-        ctx.lineTo(hx + 5, hy + 23);
-        ctx.lineTo(hx + 12, hy + 17);
-        ctx.lineTo(hx + 20, hy + 15);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
+        ctx.shadowBlur = 0;
+        drawPointerIcon(hx, hy);
         ctx.restore();
       }
 
@@ -6747,11 +7332,17 @@
 
           drawBackground();
           drawHeaderHUD();
-          drawUpperStage();
           drawShockwaves();
           drawBoard();
           drawPowerStrip();
           drawDock();
+          if (state.introPhase === 'TOUR_HERO' || state.introPhase === 'TOUR_BARS') {
+            ctx.save();
+            ctx.fillStyle = 'rgba(4, 6, 16, 0.62)';
+            ctx.fillRect(0, 0, layout.w, layout.h);
+            ctx.restore();
+          }
+          drawUpperStage();
           drawOnboardingHand();
           drawReturningAndDragged();
           drawDragonCinematic();
@@ -6760,6 +7351,7 @@
           drawParticles();
           drawFloatingTexts();
           drawComboBanner();
+          drawIntroSpotlightTour();
           drawAdminPanel();
           drawHatchRevealModal();
           drawGameOverModal();
@@ -6767,6 +7359,133 @@
         } finally {
           ctx.restore();
         }
+      }
+
+      function drawIntroSpotlightTour() {
+        if (state.introPhase !== 'TOUR_HERO' && state.introPhase !== 'TOUR_BARS') return;
+        const isHeroStep = state.introPhase === 'TOUR_HERO';
+        const t = tr();
+        const title = isHeroStep ? (t.introTourHeroTitle || 'GUARDIAN PROFILE') : (t.introTourBarsTitle || 'DRAGON CHARGE BARS');
+        const sub = isHeroStep ? (t.introTourHeroSub || '') : (t.introTourBarsSub || '');
+        const menuTag = isHeroStep ? (t.introTourHeroMenu || 'OPENS: HERO MENU') : (t.introTourBarsMenu || 'OPENS: DRAGON MENU');
+        const btnLabel = isHeroStep ? (t.introTourHeroBtn || 'NEXT ›') : (t.introTourBarsBtn || 'START ›');
+
+        const w = layout.w;
+        const cw = Math.min(w - 28, 326);
+        const cx = (w - cw) * 0.5;
+        const cardY = Math.round(Math.min(layout.h - 178, layout.boardY + 18));
+        const ch = 148;
+        const pulse = 0.5 + 0.5 * Math.sin(state.time * 5.2);
+
+        // Animated upward pointer arrow aimed straight at the spotlighted Hero / Bars
+        const hr = layout.heroRing;
+        const targetX = isHeroStep
+          ? (hr ? hr.holeCx : layout.eggX)
+          : (hr && hr.relicBar ? hr.relicBar.x + hr.relicBar.w * 0.5 : (hr ? hr.holeCx : (layout.dragonStrip ? layout.dragonStrip.x + layout.dragonStrip.w * 0.5 : w * 0.5)));
+        const tipY = (hr ? hr.fy + hr.fh : layout.stageH) + 6 + Math.sin(state.time * 6) * 3;
+        ctx.save();
+        ctx.strokeStyle = '#FFE478';
+        ctx.lineWidth = 2.6;
+        ctx.lineCap = 'round';
+        ctx.shadowColor = 'rgba(255, 212, 72, 0.72)';
+        ctx.shadowBlur = 10;
+        if (cardY > tipY + 10) {
+          ctx.beginPath();
+          ctx.moveTo(targetX, cardY - 4);
+          ctx.lineTo(targetX, tipY);
+          ctx.stroke();
+          ctx.fillStyle = '#FFE478';
+          ctx.beginPath();
+          ctx.moveTo(targetX, tipY - 3);
+          ctx.lineTo(targetX - 7, tipY + 8);
+          ctx.lineTo(targetX + 7, tipY + 8);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Ornate dark-sapphire & gold spotlight card
+        ctx.save();
+        const bg = ctx.createLinearGradient(cx, cardY, cx, cardY + ch);
+        bg.addColorStop(0, 'rgba(24, 34, 72, 0.97)');
+        bg.addColorStop(1, 'rgba(8, 12, 28, 0.99)');
+        ctx.fillStyle = bg;
+        roundRectPath(ctx, cx, cardY, cw, ch, 16);
+        ctx.fill();
+        ctx.strokeStyle = isHeroStep ? '#FFE074' : '#70EAFF';
+        ctx.shadowColor = isHeroStep ? 'rgba(255, 218, 92, 0.45)' : 'rgba(92, 224, 255, 0.45)';
+        ctx.shadowBlur = 12 + pulse * 6;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        // Menu destination badge pill
+        ctx.font = '800 9.5px "Cinzel", Georgia, serif';
+        const pillW = Math.min(cw - 32, ctx.measureText(menuTag).width + 22);
+        const pillX = w * 0.5 - pillW * 0.5;
+        const pillY = cardY + 12;
+        ctx.fillStyle = isHeroStep ? 'rgba(255, 210, 72, 0.16)' : 'rgba(78, 220, 255, 0.16)';
+        roundRectPath(ctx, pillX, pillY, pillW, 20, 10);
+        ctx.fill();
+        ctx.strokeStyle = isHeroStep ? 'rgba(255, 224, 120, 0.65)' : 'rgba(110, 232, 255, 0.65)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = isHeroStep ? '#FFE999' : '#9EF0FF';
+        ctx.fillText(menuTag, w * 0.5, pillY + 10.5);
+
+        // Title
+        ctx.font = '900 15.5px "Cinzel", Georgia, serif';
+        ctx.fillStyle = '#FFF8DE';
+        ctx.fillText(title, w * 0.5, cardY + 50, cw - 28);
+
+        // Wrapped description
+        ctx.font = '600 12px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.fillStyle = 'rgba(226, 236, 255, 0.92)';
+        const words = String(sub).split(/\s+/);
+        let line = '', lines = [];
+        for (const word of words) {
+          const test = line ? `${line} ${word}` : word;
+          if (ctx.measureText(test).width > cw - 36 && line) {
+            lines.push(line);
+            line = word;
+          } else {
+            line = test;
+          }
+        }
+        if (line) lines.push(line);
+        lines.slice(0, 2).forEach((ln, idx) => {
+          ctx.fillText(ln, w * 0.5, cardY + 74 + idx * 16, cw - 32);
+        });
+
+        // Step dots + Continue CTA button
+        const btnW = 148, btnH = 34;
+        const btnX = w * 0.5 - btnW * 0.5;
+        const btnY = cardY + ch - btnH - 12;
+        const btnG = ctx.createLinearGradient(btnX, btnY, btnX, btnY + btnH);
+        btnG.addColorStop(0, isHeroStep ? '#FFE68A' : '#7BF0FF');
+        btnG.addColorStop(1, isHeroStep ? '#C88918' : '#1E92C4');
+        ctx.fillStyle = btnG;
+        roundRectPath(ctx, btnX, btnY, btnW, btnH, 10);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.font = '900 12px "Cinzel", Georgia, serif';
+        ctx.fillStyle = '#0B1228';
+        ctx.fillText(btnLabel, w * 0.5, btnY + btnH * 0.5 + 0.5);
+
+        // Progress dots
+        [0, 1].forEach((dIdx) => {
+          const dx = w * 0.5 + (dIdx === 0 ? -7 : 7);
+          const dy = cardY + ch - 5;
+          ctx.fillStyle = (isHeroStep ? dIdx === 0 : dIdx === 1) ? '#FFE478' : 'rgba(255,255,255,0.28)';
+          ctx.beginPath();
+          ctx.arc(dx, dy, 2.3, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.restore();
       }
 
       function drawComboBanner() {

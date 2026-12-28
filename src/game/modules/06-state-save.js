@@ -99,6 +99,9 @@
         pvpTicketDate: '',
         aiTacticsUsedToday: 0,
         aiTacticsDate: '',
+        arenaRefreshUsedToday: 0,
+        arenaRefreshNextAt: 0,
+        arenaRefreshDate: '',
         // Royal Pass / Season State
         seasonId: '',
         seasonXp: 0,
@@ -131,12 +134,15 @@
         heroDraftId: null,
         authMode: 'signin', // 'signin' | 'signup'
         authBusy: false,
-        foods: { berry: 1, steak: 0, elixir: 0 },
+        foods: { berry: 1, steak: 0, elixir: 0, heart_elixir: 0 },
         foodBoughtDate: '',
         foodBoughtToday: { berry: 0, steak: 0, elixir: 0 },
         foodAdNextAt: 0,
+        welcomePackPurchased: false,
+        noAdsPurchased: false,
         pvpTeam: [],     // Attack squad (3 dragons)
         pvpTeamDef: [],  // Defense squad (3 dragons)
+        arenaPoints: 0,  // Arena ranking points earned from battles
         teamMode: 'atk', // 'atk' | 'def'
         sanctumTab: 'dragons', // 'dragons' | 'hero' | 'team'
         activeDetailPetId: null,
@@ -260,11 +266,12 @@
       }
 
       function sanitizeFoodsMap(raw) {
-        if (!isPlainObj(raw)) return { berry: 1, steak: 0, elixir: 0 };
+        if (!isPlainObj(raw)) return { berry: 1, steak: 0, elixir: 0, heart_elixir: 0 };
         return {
           berry: safeInt(raw.berry, 0, 0, 99999),
           steak: safeInt(raw.steak, 0, 0, 99999),
-          elixir: safeInt(raw.elixir, 0, 0, 99999)
+          elixir: safeInt(raw.elixir, 0, 0, 99999),
+          heart_elixir: safeInt(raw.heart_elixir, 0, 0, 99999)
         };
       }
 
@@ -668,6 +675,11 @@
           state.pvpTickets = safeInt(data.pvpTickets, PVP_DAILY_FREE_TICKETS, 0, PVP_TICKET_BONUS_CAP);
           state.pvpDailyAllowance = Math.max(PVP_DAILY_FREE_TICKETS, Math.min(PVP_TICKET_AD_MAX, safeInt(data.pvpDailyAllowance, PVP_DAILY_FREE_TICKETS)));
           state.pvpTicketDate = typeof data.pvpTicketDate === 'string' ? data.pvpTicketDate : '';
+          state.aiTacticsUsedToday = safeInt(data.aiTacticsUsedToday, 0, 0, 10);
+          state.aiTacticsDate = typeof data.aiTacticsDate === 'string' ? data.aiTacticsDate : '';
+          state.arenaRefreshUsedToday = safeInt(data.arenaRefreshUsedToday, 0, 0, 3);
+          state.arenaRefreshNextAt = Math.max(0, Number(data.arenaRefreshNextAt) || 0);
+          state.arenaRefreshDate = typeof data.arenaRefreshDate === 'string' ? data.arenaRefreshDate : '';
           state.seasonId = typeof data.seasonId === 'string' ? data.seasonId : '';
           state.seasonXp = safeInt(data.seasonXp, 0, 0, 10000000);
           state.hasRoyalPass = Boolean(data.hasRoyalPass);
@@ -677,6 +689,8 @@
           state.foodBoughtDate = typeof data.foodBoughtDate === 'string' ? data.foodBoughtDate : '';
           state.foodBoughtToday = sanitizeFoodsMap(data.foodBoughtToday);
           state.foodAdNextAt = Math.max(0, Number(data.foodAdNextAt) || 0);
+          state.welcomePackPurchased = Boolean(data.welcomePackPurchased);
+          state.noAdsPurchased = Boolean(data.noAdsPurchased);
           if (isPlainObj(data.stats)) {
             const rawHeroMax = isPlainObj(data.stats.heroMaxLevels) ? data.stats.heroMaxLevels : {};
             state.stats = {
@@ -783,10 +797,11 @@
         // Merge foods additively
         if (isPlainObj(guest.foods)) {
           const gf = sanitizeFoodsMap(guest.foods);
-          if (!isPlainObj(state.foods)) state.foods = { berry: 0, steak: 0, elixir: 0 };
+          if (!isPlainObj(state.foods)) state.foods = { berry: 0, steak: 0, elixir: 0, heart_elixir: 0 };
           state.foods.berry = safeInt(state.foods.berry, 0) + gf.berry;
           state.foods.steak = safeInt(state.foods.steak, 0) + gf.steak;
           state.foods.elixir = safeInt(state.foods.elixir, 0) + gf.elixir;
+          state.foods.heart_elixir = safeInt(state.foods.heart_elixir, 0) + gf.heart_elixir;
         }
         // Merge hero progress (keep highest level/exp per hero)
         if (isPlainObj(guest.heroProgress)) {
@@ -883,6 +898,8 @@
                 foodBoughtDate: state.foodBoughtDate || '',
                 foodBoughtToday: sanitizeFoodsMap(state.foodBoughtToday),
                 foodAdNextAt: Math.max(0, Number(state.foodAdNextAt) || 0),
+                welcomePackPurchased: Boolean(state.welcomePackPurchased),
+                noAdsPurchased: Boolean(state.noAdsPurchased),
                 activeMatch,
                 selectedHero: (state.selectedHero === 'helaine' || state.selectedHero === 'ban') ? state.selectedHero : null,
                 heroConfirmedV6: Boolean(state.heroConfirmedV6),
@@ -899,6 +916,11 @@
                 pvpTickets: safeInt(state.pvpTickets, PVP_DAILY_FREE_TICKETS, 0, PVP_TICKET_BONUS_CAP),
                 pvpDailyAllowance: state.pvpDailyAllowance || PVP_DAILY_FREE_TICKETS,
                 pvpTicketDate: state.pvpTicketDate || '',
+                aiTacticsUsedToday: safeInt(state.aiTacticsUsedToday, 0, 0, 10),
+                aiTacticsDate: state.aiTacticsDate || '',
+                arenaRefreshUsedToday: safeInt(state.arenaRefreshUsedToday, 0, 0, 3),
+                arenaRefreshNextAt: Math.max(0, Number(state.arenaRefreshNextAt) || 0),
+                arenaRefreshDate: state.arenaRefreshDate || '',
                 seasonId: state.seasonId || '',
                 seasonXp: safeInt(state.seasonXp, 0),
                 hasRoyalPass: Boolean(state.hasRoyalPass),
@@ -908,6 +930,7 @@
                 stats: state.stats || {},
                 pvpTeam: Array.isArray(state.pvpTeam) ? state.pvpTeam.slice(0, 3) : [],
                 pvpTeamDef: Array.isArray(state.pvpTeamDef) ? state.pvpTeamDef.slice(0, 3) : [],
+                arenaPoints: safeInt(state.arenaPoints, 0),
                 claimedBadges: state.claimedBadges || {},
                 badgeTiers: state.badgeTiers || {},
                 tutorialDone: Boolean(state.tutorialDone),
@@ -969,6 +992,9 @@
             pvpTicketDate: state.pvpTicketDate,
             aiTacticsUsedToday: state.aiTacticsUsedToday,
             aiTacticsDate: state.aiTacticsDate,
+            arenaRefreshUsedToday: state.arenaRefreshUsedToday,
+            arenaRefreshNextAt: state.arenaRefreshNextAt,
+            arenaRefreshDate: state.arenaRefreshDate,
             seasonId: state.seasonId,
             seasonXp: state.seasonXp,
             hasRoyalPass: state.hasRoyalPass,
@@ -984,8 +1010,11 @@
             foodBoughtDate: state.foodBoughtDate,
             foodBoughtToday: state.foodBoughtToday,
             foodAdNextAt: state.foodAdNextAt,
+            welcomePackPurchased: Boolean(state.welcomePackPurchased),
+            noAdsPurchased: Boolean(state.noAdsPurchased),
             pvpTeam: state.pvpTeam,
             pvpTeamDef: state.pvpTeamDef,
+            arenaPoints: Math.max(0, Math.floor(Number(state.arenaPoints) || 0)),
             claimedBadges: state.claimedBadges,
             badgeTiers: state.badgeTiers,
             activeMatch
@@ -1054,15 +1083,19 @@
           lang: I18N[state.lang] ? state.lang : 'en',
           pvpTeam: Array.isArray(state.pvpTeam) ? state.pvpTeam.slice(0, 3) : [],
           pvpTeamDef: Array.isArray(state.pvpTeamDef) ? state.pvpTeamDef.slice(0, 3) : [],
+          arenaPoints: Math.max(0, Math.floor(Number(state.arenaPoints) || 0)),
           foods: {
             berry: Math.max(0, Math.floor(Number(state.foods?.berry) || 0)),
             steak: Math.max(0, Math.floor(Number(state.foods?.steak) || 0)),
-            elixir: Math.max(0, Math.floor(Number(state.foods?.elixir) || 0))
+            elixir: Math.max(0, Math.floor(Number(state.foods?.elixir) || 0)),
+            heart_elixir: Math.max(0, Math.floor(Number(state.foods?.heart_elixir) || 0))
           },
           maxLevelCleared: Math.max(0, Math.floor(Number(state.maxLevelCleared) || 0)),
           pvpTickets: Math.max(0, Math.floor(Number(state.pvpTickets) || 0)),
           seasonId: String(state.seasonId || '').slice(0, 32),
-          seasonXp: Math.max(0, Math.floor(Number(state.seasonXp) || 0))
+          seasonXp: Math.max(0, Math.floor(Number(state.seasonXp) || 0)),
+          welcomePackPurchased: Boolean(state.welcomePackPurchased),
+          noAdsPurchased: Boolean(state.noAdsPurchased)
         };
       }
 
@@ -1117,11 +1150,13 @@
         if (cloud.lang && I18N[cloud.lang]) state.lang = cloud.lang;
         state.pvpTeam = Array.isArray(cloud.pvpTeam) ? cloud.pvpTeam.slice(0, 3) : [];
         state.pvpTeamDef = Array.isArray(cloud.pvpTeamDef) ? cloud.pvpTeamDef.slice(0, 3) : [];
+        state.arenaPoints = Math.max(0, Math.floor(Number(cloud.arenaPoints) || 0));
         if (cloud.foods && typeof cloud.foods === 'object') {
           state.foods = {
             berry: Math.max(0, Math.floor(Number(cloud.foods.berry) || 0)),
             steak: Math.max(0, Math.floor(Number(cloud.foods.steak) || 0)),
-            elixir: Math.max(0, Math.floor(Number(cloud.foods.elixir) || 0))
+            elixir: Math.max(0, Math.floor(Number(cloud.foods.elixir) || 0)),
+            heart_elixir: Math.max(0, Math.floor(Number(cloud.foods.heart_elixir) || 0))
           };
         }
         state.maxLevelCleared = Math.max(0, Math.floor(Number(cloud.maxLevelCleared) || 0));
@@ -1131,6 +1166,8 @@
             : PVP_DAILY_FREE_TICKETS;
         state.seasonId = typeof cloud.seasonId === 'string' ? cloud.seasonId : '';
         state.seasonXp = Math.max(0, Math.floor(Number(cloud.seasonXp) || 0));
+        state.welcomePackPurchased = Boolean(state.welcomePackPurchased || cloud.welcomePackPurchased);
+        state.noAdsPurchased = Boolean(state.noAdsPurchased || cloud.noAdsPurchased);
         if (!state.stats || typeof state.stats !== 'object') {
           state.stats = {
             totalBlocks: 0, totalLines: 0, bestCombo: 0, totalFrostBroken: 0,
@@ -1216,17 +1253,23 @@
         state.streakDay = 1;
         state.streakLastClaimDate = '';
         state.streakClaimedDays = {};
-        state.foods = { berry: 1, steak: 0, elixir: 0 };
+        state.foods = { berry: 1, steak: 0, elixir: 0, heart_elixir: 0 };
         state.foodBoughtDate = '';
         state.foodBoughtToday = { berry: 0, steak: 0, elixir: 0 };
         state.foodAdNextAt = 0;
+        state.welcomePackPurchased = false;
+        state.noAdsPurchased = false;
         state.pvpTeam = [];
         state.pvpTeamDef = [];
+        state.arenaPoints = 0;
         state.pvpTickets = PVP_DAILY_FREE_TICKETS;
         state.pvpDailyAllowance = PVP_DAILY_FREE_TICKETS;
         state.pvpTicketDate = '';
         state.aiTacticsUsedToday = 0;
         state.aiTacticsDate = '';
+        state.arenaRefreshUsedToday = 0;
+        state.arenaRefreshNextAt = 0;
+        state.arenaRefreshDate = '';
         state.seasonId = '';
         state.seasonXp = 0;
         state.hasRoyalPass = false;
@@ -1318,21 +1361,29 @@
           dirty = true;
         }
 
-        // Daily Arena PvP allowance resets to 5/10 (ad adds +1 up to 10/10); total pvpTickets keeps Royal Pass & quest bonuses
+        // Daily Arena PvP allowance & tickets reset strictly to 5 at 22:00 TRT (no carryover)
         if (state.pvpTicketDate !== today) {
           state.pvpTicketDate = today;
           state.pvpDailyAllowance = PVP_DAILY_FREE_TICKETS;
-          state.pvpTickets = Math.max(Number(state.pvpTickets) || 0, PVP_DAILY_FREE_TICKETS);
+          state.pvpTickets = PVP_DAILY_FREE_TICKETS;
           dirty = true;
         } else if (!Number.isFinite(Number(state.pvpDailyAllowance)) || state.pvpDailyAllowance < PVP_DAILY_FREE_TICKETS) {
           state.pvpDailyAllowance = PVP_DAILY_FREE_TICKETS;
           dirty = true;
         }
 
-        // Daily AI Tactical Analysis cap resets cleanly to 0/10 each day (matching 10 Arena matches/day)
+        // Daily AI Tactical Analysis cap resets cleanly to 0/10 each day at 22:00 TRT (no carryover)
         if (state.aiTacticsDate !== today) {
           state.aiTacticsDate = today;
           state.aiTacticsUsedToday = 0;
+          dirty = true;
+        }
+
+        // Daily Arena Rival Refresh quota resets cleanly to 0/3 each day at 22:00 TRT (no carryover)
+        if (state.arenaRefreshDate !== today) {
+          state.arenaRefreshDate = today;
+          state.arenaRefreshUsedToday = 0;
+          state.arenaRefreshNextAt = 0;
           dirty = true;
         }
 
@@ -1519,6 +1570,9 @@
             state.pvpTicketDate = typeof data.pvpTicketDate === 'string' ? data.pvpTicketDate : '';
             state.aiTacticsUsedToday = Math.max(0, Math.min(10, Number.isFinite(Number(data.aiTacticsUsedToday)) ? Math.floor(Number(data.aiTacticsUsedToday)) : 0));
             state.aiTacticsDate = typeof data.aiTacticsDate === 'string' ? data.aiTacticsDate : '';
+            state.arenaRefreshUsedToday = Math.max(0, Math.min(3, Number.isFinite(Number(data.arenaRefreshUsedToday)) ? Math.floor(Number(data.arenaRefreshUsedToday)) : 0));
+            state.arenaRefreshNextAt = Math.max(0, Number(data.arenaRefreshNextAt) || 0);
+            state.arenaRefreshDate = typeof data.arenaRefreshDate === 'string' ? data.arenaRefreshDate : '';
             state.seasonId = typeof data.seasonId === 'string' ? data.seasonId : '';
             state.seasonXp = Math.max(0, Math.floor(Number(data.seasonXp) || 0));
             state.hasRoyalPass = Boolean(data.hasRoyalPass);
@@ -1564,12 +1618,13 @@
             };
             if (data.foods && typeof data.foods === 'object') {
               state.foods = {
-                berry:  Math.max(0, Math.floor(Number(data.foods.berry)  || 0)),
-                steak:  Math.max(0, Math.floor(Number(data.foods.steak)  || 0)),
-                elixir: Math.max(0, Math.floor(Number(data.foods.elixir) || 0))
+                berry:        Math.max(0, Math.floor(Number(data.foods.berry)        || 0)),
+                steak:        Math.max(0, Math.floor(Number(data.foods.steak)        || 0)),
+                elixir:       Math.max(0, Math.floor(Number(data.foods.elixir)       || 0)),
+                heart_elixir: Math.max(0, Math.floor(Number(data.foods.heart_elixir) || 0))
               };
             } else {
-              state.foods = { berry: 1, steak: 0, elixir: 0 };
+              state.foods = { berry: 1, steak: 0, elixir: 0, heart_elixir: 0 };
             }
             state.foodBoughtDate = typeof data.foodBoughtDate === 'string' ? data.foodBoughtDate : '';
             if (data.foodBoughtToday && typeof data.foodBoughtToday === 'object') {
@@ -1582,6 +1637,8 @@
               state.foodBoughtToday = { berry: 0, steak: 0, elixir: 0 };
             }
             state.foodAdNextAt = Math.max(0, Number(data.foodAdNextAt) || 0);
+            state.welcomePackPurchased = Boolean(data.welcomePackPurchased);
+            state.noAdsPurchased = Boolean(data.noAdsPurchased);
             if (Array.isArray(data.pvpTeam)) {
               const uniq = [];
               for (const id of data.pvpTeam) {
@@ -1598,6 +1655,7 @@
             } else {
               state.pvpTeamDef = [...state.pvpTeam];
             }
+            state.arenaPoints = Math.max(0, Math.floor(Number(data.arenaPoints) || 0));
             state.claimedBadges = (data.claimedBadges && typeof data.claimedBadges === 'object') ? data.claimedBadges : {};
             state.badgeTiers = (data.badgeTiers && typeof data.badgeTiers === 'object') ? data.badgeTiers : {};
           } else {
@@ -2683,12 +2741,14 @@
       function skipGuidedIntro() {
         state.introPhase = 'NONE';
         state.introDone = true;
+        state.tutorialDone = true;
         state.introGuestMode = !hasActiveAuthUser();
         state.introGiftCine = false;
         state.introTrapTimer = 0;
         state.introTrapPromptDelay = 0;
         state.introEasyUntil = 0;
         state.hintMove = null;
+        state.idleTime = 0;
         if (state.selectedHero !== 'helaine' && state.selectedHero !== 'ban') {
           state.selectedHero = Math.random() < 0.5 ? 'helaine' : 'ban';
         }
@@ -2696,6 +2756,9 @@
         resetGame();
         syncIntroHUD();
         sound.playPickup();
+        if (!state.heroConfirmedV6 && typeof window.openPostIntroHeroSelect === 'function') {
+          window.openPostIntroHeroSelect();
+        }
       }
 
 

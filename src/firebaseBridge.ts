@@ -144,7 +144,7 @@ export interface WeeklyLeaderboardResult<T> {
 }
 
 const RESERVED_NICKNAMES = new Set(['BAN', 'HELAINE']);
-const NICKNAME_REGEX = /^[A-Z0-9]{3,15}$/;
+const NICKNAME_REGEX = /^[A-Z0-9]{3,9}$/;
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
@@ -288,7 +288,7 @@ function validateNicknameFormat(raw: string): { ok: boolean; normalized: string;
   if (/[^A-Z0-9]/.test(upper)) {
     return { ok: false, normalized: upper, reason: 'chars' };
   }
-  if (upper.length < 3 || upper.length > 15) {
+  if (upper.length < 3 || upper.length > 9) {
     return { ok: false, normalized: upper, reason: 'length' };
   }
   if (RESERVED_NICKNAMES.has(upper)) {
@@ -822,9 +822,11 @@ function getCurrentWeekId(date = new Date()): string {
 }
 
 function getCurrentDayKey(date = new Date()): string {
-  const y = date.getUTCFullYear();
-  const m = String(date.getUTCMonth() + 1).padStart(2, '0');
-  const d = String(date.getUTCDate()).padStart(2, '0');
+  // 22:00 TRT (UTC+3) === 19:00 UTC => shift +5h so day key rolls at 22:00 Istanbul time
+  const shifted = new Date(date.getTime() + 5 * 3600 * 1000);
+  const y = shifted.getUTCFullYear();
+  const m = String(shifted.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(shifted.getUTCDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
 }
 

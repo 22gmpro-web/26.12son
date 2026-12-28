@@ -1,18 +1,215 @@
       // =========================================================================
-      // 4v4 CINEMATIC TACTICAL ARENA ENGINE (Pure 4v4 • NO 8x8 Mini-Puzzle)
-      // Simulated & balanced across 10 human-named bots (avg match 65–97s)
+      // 4 DIFFICULTY TIERS (Strict top-to-bottom order: Green -> Blue -> Red -> Gold)
+      // 100 Unique Bots (25 per tier) with distinct levels, stat efficiency & AI IQ
       // =========================================================================
-      const ARENA_DMG_SCALE = 2.08;
-      const ARENA_SKILL_CD = 3;
-      const ARENA_CRIT_BASE = 0.14;
-      const ARENA_CRIT_MULT = 1.50;
+      const ARENA_UNLOCK_MIN_LEVEL = 5;
+      const ARENA_ALL_DRAGON_IDS = ['fire_dragon', 'water_dragon', 'earth_dragon', 'lightning_dragon', 'air_dragon'];
 
-      const ARENA_BOTS = [
-        { id: 'mark',      name: 'MARK',      accent: '#59df8e', glow: 'rgba(89, 223, 142, 0.20)',  hero: 'helaine', team: ['earth_dragon', 'water_dragon', 'fire_dragon'],      bias: 'tank', scale: 0.88, goldWin: 20 },
-        { id: 'sorablade', name: 'SoraBlade', accent: '#f7c552', glow: 'rgba(247, 197, 82, 0.20)',  hero: 'ban',     team: ['fire_dragon', 'earth_dragon', 'water_dragon'],      bias: 'atk',  scale: 0.94, goldWin: 28 },
-        { id: 'kaan_tr',   name: 'Kaan_TR',   accent: '#ff7d47', glow: 'rgba(255, 125, 71, 0.22)',  hero: 'ban',     team: ['lightning_dragon', 'fire_dragon', 'earth_dragon'],  bias: 'spd',  scale: 0.99, goldWin: 38 },
-        { id: 'lunaval',   name: 'LunaVal',   accent: '#78d8ff', glow: 'rgba(120, 216, 255, 0.24)', hero: 'helaine', team: ['air_dragon', 'lightning_dragon', 'water_dragon'],   bias: 'bal',  scale: 1.02, goldWin: 52 }
+      const ARENA_TIERS = [
+        {
+          tier: 0, key: 'easy', label: 'KOLAY',
+          accent: '#32d399', glow: 'rgba(50, 211, 153, 0.30)', border: '#32d399',
+          lvMin: -4, lvMax: 2, statEff: 0.38, scale: 0.86, aiLevel: 'easy',
+          goldMin: 15, goldMax: 24, ptsMin: 15, ptsMax: 16
+        },
+        {
+          tier: 1, key: 'medium', label: 'ORTA',
+          accent: '#3ea6ff', glow: 'rgba(62, 166, 255, 0.30)', border: '#3ea6ff',
+          lvMin: -2, lvMax: 3, statEff: 0.68, scale: 0.95, aiLevel: 'medium',
+          goldMin: 25, goldMax: 34, ptsMin: 17, ptsMax: 18
+        },
+        {
+          tier: 2, key: 'hard', label: 'ZOR',
+          accent: '#d46256', glow: 'rgba(212, 98, 86, 0.30)', border: '#d46256',
+          lvMin: 0, lvMax: 4, statEff: 0.96, scale: 1.03, aiLevel: 'hard',
+          goldMin: 35, goldMax: 49, ptsMin: 19, ptsMax: 20
+        },
+        {
+          tier: 3, key: 'master', label: 'USTA',
+          accent: '#ddb953', glow: 'rgba(221, 185, 83, 0.32)', border: '#ddb953',
+          lvMin: 2, lvMax: 5, statEff: 1.00, scale: 1.08, aiLevel: 'master',
+          goldMin: 50, goldMax: 63, ptsMin: 22, ptsMax: 23
+        }
       ];
+
+      const ARENA_BOT_NAMES_BY_TIER = [
+        // Tier 0 (Easy / Green) — 25 unique bots (A-Z0-9, 3-9 chars, no underscores/punctuation)
+        ['MARK', 'CEMIL14', 'NOVAKID', 'EFECAN', 'TOBI99', 'MERT34', 'PIPPA', 'KUZEY01', 'ZEKIBOY', 'LINAX', 'BATU34', 'NICOJR', 'ARAS22', 'SUDEK', 'POYRAZ', 'MILOG', 'EKIN07', 'DORAPLAY', 'SAMETX', 'TUNAB', 'KAAN06', 'MAYAR', 'OZAN11', 'CANSUT', 'LUKASV'],
+        // Tier 1 (Medium / Blue) — 25 unique bots (A-Z0-9, 3-9 chars, no underscores/punctuation)
+        ['SORABLADE', 'BORA07', 'KIRAX', 'DENIZHAN', 'RYUJI', 'SELINPRO', 'KEREM35', 'VEX91', 'ATLASTR', 'MERVEV', 'TARIKS', 'HANAGG', 'ERENK', 'SARP16', 'NORAZ', 'CINAR09', 'AYLAQ', 'KORAYM', 'JACE04', 'DEFNEX', 'ONUR41', 'TESSAL', 'ILGAZ', 'BURAKC', 'LIOSTORM'],
+        // Tier 2 (Hard / Red) — 25 unique bots (A-Z0-9, 3-9 chars, no underscores/punctuation)
+        ['KAANTR', 'DEMIRKLC', 'NYXVALE', 'VOLKANX', 'KAEL99', 'ALPARSLAN', 'VALKYRIE', 'EMIRBEY', 'DRACOTR', 'SABLE7', 'FIRTINA', 'RAVENNA', 'BARAN88', 'ASTRAEA', 'YAVUZ06', 'KRATOSTR', 'SERENX', 'GOKHANP', 'AKIRAZ', 'PARS19', 'MELISPRO', 'TARGUS', 'DIYARX', 'IGNISR', 'ZEYN01'],
+        // Tier 3 (Master / Gold) — 25 unique bots (A-Z0-9, 3-9 chars, no underscores/punctuation)
+        ['LUNAVAL', 'ARESPRIME', 'GOKTURK', 'VORTEXTR', 'SOVEREIGN', 'EJDERBEY', 'ZEPHYROS', 'EGEAPEX', 'SOLSTICE', 'SHADOWX', 'TUGRA01', 'MYTHOSK', 'BOZKURTX', 'CHRONOS', 'KUZGUNS', 'VALERIAN', 'ALTAYTR', 'TEMPEST', 'HUKUMDAR', 'AETHERIS', 'KARTALX', 'OBSIDIAN', 'KIYAMET', 'TITANTR', 'EMPERORX']
+      ];
+
+      const ARENA_TIER_TEAMS = [
+        // Easy — mixed beginner compositions
+        [
+          ['earth_dragon', 'water_dragon', 'fire_dragon'],
+          ['water_dragon', 'earth_dragon', 'fire_dragon'],
+          ['fire_dragon', 'water_dragon', 'earth_dragon'],
+          ['earth_dragon', 'fire_dragon', 'water_dragon']
+        ],
+        // Medium — balanced elemental trios
+        [
+          ['fire_dragon', 'earth_dragon', 'water_dragon'],
+          ['lightning_dragon', 'water_dragon', 'earth_dragon'],
+          ['water_dragon', 'fire_dragon', 'lightning_dragon'],
+          ['earth_dragon', 'lightning_dragon', 'water_dragon'],
+          ['air_dragon', 'water_dragon', 'earth_dragon']
+        ],
+        // Hard — strong tank/DPS/support synergies
+        [
+          ['lightning_dragon', 'fire_dragon', 'earth_dragon'],
+          ['earth_dragon', 'lightning_dragon', 'air_dragon'],
+          ['fire_dragon', 'lightning_dragon', 'water_dragon'],
+          ['air_dragon', 'fire_dragon', 'earth_dragon'],
+          ['earth_dragon', 'water_dragon', 'lightning_dragon']
+        ],
+        // Master — elite meta lineups
+        [
+          ['air_dragon', 'lightning_dragon', 'water_dragon'],
+          ['air_dragon', 'lightning_dragon', 'earth_dragon'],
+          ['lightning_dragon', 'air_dragon', 'fire_dragon'],
+          ['earth_dragon', 'air_dragon', 'lightning_dragon'],
+          ['air_dragon', 'fire_dragon', 'water_dragon']
+        ]
+      ];
+
+      const ARENA_UNIT_ROLE_BIAS = {
+        earth_dragon: 'tank',
+        fire_dragon: 'atk',
+        lightning_dragon: 'atk',
+        ban: 'atk',
+        air_dragon: 'spd',
+        water_dragon: 'support',
+        helaine: 'support'
+      };
+
+      const ARENA_BOTS = (() => {
+        const list = [];
+        const biases = ['tank', 'bal', 'atk', 'spd'];
+        ARENA_TIERS.forEach((tierCfg) => {
+          const names = ARENA_BOT_NAMES_BY_TIER[tierCfg.tier];
+          const teams = ARENA_TIER_TEAMS[tierCfg.tier];
+          names.forEach((name, idx) => {
+            const hero = (tierCfg.tier >= 2)
+              ? ((idx % 3 === 0) ? 'helaine' : 'ban')
+              : ((idx % 2 === 0) ? 'helaine' : 'ban');
+            const id = `t${tierCfg.tier}_${name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}_${idx}`;
+            const goldWin = Math.round((tierCfg.goldMin + tierCfg.goldMax) * 0.5);
+            const pointsWin = Math.round((tierCfg.ptsMin + tierCfg.ptsMax) * 0.5);
+            list.push({
+              id,
+              name,
+              tier: tierCfg.tier,
+              tierKey: tierCfg.key,
+              tierLabel: tierCfg.label,
+              accent: tierCfg.accent,
+              glow: tierCfg.glow,
+              border: tierCfg.border,
+              hero,
+              team: teams[idx % teams.length].slice(),
+              bias: biases[(idx + tierCfg.tier) % biases.length],
+              statEff: tierCfg.statEff,
+              scale: tierCfg.scale,
+              aiLevel: tierCfg.aiLevel,
+              goldMin: tierCfg.goldMin,
+              goldMax: tierCfg.goldMax,
+              ptsMin: tierCfg.ptsMin,
+              ptsMax: tierCfg.ptsMax,
+              goldWin,
+              pointsWin,
+              lvMin: tierCfg.lvMin,
+              lvMax: tierCfg.lvMax
+            });
+          });
+        });
+        return list;
+      })();
+
+      let arenaCurrentLineup = [];
+
+      function arenaRandInt(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+      }
+
+      function getArenaUnlockStatus() {
+        const reqs = [];
+        const activeId = state.selectedHero === 'ban' ? 'ban' : 'helaine';
+        const hp = state.heroProgress || {};
+        const helaineLv = Math.max(1, Number(activeId === 'helaine' ? state.heroLevel : (hp.helaine && hp.helaine.level)) || 1);
+        const banLv = Math.max(1, Number(activeId === 'ban' ? state.heroLevel : (hp.ban && hp.ban.level)) || 1);
+        const bestHeroLv = Math.max(helaineLv, banLv);
+        const bestHeroId = banLv > helaineLv ? 'ban' : (helaineLv > banLv ? 'helaine' : activeId);
+        const heroOk = helaineLv >= ARENA_UNLOCK_MIN_LEVEL || banLv >= ARENA_UNLOCK_MIN_LEVEL;
+        reqs.push({
+          id: bestHeroId,
+          name: 'Helaine / Ban',
+          level: bestHeroLv,
+          unlocked: true,
+          ok: heroOk,
+          isHero: true
+        });
+        ARENA_ALL_DRAGON_IDS.forEach((pid) => {
+          const isUnlocked = Boolean(state.unlockedPets && state.unlockedPets[pid]);
+          const rec = isUnlocked ? getDragonRecord(pid) : { level: 0 };
+          const lv = isUnlocked ? Math.max(1, Number(rec.level) || 1) : 0;
+          reqs.push({
+            id: pid,
+            name: arenaUnitShortName(pid),
+            level: lv,
+            unlocked: isUnlocked,
+            ok: isUnlocked && lv >= ARENA_UNLOCK_MIN_LEVEL,
+            isHero: false
+          });
+        });
+        const allOk = reqs.every((r) => r.ok);
+        return {
+          unlocked: Boolean(allOk),
+          allOk,
+          reqs
+        };
+      }
+
+      function arenaRollBotInstance(baseBot, ref) {
+        const heroLv = Math.max(1, Math.min(100, ref.hLv + arenaRandInt(baseBot.lvMin, baseBot.lvMax)));
+        const baseDLv = Math.max(1, Math.min(50, Math.round(ref.dLv + (heroLv - ref.hLv) * 0.7)));
+        const dragonLevels = baseBot.team.map((_, i) => {
+          const jitter = baseBot.tier === 0 ? arenaRandInt(-1, 1) : (baseBot.tier === 3 ? arenaRandInt(0, 2) : arenaRandInt(-1, 1));
+          return Math.max(1, Math.min(50, baseDLv + (i === 0 ? 0 : jitter)));
+        });
+        const goldWin = arenaRandInt(baseBot.goldMin, baseBot.goldMax);
+        const pointsWin = arenaRandInt(baseBot.ptsMin, baseBot.ptsMax);
+        return {
+          ...baseBot,
+          heroLevel: heroLv,
+          dragonLevels,
+          pointsWin,
+          goldWin
+        };
+      }
+
+      function arenaRefreshLineup() {
+        const ref = arenaGetBotLevelRef();
+        const picks = [];
+        for (let tier = 0; tier < 4; tier++) {
+          const pool = ARENA_BOTS.filter((b) => b.tier === tier);
+          if (!pool.length) continue;
+          const chosen = pool[Math.floor(Math.random() * pool.length)];
+          picks.push(arenaRollBotInstance(chosen, ref));
+        }
+        arenaCurrentLineup = picks;
+        return arenaCurrentLineup;
+      }
+
+      function arenaGetCurrentLineup() {
+        if (!arenaCurrentLineup || arenaCurrentLineup.length !== 4) {
+          return arenaRefreshLineup();
+        }
+        return arenaCurrentLineup;
+      }
 
       const ARENA_KIT = {
         fire_dragon: {
@@ -119,24 +316,48 @@
         return `<svg class="orb-ico" viewBox="0 0 64 64" aria-hidden="true">${deco}<g>${core}</g>${tier >= 3 && isBig ? `<circle cx="32" cy="32" r="4" fill="#fff" opacity="0.28"/>` : ''}</svg>`;
       }
 
+      const ARENA_DMG_SCALE = 2.08;
+      const ARENA_SKILL_CD = 3;
+      const ARENA_CRIT_BASE = 0.14;
+      const ARENA_CRIT_MULT = 1.50;
+
       function arenaAllocByBias(pts, cap, bias) {
-        const weights = bias === 'atk' ? [0.15, 0.45, 0.15, 0.25]
-          : bias === 'tank' ? [0.40, 0.12, 0.38, 0.10]
-          : bias === 'spd' ? [0.15, 0.30, 0.12, 0.43]
+        const weights = bias === 'atk' ? [0.14, 0.48, 0.12, 0.26]
+          : bias === 'tank' ? [0.42, 0.12, 0.38, 0.08]
+          : bias === 'spd' ? [0.14, 0.30, 0.12, 0.44]
+          : bias === 'support' ? [0.36, 0.14, 0.22, 0.28]
           : [0.25, 0.28, 0.24, 0.23];
         const keys = ['hp', 'atk', 'def', 'spd'];
         const a = { hp: 0, atk: 0, def: 0, spd: 0 };
-        let rem = pts;
+        let rem = Math.max(0, Math.floor(pts));
         for (let i = 0; i < 4; i++) {
-          const v = Math.min(cap, Math.round(pts * weights[i]));
+          const v = Math.min(cap, Math.round(rem > 0 ? Math.max(0, pts) * weights[i] : 0));
           a[keys[i]] = v;
-          rem -= v;
         }
-        for (let i = 0; rem > 0 && i < 120; i++) {
+        let used = a.hp + a.atk + a.def + a.spd;
+        rem = Math.max(0, Math.floor(pts) - used);
+        for (let i = 0; rem > 0 && i < 160; i++) {
           const k = keys[i % 4];
           if (a[k] < cap) { a[k]++; rem--; }
         }
         return a;
+      }
+
+      function arenaAllocForBotUnit(unitId, level, bot) {
+        const cap = (unitId === 'helaine' || unitId === 'ban') ? HERO_STAT_SOFT_CAP : DRAGON_STAT_SOFT_CAP;
+        const maxPts = Math.max(0, (Math.max(1, Number(level) || 1) - 1));
+        const eff = Math.max(0.2, Math.min(1, Number(bot && bot.statEff) || 0.7));
+        const spendPts = Math.round(maxPts * eff);
+        let roleBias = 'bal';
+        if (bot && bot.tier >= 2) {
+          roleBias = ARENA_UNIT_ROLE_BIAS[unitId] || bot.bias || 'bal';
+        } else if (bot && bot.tier === 1) {
+          const seedStr = `${bot.id || ''}:${unitId}`;
+          let hash = 0;
+          for (let i = 0; i < seedStr.length; i++) hash = ((hash * 31) + seedStr.charCodeAt(i)) >>> 0;
+          roleBias = (ARENA_UNIT_ROLE_BIAS[unitId] && (hash % 4 !== 0)) ? ARENA_UNIT_ROLE_BIAS[unitId] : (bot.bias || 'bal');
+        }
+        return arenaAllocByBias(spendPts, cap, roleBias);
       }
 
       function arenaUnitDisplayName(id) {
@@ -196,6 +417,50 @@
         return `./assets/game/fly/${prefix}_${stage}.webp`;
       }
 
+      const arenaPreloadedUrls = new Set();
+      function arenaPreloadAssets() {
+        const urls = [
+          './assets/game/arena/ban_sprite.webp',
+          './assets/game/arena/helaine_sprite.webp',
+          './assets/game/bg/earth_bg.webp',
+          './assets/game/bg/water_bg.webp',
+          './assets/game/bg/fire_bg.webp',
+          './assets/game/bg/lightning_bg_gold.webp'
+        ];
+        Object.values(ARENA_FLY_PREFIX).forEach((prefix) => {
+          urls.push(`./assets/game/fly/${prefix}_0.webp`);
+          urls.push(`./assets/game/fly/${prefix}_1.webp`);
+          urls.push(`./assets/game/fly/${prefix}_2.webp`);
+        });
+        urls.forEach((url) => {
+          if (arenaPreloadedUrls.has(url)) return;
+          arenaPreloadedUrls.add(url);
+          const img = new Image();
+          img.decoding = 'async';
+          img.src = url;
+        });
+      }
+
+      function arenaBindImgFallbacks(rootEl) {
+        if (!rootEl) return;
+        rootEl.querySelectorAll('img').forEach((img) => {
+          if (img.dataset.apFbBound === '1') return;
+          img.dataset.apFbBound = '1';
+          img.addEventListener('error', () => {
+            const cur = img.getAttribute('src') || '';
+            const step = Number(img.dataset.apFbStep || 0);
+            if (step === 0 && /\.webp(\?.*)?$/i.test(cur) && (cur.includes('/fly/') || cur.includes('/arena/'))) {
+              img.dataset.apFbStep = '1';
+              img.setAttribute('src', cur.replace(/\.webp(\?.*)?$/i, '.png'));
+            } else if (step <= 1 && cur) {
+              img.dataset.apFbStep = '2';
+              const clean = cur.split('?')[0];
+              img.setAttribute('src', `${clean}?r=1`);
+            }
+          });
+        });
+      }
+
       function arenaEvoClass(level, isHero) {
         if (isHero) return { cls: 'is-hero', badge: 'HERO' };
         const tier = getDragonTier(level);
@@ -214,12 +479,22 @@
         return { hLv, dLv: avgD };
       }
 
-      function arenaComputeBotCp(bot) {
+      function arenaGetBotLevels(bot) {
         const ref = arenaGetBotLevelRef();
-        const hStats = computeHeroStatsWithSynergy(bot.hero, ref.hLv, arenaAllocByBias(ref.hLv - 1, HERO_STAT_SOFT_CAP, bot.bias), bot.team);
+        const hLv = (bot && Number.isFinite(bot.heroLevel)) ? bot.heroLevel : ref.hLv;
+        const dLvs = (bot && Array.isArray(bot.dragonLevels) && bot.dragonLevels.length === 3)
+          ? bot.dragonLevels
+          : [ref.dLv, ref.dLv, ref.dLv];
+        return { hLv, dLvs };
+      }
+
+      function arenaComputeBotCp(bot) {
+        const { hLv, dLvs } = arenaGetBotLevels(bot);
+        const hStats = computeHeroStatsWithSynergy(bot.hero, hLv, arenaAllocForBotUnit(bot.hero, hLv, bot), bot.team);
         let cp = Math.round(hStats.cp * bot.scale);
-        bot.team.forEach((pid) => {
-          const d = computeDragonStats(pid, ref.dLv, arenaAllocByBias(ref.dLv - 1, DRAGON_STAT_SOFT_CAP, bot.bias));
+        bot.team.forEach((pid, idx) => {
+          const dLv = dLvs[idx] || 1;
+          const d = computeDragonStats(pid, dLv, arenaAllocForBotUnit(pid, dLv, bot));
           cp += Math.round(d.cp * bot.scale);
         });
         return cp;
@@ -1766,11 +2041,12 @@
           });
         });
 
-        const bHStats = computeHeroStatsWithSynergy(bot.hero, ref.hLv, arenaAllocByBias(ref.hLv - 1, HERO_STAT_SOFT_CAP, bot.bias), bot.team);
+        const { hLv: botHLv, dLvs: botDLvs } = arenaGetBotLevels(bot);
+        const bHStats = computeHeroStatsWithSynergy(bot.hero, botHLv, arenaAllocForBotUnit(bot.hero, botHLv, bot), bot.team);
         const bHeroSkin = bot.heroSkin || 'default';
         units.push({
-          uid: 'b_hero', side: 'b', id: bot.hero, isHero: true, slot: 3, level: ref.hLv,
-          skinId: bHeroSkin, art: arenaUnitArt(bot.hero, ref.hLv, true, bHeroSkin),
+          uid: 'b_hero', side: 'b', id: bot.hero, isHero: true, slot: 3, level: botHLv,
+          skinId: bHeroSkin, art: arenaUnitArt(bot.hero, botHLv, true, bHeroSkin),
           maxHp: Math.round(bHStats.hp * bot.scale), hp: Math.round(bHStats.hp * bot.scale),
           atk: Math.round(bHStats.atk * bot.scale), def: Math.round(bHStats.def * bot.scale), spd: Math.round(bHStats.spd * bot.scale),
           shield: 0, rage: 20, cd: 0, atb: Math.random() * 14,
@@ -1778,11 +2054,12 @@
           dmgDone: 0, healDone: 0
         });
         bot.team.forEach((pid, idx) => {
-          const s = computeDragonStats(pid, ref.dLv, arenaAllocByBias(ref.dLv - 1, DRAGON_STAT_SOFT_CAP, bot.bias));
+          const dLv = botDLvs[idx] || 1;
+          const s = computeDragonStats(pid, dLv, arenaAllocForBotUnit(pid, dLv, bot));
           const bSkin = (Array.isArray(bot.teamSkins) && bot.teamSkins[idx]) ? bot.teamSkins[idx] : 'default';
           units.push({
-            uid: `b_d${idx}`, side: 'b', id: pid, isHero: false, slot: idx, level: ref.dLv,
-            skinId: bSkin, art: arenaUnitArt(pid, ref.dLv, false, bSkin),
+            uid: `b_d${idx}`, side: 'b', id: pid, isHero: false, slot: idx, level: dLv,
+            skinId: bSkin, art: arenaUnitArt(pid, dLv, false, bSkin),
             maxHp: Math.round(s.hp * bot.scale), hp: Math.round(s.hp * bot.scale),
             atk: Math.round(s.atk * bot.scale), def: Math.round(s.def * bot.scale), spd: Math.round(s.spd * bot.scale),
             shield: 0, rage: 20, cd: 0, atb: Math.random() * 14,
@@ -2061,6 +2338,63 @@
         bUlti.classList.toggle('ready', canCmd && actor.rage >= 100);
       }
 
+      function arenaScoreTarget(att, tgt, aiLevel) {
+        const em = getElementMultiplier(att.id, tgt.id);
+        const effHp = tgt.hp + tgt.shield;
+        const hpRatio = tgt.hp / Math.max(1, tgt.maxHp);
+        const estDmg = att.atk * (100 / (100 + Math.max(0, tgt.def))) * em * ARENA_DMG_SCALE * (tgt.broken > 0 ? 1.25 : 1);
+        let score = 0;
+        if (em > 1.05) score += 28;
+        else if (em < 0.95) score -= 18;
+        score += (1 - hpRatio) * 32;
+        if (aiLevel === 'master') {
+          if (estDmg * 1.25 >= effHp) score += 75; // Execute lethal target!
+          if (tgt.id === 'helaine') score += 34;   // Snipe enemy healer
+          else if (tgt.id === 'water_dragon' || tgt.id === 'ban' || tgt.id === 'lightning_dragon') score += 22;
+          if (tgt.breakHits === 1 && em > 1.05 && !tgt.broken) score += 42; // Trigger stun break!
+        } else if (aiLevel === 'hard') {
+          if (estDmg * 1.15 >= effHp) score += 48;
+          if (tgt.id === 'helaine') score += 18;
+          if (tgt.breakHits === 1 && em > 1.05 && !tgt.broken) score += 20;
+        }
+        return score;
+      }
+
+      function arenaChooseSmartMove(actor) {
+        const aiLevel = (actor.side === 'b' && arenaState.bot && arenaState.bot.aiLevel) ? arenaState.bot.aiLevel : 'hard';
+        const allies = arenaState.units.filter((u) => u.side === actor.side && u.hp > 0);
+        const minAllyRatio = Math.min(...allies.map((a) => a.hp / Math.max(1, a.maxHp)));
+        const canUlti = actor.rage >= 100;
+        const canSkill = actor.cd === 0;
+
+        if (actor.side === 'b') {
+          if (aiLevel === 'easy') {
+            if (canUlti && Math.random() < 0.58) return 'ulti';
+            if (canSkill && Math.random() < 0.52) return 'skill';
+            return 'basic';
+          }
+          if (aiLevel === 'medium') {
+            if (canUlti && Math.random() < 0.85) return 'ulti';
+            if (canSkill && Math.random() < 0.78) return 'skill';
+            return 'basic';
+          }
+          if (aiLevel === 'master' || aiLevel === 'hard') {
+            if (canUlti) {
+              if (actor.id === 'helaine' && minAllyRatio > (aiLevel === 'master' ? 0.76 : 0.88)) {
+                return canSkill ? 'skill' : 'basic';
+              }
+              return 'ulti';
+            }
+            if (canSkill) {
+              if (actor.id === 'helaine' && minAllyRatio > 0.88 && aiLevel === 'master') return 'basic';
+              return 'skill';
+            }
+            return 'basic';
+          }
+        }
+        return canUlti ? 'ulti' : (canSkill ? 'skill' : 'basic');
+      }
+
       function arenaPickAutoTarget(actor) {
         const enemies = arenaState.units.filter((u) => u.side !== actor.side && u.hp > 0);
         if (!enemies.length) return null;
@@ -2070,8 +2404,25 @@
           const sel = enemies.find((e) => e.uid === arenaState.selectedTargetUid);
           if (sel) return sel;
         }
+        if (actor.side === 'b') {
+          const aiLevel = (arenaState.bot && arenaState.bot.aiLevel) ? arenaState.bot.aiLevel : 'medium';
+          if (aiLevel === 'easy') {
+            return Math.random() < 0.70
+              ? enemies[Math.floor(Math.random() * enemies.length)]
+              : [...enemies].sort((a, b) => b.hp - a.hp)[0];
+          }
+          if (aiLevel === 'medium') {
+            if (Math.random() < 0.45) return enemies[Math.floor(Math.random() * enemies.length)];
+            return [...enemies].sort((a, b) => arenaScoreTarget(actor, b, 'medium') - arenaScoreTarget(actor, a, 'medium'))[0];
+          }
+          const ranked = [...enemies].sort((a, b) => arenaScoreTarget(actor, b, aiLevel) - arenaScoreTarget(actor, a, aiLevel));
+          if (aiLevel === 'master') {
+            return (Math.random() < 0.95 || ranked.length < 2) ? ranked[0] : ranked[1];
+          }
+          return (Math.random() < 0.82 || ranked.length < 2) ? ranked[0] : ranked[1];
+        }
         enemies.sort((a, b) => (a.slot < 2 ? 0 : 1) - (b.slot < 2 ? 0 : 1) || a.hp - b.hp);
-        return Math.random() < 0.72 ? enemies[0] : enemies[Math.floor(Math.random() * enemies.length)];
+        return Math.random() < 0.78 ? enemies[0] : enemies[Math.floor(Math.random() * enemies.length)];
       }
 
       function arenaApplyDamage(att, tgt, mult, suddenMult, isAoe = false, defIgnore = 0) {
@@ -2400,7 +2751,7 @@
           arenaState.waitingForPlayer = true;
           renderArenaActionDock();
         } else {
-          const move = actor.rage >= 100 ? 'ulti' : (actor.cd === 0 ? 'skill' : 'basic');
+          const move = arenaChooseSmartMove(actor);
           arenaSchedule(() => arenaExecuteMove(actor, move), 360);
         }
       }
@@ -2413,8 +2764,12 @@
         const win = pAlive > 0;
         const durSec = Math.max(1, Math.round((Date.now() - arenaState.startedAt) / 1000));
         const goldReward = win ? (arenaState.bot ? arenaState.bot.goldWin : 25) : 8;
+        const pointsReward = win ? (arenaState.bot ? (arenaState.bot.pointsWin || 10) : 10) : 0;
 
         state.gold = (Number(state.gold) || 0) + goldReward;
+        if (win && pointsReward > 0) {
+          state.arenaPoints = Math.max(0, (Number(state.arenaPoints) || 0) + pointsReward);
+        }
         if (win) {
           trackQuestAndAchievements('arena_win', 1);
           try { sound.playAchievement(); } catch (_) {}
@@ -2435,6 +2790,7 @@
         const mvpName = document.getElementById('arMvpName');
         const mvpStat = document.getElementById('arMvpStat');
         const sGold = document.getElementById('arStatGold');
+        const sPoints = document.getElementById('arStatPoints');
         const sTime = document.getElementById('arStatTime');
         const sWins = document.getElementById('arStatWins');
         if (card) card.classList.toggle('defeat', !win);
@@ -2446,6 +2802,7 @@
           mvpStat.textContent = `Hasar: ${fmtNum(mvp.dmgDone)} • Şifa: ${fmtNum(mvp.healDone)}`;
         }
         if (sGold) sGold.textContent = `+${goldReward}G`;
+        if (sPoints) sPoints.textContent = win ? `+${pointsReward}P` : '0P';
         if (sTime) sTime.textContent = `${durSec}s`;
         if (sWins) sWins.textContent = String((state.stats && state.stats.arenaWins) || 0);
         const rankLine = document.getElementById('arRankLine');
@@ -2504,6 +2861,22 @@
           errGeneric: 'Taktik analizi alınamadı. Lütfen daha sonra tekrar dene.',
           close: 'Kapat',
           fight: 'SAVAŞ',
+          aiShort: 'AI Taktik',
+          arenaTitle: '4v4 EJDERHA ARENASI',
+          mySquad: 'TAKIMIM',
+          editSquad: 'DÜZENLE',
+          rivals: 'RAKİPLER',
+          refreshRivals: 'RAKİPLERİ YENİLE',
+          myPoints: 'PUANIM',
+          rewardLabel: 'Ödül',
+          lockTitle: 'ARENA KİLİTLİ',
+          lockDesc: (lv) => `Arenayı aktif etmek için karakterin ve tüm ejderhaların en az <strong>Lv.${lv}</strong> olması gerekir.`,
+          lockedWord: 'Kilitli',
+          lockGoBtn: 'EJDERHALARA GİT',
+          lockToastSub: (lv) => `Karakter ve tüm ejderhalar en az Lv.${lv} olmalı!`,
+          noTicketsTitle: 'Bilet Yetersiz',
+          noTicketsSub: 'Üstteki Arena Bileti kartından reklam ile +1 bilet alabilirsin!',
+          duelStarted: (name) => `${name} ile 4v4 düello başladı!`,
         },
         en: {
           btn: 'AI Tactical Analysis',
@@ -2519,6 +2892,22 @@
           errGeneric: 'Could not load tactical analysis. Please try again later.',
           close: 'Close',
           fight: 'FIGHT',
+          aiShort: 'AI Tactics',
+          arenaTitle: '4v4 DRAGON ARENA',
+          mySquad: 'MY SQUAD',
+          editSquad: 'EDIT',
+          rivals: 'RIVALS',
+          refreshRivals: 'REFRESH RIVALS',
+          myPoints: 'POINTS',
+          rewardLabel: 'Reward',
+          lockTitle: 'ARENA LOCKED',
+          lockDesc: (lv) => `Your hero and all dragons must be at least <strong>Lv.${lv}</strong> to unlock the Arena.`,
+          lockedWord: 'Locked',
+          lockGoBtn: 'GO TO DRAGONS',
+          lockToastSub: (lv) => `Hero and all dragons must be at least Lv.${lv}!`,
+          noTicketsTitle: 'Not Enough Tickets',
+          noTicketsSub: 'Watch an ad in the Arena Ticket banner above to claim +1 ticket!',
+          duelStarted: (name) => `4v4 duel vs ${name} started!`,
         },
         de: {
           btn: 'KI-Taktikanalyse',
@@ -2534,6 +2923,22 @@
           errGeneric: 'Taktikanalyse konnte nicht geladen werden.',
           close: 'Schließen',
           fight: 'KAMPF',
+          aiShort: 'KI-Taktik',
+          arenaTitle: '4v4 DRACHEN-ARENA',
+          mySquad: 'MEIN TEAM',
+          editSquad: 'ÄNDERN',
+          rivals: 'GEGNER',
+          refreshRivals: 'GEGNER NEU',
+          myPoints: 'PUNKTE',
+          rewardLabel: 'Belohnung',
+          lockTitle: 'ARENA GESPERRT',
+          lockDesc: (lv) => `Dein Held und alle Drachen müssen mindestens <strong>Lv.${lv}</strong> sein, um die Arena freizuschalten.`,
+          lockedWord: 'Gesperrt',
+          lockGoBtn: 'ZU DEN DRACHEN',
+          lockToastSub: (lv) => `Held und alle Drachen müssen mindestens Lv.${lv} sein!`,
+          noTicketsTitle: 'Zu wenig Tickets',
+          noTicketsSub: 'Sieh oben im Ticket-Banner ein Video für +1 Arena-Ticket!',
+          duelStarted: (name) => `4v4-Duell gegen ${name} gestartet!`,
         },
         fr: {
           btn: 'Analyse IA',
@@ -2549,6 +2954,22 @@
           errGeneric: 'Impossible de charger l\'analyse tactique.',
           close: 'Fermer',
           fight: 'COMBAT',
+          aiShort: 'Tactique IA',
+          arenaTitle: 'ARÈNE DES DRAGONS 4v4',
+          mySquad: 'MON ÉQUIPE',
+          editSquad: 'MODIFIER',
+          rivals: 'RIVAUX',
+          refreshRivals: 'ACTUALISER',
+          myPoints: 'SCORE',
+          rewardLabel: 'Récompense',
+          lockTitle: 'ARÈNE VERROUILLÉE',
+          lockDesc: (lv) => `Ton héros et tous les dragons doivent atteindre au moins <strong>Niv.${lv}</strong> pour débloquer l’Arène.`,
+          lockedWord: 'Verrouillé',
+          lockGoBtn: 'VOIR LES DRAGONS',
+          lockToastSub: (lv) => `Le héros et tous les dragons doivent être au moins Niv.${lv} !`,
+          noTicketsTitle: 'Tickets insuffisants',
+          noTicketsSub: 'Regarde une pub dans la bannière ci-dessus pour +1 ticket !',
+          duelStarted: (name) => `Duel 4v4 contre ${name} lancé !`,
         },
       };
 
@@ -2570,9 +2991,29 @@
        * Replace the internals with Android AdMob rewarded ad callback later;
        * resolves true ONLY if the ad completes uninterrupted.
        */
-      function triggerRewardedAd() {
-        if (arenaAdInProgress) return Promise.resolve(false);
+      async function triggerRewardedAd(opts) {
+        if (state && state.noAdsPurchased) return true;
+        if (arenaAdInProgress) return false;
         arenaAdInProgress = true;
+        const admob = window.dragonsAdMob;
+        if (admob && typeof admob.isNative === 'function' && admob.isNative()) {
+          try {
+            const res = await admob.showRewarded((opts && opts.placement) || 'arena');
+            if (res && res.handled) {
+              arenaAdInProgress = false;
+              if (!res.rewarded && typeof showToast === 'function') {
+                const msg = res.error === 'not_loaded'
+                  ? 'Reklam şu an hazır değil, birazdan tekrar dene.'
+                  : 'Ödül için reklamı sonuna kadar izlemelisin.';
+                showToast('REKLAM', msg);
+              }
+              return Boolean(res.rewarded);
+            }
+          } catch {
+            arenaAdInProgress = false;
+            return false;
+          }
+        }
         const { t } = getTacticsLocale();
         const overlay = document.getElementById('rewardedAdOverlay');
         const badgeEl = document.getElementById('radBadgeText');
@@ -2587,9 +3028,9 @@
           return Promise.resolve(false);
         }
 
-        if (badgeEl) badgeEl.textContent = t.adBadge;
-        if (titleEl) titleEl.textContent = t.modalTitle;
-        if (subEl) subEl.textContent = t.adSub;
+        if (badgeEl) badgeEl.textContent = (opts && opts.badge) ? opts.badge : t.adBadge;
+        if (titleEl) titleEl.textContent = (opts && opts.title) ? opts.title : t.modalTitle;
+        if (subEl) subEl.textContent = (opts && opts.sub) ? opts.sub : t.adSub;
         cancelBtn.textContent = t.adCancel;
         barEl.style.width = '0%';
         countEl.textContent = '2s';
@@ -2660,10 +3101,11 @@
         const pHeroId = state.selectedHero === 'ban' ? 'ban' : 'helaine';
         const pTeam = state.pvpTeam.slice(0, 3);
         const pHStats = computeHeroStatsWithSynergy(pHeroId, state.heroLevel, state.heroAlloc, pTeam);
+        const { hLv: botHLv, dLvs: botDLvs } = arenaGetBotLevels(bot);
         const bHStats = computeHeroStatsWithSynergy(
           bot.hero,
-          ref.hLv,
-          arenaAllocByBias(ref.hLv - 1, HERO_STAT_SOFT_CAP, bot.bias),
+          botHLv,
+          arenaAllocForBotUnit(bot.hero, botHLv, bot),
           bot.team
         );
         const { code } = getTacticsLocale();
@@ -2697,20 +3139,21 @@
           }),
           enemyHero: {
             id: bot.hero === 'ban' ? 'ban' : 'helaine',
-            level: ref.hLv,
+            level: botHLv,
             hp: Math.round(bHStats.hp * bot.scale),
             atk: Math.round(bHStats.atk * bot.scale),
             def: Math.round(bHStats.def * bot.scale),
             spd: Math.round(bHStats.spd * bot.scale),
             synergyActive: Boolean(bHStats.synergyActive),
           },
-          enemyDragons: bot.team.slice(0, 3).map((pid) => {
-            const s = computeDragonStats(pid, ref.dLv, arenaAllocByBias(ref.dLv - 1, DRAGON_STAT_SOFT_CAP, bot.bias));
+          enemyDragons: bot.team.slice(0, 3).map((pid, idx) => {
+            const dLv = botDLvs[idx] || 1;
+            const s = computeDragonStats(pid, dLv, arenaAllocForBotUnit(pid, dLv, bot));
             return {
               id: pid,
               name: tDragonNames[pid] || pid,
               element: DRAGON_ELEMENT_KEY[pid] || 'Unknown',
-              level: ref.dLv,
+              level: dLv,
               hp: Math.round(s.hp * bot.scale),
               atk: Math.round(s.atk * bot.scale),
               def: Math.round(s.def * bot.scale),
@@ -2796,70 +3239,349 @@
         if (target) startArenaBattle(target);
       });
 
+      function buildArenaVsEmblemSvg() {
+        return `
+          <svg class="avb-vs-svg" viewBox="0 0 220 180" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+              <linearGradient id="vsSilvBright" x1="20" y1="28" x2="148" y2="146" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#ffffff"/>
+                <stop offset="32%" stop-color="#d9eef9"/>
+                <stop offset="68%" stop-color="#8eb2c7"/>
+                <stop offset="100%" stop-color="#4e6f84"/>
+              </linearGradient>
+              <linearGradient id="vsSilvMid" x1="18" y1="40" x2="112" y2="148" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#edf9ff"/>
+                <stop offset="48%" stop-color="#9cc0d4"/>
+                <stop offset="100%" stop-color="#45657a"/>
+              </linearGradient>
+              <linearGradient id="vsSilvDark" x1="40" y1="60" x2="140" y2="140" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#7fa1b5"/>
+                <stop offset="55%" stop-color="#466375"/>
+                <stop offset="100%" stop-color="#1e313e"/>
+              </linearGradient>
+              <linearGradient id="vsGoldBright" x1="88" y1="48" x2="198" y2="168" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#fff8c4"/>
+                <stop offset="28%" stop-color="#ffd966"/>
+                <stop offset="65%" stop-color="#df9a1f"/>
+                <stop offset="100%" stop-color="#9b5f08"/>
+              </linearGradient>
+              <linearGradient id="vsGoldMid" x1="115" y1="52" x2="180" y2="160" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#ffed99"/>
+                <stop offset="50%" stop-color="#e3a62e"/>
+                <stop offset="100%" stop-color="#8a5205"/>
+              </linearGradient>
+              <linearGradient id="vsGoldDark" x1="72" y1="88" x2="188" y2="170" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#c9891b"/>
+                <stop offset="55%" stop-color="#7e4a07"/>
+                <stop offset="100%" stop-color="#3c2002"/>
+              </linearGradient>
+            </defs>
+
+            <!-- Sculpted 3D Metallic Silver V with sweeping top-right blade -->
+            <g class="avb-vs-v">
+              <!-- Outer dark steel shell -->
+              <path d="M18 52 L68 52 L57 67 L73 108 L99 58 L148 16 L120 63 L80 144 L63 144 L36 74 L22 57 Z" fill="#172a36" stroke="#0d1921" stroke-width="2.4" stroke-linejoin="round"/>
+              <!-- Left serif top bright bevel -->
+              <polygon points="22,55 64,55 54,67 34,64" fill="url(#vsSilvBright)"/>
+              <!-- Left serif underside shadow -->
+              <polygon points="34,64 54,67 42,76 26,59" fill="url(#vsSilvDark)"/>
+              <!-- Left stem outer bright chrome facet -->
+              <polygon points="54,67 42,76 66,141 72,118" fill="url(#vsSilvMid)"/>
+              <!-- Left stem inner dark steel facet -->
+              <polygon points="54,67 72,118 73,108 64,55" fill="url(#vsSilvDark)"/>
+              <!-- V vertex & inner shaded face -->
+              <polygon points="73,108 72,118 66,141 79,141 117,62 98,64" fill="url(#vsSilvDark)"/>
+              <!-- Right sweeping blade upper razor facet -->
+              <polygon points="73,108 99,60 145,19 109,62 79,134" fill="url(#vsSilvBright)"/>
+              <!-- Right sweeping blade lower steel facet -->
+              <polygon points="109,62 145,19 117,62 79,141 79,134" fill="url(#vsSilvMid)"/>
+              <!-- Crisp ridge specular highlights -->
+              <path d="M54 67 L72 118 L109 62 L145 19" stroke="#ffffff" stroke-opacity="0.88" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+              <path d="M22 55 L64 55" stroke="#ffffff" stroke-opacity="0.82" stroke-width="1.2" stroke-linecap="round"/>
+            </g>
+
+            <!-- Sculpted 3D Metallic Gold S with sweeping bottom-left blade -->
+            <g class="avb-vs-s">
+              <!-- Outer dark bronze shell (separated cleanly along diagonal seam from V) -->
+              <path d="M126 62 C131 52 144 48 164 48 L199 48 L178 76 L151 74 C139 74 134 78 135 83 C136 89 147 93 161 99 C179 106 186 117 180 132 C173 146 155 153 128 152 L106 150 L66 170 L98 112 L106 118 C113 126 123 129 135 129 C145 129 151 125 152 120 C153 114 145 110 131 104 C114 97 108 86 114 73 Z" fill="#3a1e02" stroke="#221001" stroke-width="2.4" stroke-linejoin="round"/>
+              <!-- Top bar bright gold bevel -->
+              <polygon points="132,52 194,51 177,63 139,63" fill="url(#vsGoldBright)"/>
+              <!-- Top bar right fold shadow -->
+              <polygon points="194,51 177,63 175,72 180,73" fill="url(#vsGoldDark)"/>
+              <!-- Main S mid-gold body -->
+              <path d="M139 63 C127 63 120 68 119 77 C118 87 129 93 147 100 C165 107 173 116 168 128 C163 139 148 145 127 145 L112 144 L108 129 L129 131 C146 131 156 126 157 118 C158 110 148 105 131 98 C114 91 109 82 114 71 C119 59 130 53 146 52 Z" fill="url(#vsGoldMid)"/>
+              <!-- Lower curved bronze shadow bevel -->
+              <path d="M150 96 C168 103 177 114 173 129 C169 142 153 149 127 149 L106 147 L69 167 L110 139 C119 142 129 143 140 142 C154 140 163 134 166 125 C168 115 160 107 144 101 Z" fill="url(#vsGoldDark)"/>
+              <!-- Sweeping bottom-left blade upper bright edge -->
+              <polygon points="99,115 104,129 93,142 69,167" fill="url(#vsGoldBright)"/>
+              <!-- Sweeping bottom-left blade lower gold plane -->
+              <polygon points="104,129 112,144 106,147 69,167 93,142" fill="url(#vsGoldMid)"/>
+              <!-- Spine & blade razor specular highlights -->
+              <path d="M142 62 C131 63 124 68 124 75 C124 83 135 89 151 95 C167 101 174 111 170 123 C167 131 160 137 149 140" stroke="#fff7bc" stroke-width="2" stroke-linecap="round" opacity="0.88"/>
+              <path d="M99 115 L69 167" stroke="#fffacc" stroke-width="1.6" stroke-linecap="round" opacity="0.95"/>
+              <path d="M132 52 L194 51" stroke="#fffacc" stroke-width="1.5" stroke-linecap="round" opacity="0.9"/>
+            </g>
+          </svg>
+        `;
+      }
+
       function renderArenaPicker() {
         ensureValidTeam();
         ensureDailyMeta();
-        const tCount = document.getElementById('apTicketCount');
-        if (tCount) tCount.textContent = state.adminUnlocked ? '∞' : String(Number(state.pvpTickets) || 0);
+        const t = tr();
+        const { t: tacT } = getTacticsLocale();
+        const apTitleEl = document.getElementById('apTitleText');
+        if (apTitleEl) apTitleEl.textContent = tacT.arenaTitle;
+        const apSquadEl = document.getElementById('apMySquadLabel');
+        if (apSquadEl) apSquadEl.textContent = tacT.mySquad;
+        const apEditSpan = document.querySelector('#apEditSquadBtn span');
+        if (apEditSpan) apEditSpan.textContent = tacT.editSquad;
+        const apRivalsEl = document.getElementById('apRivalsTitleText');
+        if (apRivalsEl) apRivalsEl.textContent = tacT.rivals;
+
+        const banner = document.getElementById('apTicketBanner');
+        if (banner) {
+          const dailyTickets = Math.max(PVP_DAILY_FREE_TICKETS, Math.min(PVP_TICKET_AD_MAX, Number(state.pvpDailyAllowance) || PVP_DAILY_FREE_TICKETS));
+          const heldTickets = Number(state.pvpTickets) || 0;
+          const adDisabled = dailyTickets >= PVP_TICKET_AD_MAX;
+          let pipsHtml = '';
+          for (let i = 0; i < PVP_TICKET_AD_MAX; i++) {
+            const cls = i < dailyTickets ? (i >= PVP_DAILY_FREE_TICKETS ? 'bonus' : 'filled') : '';
+            pipsHtml += `<span class="ticket-pip ${cls}"></span>`;
+          }
+          banner.innerHTML = `
+            <div class="q-section q-section-arena">
+              <div class="arena-vs-bg" aria-hidden="true">
+                <img class="avb-banner-art" src="./assets/game/arena/arena_ticket_banner_bg.jpg" alt="" />
+                <div class="avb-scrim"></div>
+              </div>
+              <div class="q-sec-head ap-tb-head">
+                <span class="q-sec-title">${qfSvg('ticket', 16)} ${t.pvpTicketTitle}</span>
+              </div>
+              <div class="ticket-card ap-tb-body">
+                <div class="ticket-info">
+                  <div class="ticket-count-row">
+                    <span class="ticket-big">${state.adminUnlocked ? '∞' : heldTickets}</span>
+                    <span class="ticket-cap">/ ${PVP_TICKET_AD_MAX}</span>
+                  </div>
+                  <div class="ticket-sub">${t.pvpTicketSub}</div>
+                </div>
+              </div>
+              <div class="ap-tb-foot">
+                <div class="ticket-pips">${pipsHtml}</div>
+                <div class="ap-tb-right">
+                  <div class="ap-points-badge">${tacT.myPoints} : <strong>${fmtNum(Number(state.arenaPoints) || 0)}</strong></div>
+                  <button id="apTicketAdBtn" class="ap-ticket-ad-btn" type="button" ${adDisabled ? 'disabled' : ''}>
+                    <span class="tad-top">
+                      ${adDisabled ? '' : `<svg class="tad-play-ico" width="15" height="11" viewBox="0 0 24 18" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M3.2 1H20.8C22.567 1 24 2.343 24 4V14C24 15.657 22.567 17 20.8 17H3.2C1.433 17 0 15.657 0 14V4C0 2.343 1.433 1 3.2 1ZM2.5 3V5.3H4.8V3H2.5ZM2.5 7.85V10.15H4.8V7.85H2.5ZM2.5 12.7V15H4.8V12.7H2.5ZM19.2 3V5.3H21.5V3H19.2ZM19.2 7.85V10.15H21.5V7.85H19.2ZM19.2 12.7V15H21.5V12.7H19.2ZM9.4 4.9L16.2 9L9.4 13.1V4.9Z"/></svg>`}
+                      <span>${adDisabled ? t.pvpTicketMax : t.pvpTicketAdBtn}</span>
+                    </span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+
+          const adBtn = document.getElementById('apTicketAdBtn');
+          if (adBtn && !adDisabled) {
+            adBtn.addEventListener('click', async () => {
+              const curDaily = Math.max(PVP_DAILY_FREE_TICKETS, Math.min(PVP_TICKET_AD_MAX, Number(state.pvpDailyAllowance) || PVP_DAILY_FREE_TICKETS));
+              if (curDaily >= PVP_TICKET_AD_MAX) return;
+              const { t: tacT } = getTacticsLocale();
+              const ok = await triggerRewardedAd({
+                badge: tacT.adBadge,
+                title: t.pvpTicketAdBtn,
+                sub: t.pvpTicketAdSub
+              });
+              if (!ok) return;
+              state.pvpDailyAllowance = Math.min(PVP_TICKET_AD_MAX, (Number(state.pvpDailyAllowance) || PVP_DAILY_FREE_TICKETS) + 1);
+              state.pvpTickets = Math.min(PVP_TICKET_BONUS_CAP, (Number(state.pvpTickets) || 0) + 1);
+              saveProgress();
+              sound.playCoin();
+              showToast(t.pvpTicketAdded, `${state.pvpDailyAllowance} / ${PVP_TICKET_AD_MAX}`);
+              renderArenaPicker();
+            });
+          }
+        }
 
         const pHeroId = state.selectedHero === 'ban' ? 'ban' : 'helaine';
         const pTeam = state.pvpTeam.slice(0, 3);
         const myCp = computeSquadCp(pTeam);
         const thumbs = document.getElementById('apMySquadThumbs');
         if (thumbs) {
-          const imgs = [arenaUnitArt(pHeroId, state.heroLevel, true)]
-            .concat(pTeam.map((pid) => arenaUnitArt(pid, getDragonRecord(pid).level, false)));
-          thumbs.innerHTML = imgs.map((s) => `<img src="${s}" alt="" referrerpolicy="no-referrer" />`).join('');
+          const heroThumb = `<div class="ap-sq-slot is-hero"><img src="${arenaUnitArt(pHeroId, state.heroLevel, true)}" alt="" loading="eager" decoding="async" /></div>`;
+          const dragonThumbs = pTeam.map((pid) => `<div class="ap-sq-slot"><img src="${arenaUnitArt(pid, getDragonRecord(pid).level, false)}" alt="" loading="eager" decoding="async" /></div>`).join('');
+          const emptyCount = Math.max(0, 3 - pTeam.length);
+          const emptyThumbs = Array.from({ length: emptyCount }, () =>
+            `<button class="ap-sq-slot is-empty" type="button" data-open-team-edit="1" aria-label="${tacT.editSquad}" title="${tacT.editSquad}">+</button>`
+          ).join('');
+          const thumbsKey = `${pHeroId}:${state.heroLevel}|${pTeam.map((pid) => `${pid}:${getDragonRecord(pid).level}`).join(',')}|e${emptyCount}|${state.lang || 'tr'}`;
+          if (thumbs.dataset.renderKey !== thumbsKey) {
+            thumbs.dataset.renderKey = thumbsKey;
+            thumbs.innerHTML = heroThumb + dragonThumbs + emptyThumbs;
+            arenaBindImgFallbacks(thumbs);
+            thumbs.querySelectorAll('[data-open-team-edit]').forEach((btn) => {
+              btn.addEventListener('click', () => {
+                closeArenaOverlay();
+                if (typeof openAlbumOverlay === 'function') {
+                  openAlbumOverlay();
+                  if (typeof setSanctumTab === 'function') setSanctumTab('team');
+                }
+              });
+            });
+          }
         }
+        const myHeroLv = Math.max(1, Math.min(100, Number(state.heroLevel) || 1));
+        const lvlEl = document.getElementById('apMySquadLvl');
+        if (lvlEl) lvlEl.textContent = `Lv.${myHeroLv}`;
         const cpEl = document.getElementById('apMySquadCp');
-        if (cpEl) cpEl.textContent = `CP ${fmtNum(myCp)}`;
+        if (cpEl) cpEl.innerHTML = `CP <strong>${fmtNum(myCp)}</strong>`;
+
+        const lockStatus = getArenaUnlockStatus();
+        const lockEl = document.getElementById('apLockOverlay');
+        if (lockEl) {
+          if (!lockStatus.unlocked) {
+            lockEl.hidden = false;
+            lockEl.innerHTML = `
+              <div class="ap-lock-card">
+                <div class="ap-lock-icon" aria-hidden="true">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+                    <rect x="4" y="11" width="16" height="10" rx="2.5" fill="rgba(247,197,72,0.2)" stroke="#f7c548" stroke-width="2"/>
+                    <path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="#ffe599" stroke-width="2" stroke-linecap="round"/>
+                    <circle cx="12" cy="16" r="1.4" fill="#ffe599"/>
+                  </svg>
+                </div>
+                <div class="ap-lock-title">${tacT.lockTitle}</div>
+                <div class="ap-lock-desc">${tacT.lockDesc(ARENA_UNLOCK_MIN_LEVEL)}</div>
+                <div class="ap-lock-reqs">
+                  ${lockStatus.reqs.map((r) => `
+                    <div class="ap-lock-req ${r.ok ? 'ok' : 'need'}">
+                      <span class="alr-name">${r.name}</span>
+                      <span class="alr-lv">${r.unlocked ? `Lv.${r.level}/${ARENA_UNLOCK_MIN_LEVEL}` : tacT.lockedWord}</span>
+                      <span class="alr-mark">${r.ok ? '✓' : '✕'}</span>
+                    </div>
+                  `).join('')}
+                </div>
+                <button id="apLockGoBtn" class="ap-lock-btn" type="button">${tacT.lockGoBtn}</button>
+              </div>
+            `;
+            document.getElementById('apLockGoBtn')?.addEventListener('click', () => {
+              closeArenaOverlay();
+              if (typeof openAlbumOverlay === 'function') {
+                openAlbumOverlay();
+                if (typeof setSanctumTab === 'function') setSanctumTab('dragons');
+              }
+            });
+          } else {
+            lockEl.hidden = true;
+            lockEl.innerHTML = '';
+          }
+        }
 
         const list = document.getElementById('apBotList');
         if (!list) return;
-        const { t: tacT } = getTacticsLocale();
-        const ref = arenaGetBotLevelRef();
+        const lineup = arenaGetCurrentLineup();
         const usedToday = Math.max(0, Number(state.aiTacticsUsedToday) || 0);
         const aiLeft = Math.max(0, AI_TACTICS_DAILY_LIMIT - usedToday);
         const aiCapReached = aiLeft <= 0;
         const swordSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19L19 5M19 5H14M19 5V10M19 19L5 5M5 5H10M5 5V10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-        const sparkSvg = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3L14.6 9.4L21 12L14.6 14.6L12 21L9.4 14.6L3 12L9.4 9.4L12 3Z" stroke="currentColor" stroke-width="2" fill="currentColor" fill-opacity="0.22" stroke-linejoin="round"/></svg>`;
+        const sparkSvg = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3L14.6 9.4L21 12L14.6 14.6L12 21L9.4 14.6L3 12L9.4 9.4L12 3Z" stroke="currentColor" stroke-width="2" fill="currentColor" fill-opacity="0.25" stroke-linejoin="round"/></svg>`;
 
-        list.innerHTML = ARENA_BOTS.slice(0, 4).map((bot) => {
+        const aiShortLabel = tacT.aiShort;
+
+        const tierBgAssets = [
+          './assets/game/bg/earth_bg.webp',
+          './assets/game/bg/water_bg.webp',
+          './assets/game/bg/fire_bg.webp',
+          './assets/game/bg/lightning_bg_gold.webp'
+        ];
+        const fightFrameSvg = `<svg class="ap-fight-frame" viewBox="0 0 140 42" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M9 3 H131 Q131 9 137 9 V33 Q131 33 131 39 H9 Q9 33 3 33 V9 Q9 9 9 3 Z" fill="none" stroke="rgba(255,228,144,0.88)" stroke-width="1.6"/>
+          <path d="M12 6 H128 Q128 11.5 134 11.5 V30.5 Q128 30.5 128 36 H12 Q12 30.5 6 30.5 V11.5 Q12 11.5 12 6 Z" fill="none" stroke="rgba(255,244,196,0.42)" stroke-width="0.9"/>
+        </svg>`;
+        const swordCrestSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19L19 5M19 5H14M19 5V10M19 19L5 5M5 5H10M5 5V10" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+        const aiPlaySvg = `<svg class="ai-ico" width="14" height="10.5" viewBox="0 0 24 18" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M3.2 1H20.8C22.567 1 24 2.343 24 4V14C24 15.657 22.567 17 20.8 17H3.2C1.433 17 0 15.657 0 14V4C0 2.343 1.433 1 3.2 1ZM2.5 3V5.3H4.8V3H2.5ZM2.5 7.85V10.15H4.8V7.85H2.5ZM2.5 12.7V15H4.8V12.7H2.5ZM19.2 3V5.3H21.5V3H19.2ZM19.2 7.85V10.15H21.5V7.85H19.2ZM19.2 12.7V15H21.5V12.7H19.2ZM9.4 4.9L16.2 9L9.4 13.1V4.9Z"/></svg>`;
+
+        const renderKey = [
+          lockStatus.unlocked ? 1 : 0,
+          aiLeft,
+          myCp,
+          state.lang || 'tr',
+          ...lineup.map((bot) => {
+            const { hLv, dLvs } = arenaGetBotLevels(bot);
+            const bCp = arenaComputeBotCp(bot);
+            const aiUsed = arenaAiUsedBotIds.has(bot.id) ? 1 : 0;
+            return `${bot.id}:${hLv}:${dLvs.join('-')}:${bCp}:${bot.goldWin}:${bot.pointsWin}:${aiUsed}`;
+          })
+        ].join('|');
+
+        if (list.dataset.renderKey === renderKey && list.children.length === lineup.length) {
+          return;
+        }
+        list.dataset.renderKey = renderKey;
+
+        list.innerHTML = lineup.map((bot) => {
+          const { hLv, dLvs } = arenaGetBotLevels(bot);
           const bCp = arenaComputeBotCp(bot);
           const aiUsed = arenaAiUsedBotIds.has(bot.id);
-          const aiDisabled = aiUsed || aiCapReached;
-          const aiLabel = aiCapReached ? tacT.btnLimit : (aiUsed ? tacT.btnUsed : tacT.btn);
-          const unitImgs = `<div class="ap-bot-unit hero"><img src="${arenaUnitArt(bot.hero, ref.hLv, true)}" alt="" referrerpolicy="no-referrer" /></div>` +
-            bot.team.map((pid) => `<div class="ap-bot-unit"><img src="${arenaUnitArt(pid, ref.dLv, false)}" alt="" referrerpolicy="no-referrer" /></div>`).join('');
+          const aiDisabled = aiUsed || aiCapReached || !lockStatus.unlocked;
+          const cpRiskCls = bCp > myCp * 1.15 ? ' is-danger' : (bCp > myCp ? ' is-warn' : '');
+          const bgSrc = tierBgAssets[bot.tier] || tierBgAssets[0];
+          const unitImgs = `<div class="ap-bot-unit hero"><img src="${arenaUnitArt(bot.hero, hLv, true)}" alt="" loading="eager" decoding="async" /></div>` +
+            bot.team.map((pid, idx) => `<div class="ap-bot-unit"><img src="${arenaUnitArt(pid, dLvs[idx] || 1, false)}" alt="" loading="eager" decoding="async" /></div>`).join('');
           return `
-            <div class="ap-bot-card" style="--card-accent:${bot.accent || '#f0ba52'};--card-glow:${bot.glow || 'rgba(242,186,82,0.18)'}">
-              <div>
+            <div class="ap-bot-card tier-${bot.tier}">
+              <div class="ap-card-fx" aria-hidden="true">
+                <img class="ap-card-bg-img" src="${bgSrc}" alt="" decoding="async" />
+                <div class="ap-card-aura"></div>
+              </div>
+              <div class="ap-bot-left">
                 <div class="ap-bot-head">
                   <span class="ap-bot-name">${bot.name}</span>
-                  <span class="ap-bot-lvl">LV.${ref.hLv}</span>
+                  <span class="ap-bot-lvl">Lv.${hLv}</span>
+                  <span class="ap-bot-cp${cpRiskCls}">CP <strong>${fmtNum(bCp)}</strong></span>
                 </div>
-                <div class="ap-bot-row">
-                  ${unitImgs}
-                  <span class="ap-bot-cp">CP <strong>${fmtNum(bCp)}</strong></span>
-                </div>
+                <div class="ap-bot-units">${unitImgs}</div>
+              </div>
+              <div class="ap-bot-reward" aria-label="${tacT.rewardLabel}">
+                <span class="ap-rew-gold">+${bot.goldWin} G</span>
+                <span class="ap-rew-pts">+${bot.pointsWin} P</span>
               </div>
               <div class="ap-card-actions">
-                <button class="ap-fight-btn" type="button" data-arena-bot="${bot.id}">
-                  <span class="btn-line">${swordSvg}<span>${tacT.fight}</span></span>
-                  <span class="rew">+${bot.goldWin} G</span>
+                <button class="ap-fight-btn" type="button" data-arena-bot="${bot.id}" ${lockStatus.unlocked ? '' : 'disabled'}>
+                  <span class="ap-btn-fx" aria-hidden="true"><img src="${bgSrc}" alt="" decoding="async" /></span>
+                  ${fightFrameSvg}
+                  <span class="btn-line">${swordCrestSvg}<span>${tacT.fight}</span></span>
                 </button>
-                <button class="ap-ai-btn" type="button" data-arena-ai="${bot.id}" ${aiDisabled ? 'disabled' : ''}>
-                  ${sparkSvg}<span>${aiLabel}</span><span class="ai-quota">${aiLeft}/${AI_TACTICS_DAILY_LIMIT}</span>
+                <button class="ap-ai-btn" type="button" data-arena-ai="${bot.id}" title="${aiCapReached ? tacT.btnLimit : (aiUsed ? tacT.btnUsed : tacT.btn)}" ${aiDisabled ? 'disabled' : ''}>
+                  ${aiPlaySvg}<span>${aiShortLabel}</span><span class="ai-sep" aria-hidden="true">|</span><span class="ai-quota">${aiLeft}/${AI_TACTICS_DAILY_LIMIT}</span>
                 </button>
               </div>
             </div>
           `;
         }).join('');
 
+        arenaBindImgFallbacks(list);
+        // Auto-scale wide nicknames (e.g. "WWWWWWWWW") so full name fits beside Lv. and CP without clipping
+        const fitArenaBotNames = () => {
+          list.querySelectorAll('.ap-bot-head').forEach((head) => {
+            const nameEl = head.querySelector('.ap-bot-name');
+            if (!nameEl) return;
+            nameEl.style.fontSize = '';
+            const basePx = parseFloat(window.getComputedStyle(nameEl).fontSize) || 13;
+            let cur = basePx;
+            while (nameEl.scrollWidth > nameEl.clientWidth + 1 && cur > 8.5) {
+              cur = Math.max(8.5, cur - 0.5);
+              nameEl.style.fontSize = `${cur}px`;
+            }
+          });
+        };
+        requestAnimationFrame(fitArenaBotNames);
+
         list.querySelectorAll('[data-arena-bot]').forEach((btn) => {
           btn.addEventListener('click', () => {
             const bid = btn.getAttribute('data-arena-bot');
-            const bot = ARENA_BOTS.find((b) => b.id === bid);
+            const bot = lineup.find((b) => b.id === bid);
             if (bot) {
               closeAiTacticsModal();
               startArenaBattle(bot);
@@ -2870,15 +3592,21 @@
         list.querySelectorAll('[data-arena-ai]').forEach((btn) => {
           btn.addEventListener('click', () => {
             const bid = btn.getAttribute('data-arena-ai');
-            const bot = ARENA_BOTS.find((b) => b.id === bid);
+            const bot = lineup.find((b) => b.id === bid);
             if (bot) requestAiTacticalAnalysis(bot);
           });
         });
       }
 
       function startArenaBattle(bot) {
+        const { t: tacT } = getTacticsLocale();
+        const unlock = getArenaUnlockStatus();
+        if (!unlock.unlocked) {
+          showToast(tacT.lockTitle, tacT.lockToastSub(ARENA_UNLOCK_MIN_LEVEL));
+          return;
+        }
         if (!state.adminUnlocked && (Number(state.pvpTickets) || 0) <= 0) {
-          showToast('Bilet Yetersiz', 'Günlük sekmesinden reklam ile Arena bileti alabilirsin!');
+          showToast(tacT.noTicketsTitle, tacT.noTicketsSub);
           return;
         }
         if (!state.adminUnlocked) {
@@ -2901,7 +3629,7 @@
         arenaState.waitingForPlayer = false;
         arenaState.startedAt = Date.now();
         arenaState.active = true;
-        arenaState.lastLog = `${bot.name} ile 4v4 düello başladı!`;
+        arenaState.lastLog = tacT.duelStarted(bot.name);
         arenaVfx.start();
         arenaCameraReset();
         arenaHideSkillTooltip();
@@ -2919,7 +3647,85 @@
         });
       }
 
+      const ARENA_REFRESH_DAILY_LIMIT = 3;
+      const ARENA_REFRESH_COOLDOWN_MS = 2 * 60 * 60 * 1000;
+      const ARENA_REFRESH_ICON_SVG = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8M21 3v5h-5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      const ARENA_CLOCK_ICON_SVG = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2.2"/><path d="M12 7v5l3.5 2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      let arenaRefreshTickerId = null;
+
+      function arenaFormatCountdown(ms) {
+        const totalSec = Math.max(0, Math.ceil(ms / 1000));
+        const h = Math.floor(totalSec / 3600);
+        const m = Math.floor((totalSec % 3600) / 60);
+        const s = totalSec % 60;
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+
+      function getArenaRefreshStatus() {
+        const prevDay = state.pvpTicketDate;
+        if (typeof ensureDailyMeta === 'function') ensureDailyMeta();
+        const dayRolled = Boolean(prevDay && prevDay !== state.pvpTicketDate);
+        const now = typeof getServerNowMs === 'function' ? getServerNowMs() : Date.now();
+        const used = Math.max(0, Math.min(ARENA_REFRESH_DAILY_LIMIT, Number(state.arenaRefreshUsedToday) || 0));
+        if (used >= ARENA_REFRESH_DAILY_LIMIT) {
+          const resetMs = typeof getNextDailyResetMs === 'function' ? getNextDailyResetMs(now) : (now + ARENA_REFRESH_COOLDOWN_MS);
+          return { canRefresh: false, remainingMs: Math.max(0, resetMs - now), exhausted: true, used, dayRolled };
+        }
+        const nextAt = Math.max(0, Number(state.arenaRefreshNextAt) || 0);
+        if (nextAt > now) {
+          return { canRefresh: false, remainingMs: Math.max(0, nextAt - now), exhausted: false, used, dayRolled };
+        }
+        return { canRefresh: true, remainingMs: 0, exhausted: false, used, dayRolled };
+      }
+
+      function syncArenaRefreshBtn() {
+        const btn = document.getElementById('apRefreshBtn');
+        if (!btn) return;
+        const st = getArenaRefreshStatus();
+        if (st.dayRolled) {
+          renderArenaPicker();
+          return;
+        }
+        if (st.canRefresh) {
+          const { t: tacT } = getTacticsLocale();
+          btn.disabled = false;
+          btn.innerHTML = `${ARENA_REFRESH_ICON_SVG}<span>${tacT.refreshRivals}</span>`;
+        } else {
+          btn.disabled = true;
+          btn.innerHTML = `${ARENA_CLOCK_ICON_SVG}<span class="ap-ref-timer">${arenaFormatCountdown(st.remainingMs)}</span>`;
+        }
+      }
+
+      function stopArenaRefreshTicker() {
+        if (arenaRefreshTickerId !== null) {
+          clearInterval(arenaRefreshTickerId);
+          arenaRefreshTickerId = null;
+        }
+      }
+
+      function startArenaRefreshTicker() {
+        stopArenaRefreshTicker();
+        syncArenaRefreshBtn();
+        arenaRefreshTickerId = setInterval(() => {
+          const ov = document.getElementById('arenaOverlay');
+          const pv = document.getElementById('arenaPickerView');
+          if (!ov || !ov.classList.contains('active') || !pv || pv.classList.contains('hidden')) {
+            stopArenaRefreshTicker();
+            return;
+          }
+          syncArenaRefreshBtn();
+        }, 1000);
+      }
+
       function openArenaPicker() {
+        const unlock = getArenaUnlockStatus();
+        if (!unlock.unlocked) {
+          const { t: tacT } = getTacticsLocale();
+          sound.unlock();
+          sound.playInvalid();
+          showToast(tacT.lockTitle, tacT.lockToastSub(ARENA_UNLOCK_MIN_LEVEL));
+          return;
+        }
         sound.unlock();
         sound.playPickup();
         arenaClearTimers();
@@ -2928,6 +3734,7 @@
         arenaHideSkillTooltip();
         closeAiTacticsModal();
         arenaAiUsedBotIds.clear();
+        if (!arenaCurrentLineup || arenaCurrentLineup.length !== 4) arenaRefreshLineup();
         document.getElementById('arenaOverlay')?.classList.remove('cinema-bars');
         arenaState.active = false;
         arenaState.auto = false;
@@ -2936,12 +3743,28 @@
         document.getElementById('arenaBattleView')?.classList.remove('active');
         document.getElementById('arenaPickerView')?.classList.remove('hidden');
         document.getElementById('arenaOverlay')?.classList.add('active');
-        // Hide underlying modal backdrop cleanly if open
         state.modal = 'ARENA';
+        arenaPreloadAssets();
+        if (typeof updateServerClockDOM === 'function') updateServerClockDOM();
+        if (typeof syncServerClock === 'function') {
+          const prevDay = state.pvpTicketDate;
+          syncServerClock().then(() => {
+            if (typeof ensureDailyMeta === 'function') ensureDailyMeta();
+            if (state.modal === 'ARENA') {
+              if (prevDay !== state.pvpTicketDate) {
+                renderArenaPicker();
+              }
+              syncArenaRefreshBtn();
+              if (typeof updateServerClockDOM === 'function') updateServerClockDOM();
+            }
+          });
+        }
         renderArenaPicker();
+        startArenaRefreshTicker();
       }
 
       function closeArenaOverlay() {
+        stopArenaRefreshTicker();
         arenaClearTimers();
         arenaVfx.stop();
         arenaCameraReset();
@@ -2970,6 +3793,35 @@
       // Wire Arena static UI controls once (including Hold-to-Read Circular Skill Medallions!)
       (function bindArenaUI() {
         document.getElementById('apCloseBtn')?.addEventListener('click', closeArenaOverlay);
+        document.getElementById('apRefreshBtn')?.addEventListener('click', () => {
+          const st = getArenaRefreshStatus();
+          if (!st.canRefresh) {
+            syncArenaRefreshBtn();
+            return;
+          }
+          const now = typeof getServerNowMs === 'function' ? getServerNowMs() : Date.now();
+          const nextUsed = Math.min(ARENA_REFRESH_DAILY_LIMIT, st.used + 1);
+          state.arenaRefreshDate = getTodayKey(now);
+          state.arenaRefreshUsedToday = nextUsed;
+          if (nextUsed >= ARENA_REFRESH_DAILY_LIMIT) {
+            state.arenaRefreshNextAt = typeof getNextDailyResetMs === 'function' ? getNextDailyResetMs(now) : (now + ARENA_REFRESH_COOLDOWN_MS);
+          } else {
+            state.arenaRefreshNextAt = now + ARENA_REFRESH_COOLDOWN_MS;
+          }
+          saveProgress();
+          sound.playPickup();
+          arenaAiUsedBotIds.clear();
+          arenaRefreshLineup();
+          renderArenaPicker();
+          syncArenaRefreshBtn();
+        });
+        document.getElementById('apEditSquadBtn')?.addEventListener('click', () => {
+          closeArenaOverlay();
+          if (typeof openAlbumOverlay === 'function') {
+            openAlbumOverlay();
+            if (typeof setSanctumTab === 'function') setSanctumTab('team');
+          }
+        });
         document.getElementById('arenaRotateHint')?.addEventListener('click', () => {
           arenaTryLockLandscape();
           showToast('Yatay Sinema Modu', 'En büyük ve gerçekçi arena görünümü için telefonu yan çevir!');
@@ -3050,5 +3902,70 @@
           document.getElementById('arenaPickerView')?.classList.remove('hidden');
           renderArenaPicker();
         });
+        // Smooth mouse drag-to-scroll for Arena menu (native touch keeps OS momentum!)
+        (function bindArenaMouseDragScroll() {
+          const getScrollHost = () => {
+            const listEl = document.getElementById('apBotList');
+            const pickerEl = document.getElementById('arenaPickerView');
+            if (listEl && listEl.scrollHeight > listEl.clientHeight + 2) return listEl;
+            if (pickerEl && pickerEl.scrollHeight > pickerEl.clientHeight + 2) return pickerEl;
+            return null;
+          };
+          const pickerRoot = document.getElementById('arenaPickerView');
+          if (!pickerRoot) return;
+          let activeHost = null;
+          let startY = 0;
+          let startScrollTop = 0;
+          let dragged = false;
+          let activePointerId = null;
+
+          const finishDrag = () => {
+            if (activeHost) activeHost.classList.remove('is-dragging');
+            activeHost = null;
+            activePointerId = null;
+          };
+
+          pickerRoot.addEventListener('pointerdown', (ev) => {
+            if (ev.pointerType !== 'mouse' || ev.button !== 0) return;
+            const host = getScrollHost();
+            if (!host) return;
+            const rect = host.getBoundingClientRect();
+            if (ev.clientX >= rect.left + host.clientWidth && ev.clientX <= rect.right) return;
+            activeHost = host;
+            activePointerId = ev.pointerId;
+            startY = ev.clientY;
+            startScrollTop = host.scrollTop;
+            dragged = false;
+          });
+
+          window.addEventListener('pointermove', (ev) => {
+            if (!activeHost || ev.pointerId !== activePointerId) return;
+            const dy = ev.clientY - startY;
+            if (!dragged && Math.abs(dy) >= 6) {
+              dragged = true;
+              activeHost.classList.add('is-dragging');
+            }
+            if (dragged) {
+              activeHost.scrollTop = startScrollTop - dy;
+            }
+          });
+
+          window.addEventListener('pointerup', (ev) => {
+            if (ev.pointerId !== activePointerId) return;
+            if (dragged) {
+              const swallowClick = (clickEv) => {
+                clickEv.preventDefault();
+                clickEv.stopPropagation();
+              };
+              pickerRoot.addEventListener('click', swallowClick, { capture: true, once: true });
+              setTimeout(() => pickerRoot.removeEventListener('click', swallowClick, true), 40);
+            }
+            finishDrag();
+          });
+
+          window.addEventListener('pointercancel', finishDrag);
+        })();
+
         window.openArenaPicker = openArenaPicker;
+        setTimeout(() => { try { arenaPreloadAssets(); } catch (_) {} }, 1500);
       })();

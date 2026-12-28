@@ -184,6 +184,24 @@
               } else if (btn.id === 'watch_ad_test') {
                 state.modal = 'NONE';
                 startAirDragonAd();
+              } else if (btn.id === 'reset_cooldowns') {
+                state.foodAdNextAt = 0;
+                state.foodBoughtToday = { berry: 0, steak: 0, elixir: 0 };
+                state.arenaRefreshNextAt = 0;
+                state.arenaRefreshUsedToday = 0;
+                state.aiTacticsUsedToday = 0;
+                state.adRevivesUsed = 0;
+                if (typeof PVP_DAILY_FREE_TICKETS === 'number') {
+                  state.pvpTickets = Math.max(Number(state.pvpTickets) || 0, PVP_DAILY_FREE_TICKETS);
+                }
+                if (typeof arenaAiUsedBotIds !== 'undefined' && arenaAiUsedBotIds && typeof arenaAiUsedBotIds.clear === 'function') {
+                  arenaAiUsedBotIds.clear();
+                }
+                if (typeof stopShopCooldownTimer === 'function') stopShopCooldownTimer();
+                if (typeof syncArenaRefreshBtn === 'function') syncArenaRefreshBtn();
+                saveProgress();
+                sound.playAchievement();
+                showToast('ALL COOLDOWNS RESET', 'Market · Arena · AI Tactics · Ads');
               } else if (btn.id === 'reset_all') {
                 // Full progress reset: Gold, score, best, dragons, EXP, egg, hero & board
                 state.gold = 0;
@@ -239,7 +257,30 @@
         }
 
         // Block distracting sanctuary/HUD buttons while onboarding flow is active
-        if (state.introPhase === 'SUMMON_PROMPT' || state.introPhase === 'TRAP_WAIT') {
+        if (state.introPhase === 'SUMMON_PROMPT' || state.introPhase === 'TRAP_WAIT' || state.introPhase === 'SUMMON_CINE') {
+          return;
+        }
+        if (state.introPhase === 'TOUR_HERO' || state.introPhase === 'TOUR_BARS') {
+          e.preventDefault();
+          e.stopPropagation();
+          if (state.introPhase === 'TOUR_HERO') {
+            state.introPhase = 'TOUR_BARS';
+            sound.playPickup();
+          } else {
+            state.introPhase = 'NONE';
+            state.introDone = true;
+            state.tutorialDone = true;
+            state.hintMove = null;
+            state.idleTime = 0;
+            saveProgress();
+            sound.playLineClear(1, 1);
+            if (!state.heroConfirmedV6 && typeof window.openPostIntroHeroSelect === 'function') {
+              syncIntroHUD();
+              window.openPostIntroHeroSelect();
+              return;
+            }
+          }
+          syncIntroHUD();
           return;
         }
         if (state.introPhase === 'GUIDED' || state.introPhase === 'TRAP') {
@@ -469,7 +510,9 @@
             if (btn.id === 'arena') {
               e.preventDefault();
               e.stopPropagation();
-              markCanvasOverlayOpened();
+              if (typeof getArenaUnlockStatus === 'function' && getArenaUnlockStatus().unlocked) {
+                markCanvasOverlayOpened();
+              }
               openArenaPicker();
             } else if (btn.id === 'market') {
               e.preventDefault();

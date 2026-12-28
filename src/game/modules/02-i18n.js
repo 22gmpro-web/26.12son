@@ -109,6 +109,14 @@
           introSummonTitle: 'NO MOVES LEFT!',
           introSummonSub: 'Your Air Dragon is ready to clear the entire 8×8 board for free.',
           introSummonBtn: 'SUMMON YOUR DRAGON x1 - FREE',
+          introTourHeroTitle: 'GUARDIAN PROFILE',
+          introTourHeroSub: 'Tap your portrait to inspect stats, level up, and customize your guardian.',
+          introTourHeroMenu: 'OPENS: HERO MENU',
+          introTourHeroBtn: 'NEXT ›',
+          introTourBarsTitle: 'DRAGON CHARGE BARS',
+          introTourBarsSub: 'Tap the elemental bars to view your dragons, feed them, and unlock evolutions.',
+          introTourBarsMenu: 'OPENS: DRAGON MENU',
+          introTourBarsBtn: 'START PLAYING ›',
           authShowPassword: 'Show password',
           authHidePassword: 'Hide password',
           authLangAria: 'Language',
@@ -147,12 +155,12 @@
           nickRandom: 'Random',
           nickConfirm: 'CONFIRM NAME',
           nickPlaceholder: 'WARRIOR7',
-          nickRules: '3–15 chars · Uppercase A–Z and 0–9 only. No spaces or symbols.',
+          nickRules: '3–9 chars · Uppercase A–Z and 0–9 only. No spaces or symbols.',
           nickChecking: 'Checking availability...',
           nickAvailable: 'Name is available!',
           nickErrEmpty: 'Enter a warrior name.',
           nickErrChars: 'Only uppercase English letters (A–Z) and numbers (0–9). No spaces or symbols.',
-          nickErrLength: 'Must be between 3 and 15 characters.',
+          nickErrLength: 'Must be between 3 and 9 characters.',
           nickErrReserved: "Your companions' names are etched into their souls—you can't take them!",
           nickErrTaken: 'This name is already taken. Try another!',
           nickErrSave: 'Could not save this name. Please try again.',
@@ -205,14 +213,47 @@
           ownedLabel: (n) => `Owned: ${n}`,
           packBomb: '15× Blast',
           packRefresh: '20× Renew',
-          packSummon: '15× Summon',
+          packSummon: '10× Summon',
           packRevive: '1× Revive',
+          packWelcome: 'Welcome Pack',
+          packWelcomeShort: 'Tap to view 4 rewards',
+          packSummon10: '10× Summon',
+          packElixir: 'Elixir Pack',
+          packElixirSub: '3× Heart · 5× Astral · 10× Stew',
+          packNoAds: 'No Ads',
+          packNoAdsSub: 'Instant ad rewards forever',
+          packPurchased: 'PURCHASED',
+          packOneTime: 'One-time exclusive offer',
+          packRepeatable: 'Repeatable purchase',
+          packPermanent: 'Permanent account perk',
+          packSaleBadge: '70% OFF',
+          packSalePill: '-70%',
+          packContentsTitle: 'PACK CONTENTS',
+          packBenefitsTitle: 'INCLUDED BENEFITS',
+          packInspectHint: 'Tap to inspect',
+          packWelcomeDesc: 'Starter treasury bundle packed with summons and high-EXP feasts at 70% off.',
+          packSummonDesc: 'Instant stock of 10 dragon summons usable anytime in battle.',
+          packElixirDesc: 'High-value EXP bundle for leveling both your Guardian and Dragons fast.',
+          packNoAdsDesc: 'Skip every rewarded video ad and claim all rewards with a single tap.',
+          packSummonUnitDesc: 'Instant board-clearing dragon power',
+          packNoAdsBenefits: [
+            { title: 'Free Dragonheart Elixir', desc: 'Claim the 1500 EXP Market elixir without watching ads' },
+            { title: 'Arena Tactics & Tickets', desc: 'Unlock AI Tactics and extra tickets instantaneously' },
+            { title: 'Gold & Dragon Calls', desc: 'Instant rewards for Gold, Air Dragon and unlocks' }
+          ],
+          packBuyBtn: (p) => `BUY · ${p}`,
+          packCloseBtn: 'Close',
+          packPurchasePending: 'Store payment is not connected yet — purchase was not completed.',
+          packPurchaseSuccess: (name) => `${name} unlocked!`,
+          packAlreadyOwned: 'Already purchased',
+          packSummonUnit: 'Dragon Summon',
           useRevive: (n) => `USE REVIVE (×${n})`,
           buyRevivePack: '1× REVIVE · 49.99 TL',
           adLimitReached: 'Ad limit reached (2/2) · Revive required',
           language: 'Language',
           blockStyle: 'Block Style',
           hudFrameStyle: 'Portrait Frame',
+          hudFrameElemental: '5 Elements',
           hudFrameEclipse: 'Eclipse Moon',
           hudFrameAegis: 'Winged Aegis',
           hudFrameChalice: 'Royal Mirror',
@@ -290,6 +331,14 @@
             ]
           },
           shortNames: { water_dragon: 'WATER', earth_dragon: 'EARTH', fire_dragon: 'FIRE', lightning_dragon: 'LIGHTNING', air_dragon: 'AIR' },
+          enterArenaBtn: '⚔ ENTER 4v4 ARENA',
+          dragonShouts: {
+            water_dragon: ['Peace lies in the depths.', 'Deeper, even deeper.', 'Do not fear the oceans.'],
+            earth_dragon: ['Oh, just a little tremor!', 'Do I hear a sound beneath the earth?', 'Love the green. Protect nature.'],
+            fire_dragon: ['Anybody got a match?', 'Shall we burn a little?', 'I am fire itself!'],
+            lightning_dragon: ["I'm tingling all over!", 'How many volts do you need?', 'The first light of dawn will be your end.'],
+            air_dragon: ['Just a little breeze.', 'A storm is coming!', 'Rising air never cools. It kills.']
+          },
           tabs: { dragons: 'DRAGONS', hero: 'HERO', team: 'TEAM 4v4' },
           inTeam: 'TEAM',
           combatStatsTitle: 'ARENA STATS',
@@ -338,16 +387,17 @@
           },
           foodTitle: 'EXP FEASTS',
           foodOwned: (n) => `×${n}`,
-          foodNames: { berry: 'Dragon Feed', steak: 'Sky Steak', elixir: 'Astral Elixir' },
+          foodNames: { berry: 'Shell Stew', steak: 'Leviathan Tail', elixir: 'Astral Elixir', heart_elixir: 'Dragonheart Elixir' },
           foodEmpty: 'No feast owned — visit Market!',
           foodFed: (name, xp) => `${name} +${xp} EXP`,
           foodBought: (name) => `+1 ${name}`,
-          foodAdBtn: 'FREE +1 EMBER BERRY',
-          foodAdSub: 'Watch a short clip to claim +1 Ember Berry (+100 EXP). Every 3 hours.',
+          foodAdBtn: 'FREE DRAGONHEART ELIXIR',
+          foodAdShort: 'AD',
+          foodAdSub: 'Watch a short clip to claim +1 Dragonheart Elixir (+1500 EXP). Every 3 hours.',
           foodLeftToday: (r, m) => `Daily: ${r}/${m}`,
           foodDailyLimitReached: 'Daily limit reached!',
           foodAdCooldown: (tStr) => `Next in ${tStr}`,
-          shopFoodTitle: 'EXP FEASTS · GOLD',
+          shopFoodTitle: 'EXP FEASTS',
           shopPackTitle: 'STORE PACKS',
           teamTitle: '4v4 ARENA SQUAD',
           teamAtkTab: '⚔ ATTACK',
@@ -396,6 +446,8 @@
           loginStreakTitle: '7-DAY LOGIN REWARDS',
           loginDayLabel: (d) => `DAY ${d}`,
           loginClaimBtn: 'CLAIM REWARD',
+          rrTapNext: 'TAP TO CONTINUE',
+          rrTapClose: 'TAP TO CLOSE',
           loginClaimedBtn: 'CLAIMED TODAY',
           loginRewardToast: (d) => `DAY ${d} CLAIMED!`,
           pvpTicketTitle: 'ARENA TICKETS',
@@ -583,6 +635,14 @@
           introSummonTitle: 'HAMLE KALMADI!',
           introSummonSub: 'Hava Ejderhan tüm 8×8 tahtayı ücretsiz temizlemeye hazır.',
           introSummonBtn: 'EJDERHANI ÇAĞIR x1 - ÜCRETSİZ',
+          introTourHeroTitle: 'MUHAFIZ PROFİLİ',
+          introTourHeroSub: 'Karakterine dokunarak statlarını incele, seviye atlat ve özelleştir.',
+          introTourHeroMenu: 'AÇILAN: KARAKTER MENÜSÜ',
+          introTourHeroBtn: 'DEVAM ›',
+          introTourBarsTitle: 'EJDERHA DOLUM BARLARI',
+          introTourBarsSub: 'Element barlarına dokunarak ejderhalarını gör, besle ve evrimlerini aç.',
+          introTourBarsMenu: 'AÇILAN: EJDERHA MENÜSÜ',
+          introTourBarsBtn: 'OYUNA BAŞLA ›',
           authShowPassword: 'Şifreyi göster',
           authHidePassword: 'Şifreyi gizle',
           authLangAria: 'Dil',
@@ -621,12 +681,12 @@
           nickRandom: 'Rastgele',
           nickConfirm: 'İSMİ ONAYLA',
           nickPlaceholder: 'SAVASCI7',
-          nickRules: '3–15 karakter · Sadece büyük İngilizce harf (A–Z) ve rakam (0–9). Boşluk/sembol yasak.',
+          nickRules: '3–9 karakter · Sadece büyük İngilizce harf (A–Z) ve rakam (0–9). Boşluk/sembol yasak.',
           nickChecking: 'Uygunluk kontrol ediliyor...',
           nickAvailable: 'Bu isim kullanılabilir!',
           nickErrEmpty: 'Bir savaşçı ismi gir.',
           nickErrChars: 'Sadece büyük İngilizce harf (A–Z) ve rakam (0–9). Boşluk, noktalama veya sembol kullanılamaz.',
-          nickErrLength: 'İsim 3 ile 15 karakter arasında olmalıdır.',
+          nickErrLength: 'İsim 3 ile 9 karakter arasında olmalıdır.',
           nickErrReserved: 'Yoldaşlarının ismi ruhlarına kazındı, onları alamazsın!',
           nickErrTaken: 'Bu isim daha önce alınmış. Başka bir isim dene!',
           nickErrSave: 'Bu isim kaydedilemedi. Lütfen tekrar dene.',
@@ -679,14 +739,47 @@
           ownedLabel: (n) => `Mevcut: ${n}`,
           packBomb: '15× Patlat',
           packRefresh: '20× Yenile',
-          packSummon: '15× Çağır',
+          packSummon: '10× Çağrı',
           packRevive: '1× Canlan',
+          packWelcome: 'Hoşgeldin Paketi',
+          packWelcomeShort: '4 ödülü gör · Detaylar',
+          packSummon10: '10× Çağrı',
+          packElixir: 'İksir Paketi',
+          packElixirSub: '3× Ejderha Yüreği · 5× Astral · 10× Güveç',
+          packNoAds: 'Reklamsız Oyna',
+          packNoAdsSub: 'Reklamsız anında ödül',
+          packPurchased: 'ALINDI',
+          packOneTime: 'Tek seferlik özel teklif',
+          packRepeatable: 'Tekrar alınabilir',
+          packPermanent: 'Kalıcı hesap avantajı',
+          packSaleBadge: '%70 İNDİRİM',
+          packSalePill: '-%70',
+          packContentsTitle: 'PAKET İÇERİĞİ',
+          packBenefitsTitle: 'DAHİL AVANTAJLAR',
+          packInspectHint: 'İçeriği gör',
+          packWelcomeDesc: 'Çağrı hakları ve yüksek EXP iksirlerini %70 indirimle sunan başlangıç hazinesi.',
+          packSummonDesc: 'Savaşta istediğin an kullanabileceğin 10 kalıcı ejderha çağrı hakkı.',
+          packElixirDesc: 'Hem karakterini hem ejderhalarını hızla güçlendiren dev EXP iksir seti.',
+          packNoAdsDesc: 'Tüm reklam izleme zorunluluğunu kalıcı olarak kaldır, ödülleri tek dokunuşla al.',
+          packSummonUnitDesc: 'Tahtayı anında temizleyen ejderha gücü',
+          packNoAdsBenefits: [
+            { title: 'Ejderha Yüreği İksiri', desc: 'Marketteki 1500 EXP iksiri reklamsız anında al' },
+            { title: 'Arena Taktik ve Bilet', desc: 'AI Taktik ve ek bilet ödüllerini beklemeden aç' },
+            { title: 'Altın ve Ejderha Çağrısı', desc: 'Altın, Hava Ejderhası ve kilit açma ödüllerini anında al' }
+          ],
+          packBuyBtn: (p) => `SATIN AL · ${p}`,
+          packCloseBtn: 'Kapat',
+          packPurchasePending: 'Ödeme sistemi henüz bağlı değil — alım tamamlanmadı.',
+          packPurchaseSuccess: (name) => `${name} alındı!`,
+          packAlreadyOwned: 'Zaten alındı',
+          packSummonUnit: 'Ejderha Çağrısı',
           useRevive: (n) => `CANLAN (×${n})`,
           buyRevivePack: '1× CANLAN · 49.99 TL',
           adLimitReached: 'Reklam limiti doldu (2/2) · Paket gerekli',
           language: 'Dil',
           blockStyle: 'Blok Tipi',
           hudFrameStyle: 'Çerçeve Stili',
+          hudFrameElemental: '5 Element',
           hudFrameEclipse: 'Ay Tutulması',
           hudFrameAegis: 'Kanatlı Egis',
           hudFrameChalice: 'Kraliyet Aynası',
@@ -764,6 +857,14 @@
             ]
           },
           shortNames: { water_dragon: 'SU', earth_dragon: 'TOPRAK', fire_dragon: 'ATEŞ', lightning_dragon: 'YILDIRIM', air_dragon: 'HAVA' },
+          enterArenaBtn: '⚔ 4v4 ARENAYA GİR',
+          dragonShouts: {
+            water_dragon: ['Huzur derinlerde.', 'Derine, daha derine.', 'Okyanuslar seni korkutmasın.'],
+            earth_dragon: ['Oh, küçük bir sarsıntı.', 'Yer altından bir ses mi geliyor?', 'Yeşili sev, doğayı koru.'],
+            fire_dragon: ['Kibriti olan var mı?', 'Yanmayalım mı?', 'Ben ateşin kendisiyim.'],
+            lightning_dragon: ['İçim kıpır kıpır!', 'Sana kaç volt lazım?', 'Günün ilk ışıkları sonun olacak.'],
+            air_dragon: ['Ufak bir esinti.', 'Fırtına yaklaşıyor.', 'Yükselen hava soğumaz, öldürür.']
+          },
           tabs: { dragons: 'EJDERHALAR', hero: 'KAHRAMAN', team: 'TAKIM 4v4' },
           inTeam: 'TAKIM',
           combatStatsTitle: 'ARENA STATLARI',
@@ -812,16 +913,17 @@
           },
           foodTitle: 'EXP YEMLERİ',
           foodOwned: (n) => `×${n}`,
-          foodNames: { berry: 'Ejderha Yemi', steak: 'Gök Biftek', elixir: 'Astral İksir' },
+          foodNames: { berry: 'Kabuk Güveci', steak: 'Leviathan Kuyruğu', elixir: 'Astral İksir', heart_elixir: 'Ejderha Yüreği İksiri' },
           foodEmpty: 'Yem yok — Market’ten alabilirsin!',
           foodFed: (name, xp) => `${name} +${xp} EXP`,
           foodBought: (name) => `+1 ${name}`,
-          foodAdBtn: 'ÜCRETSİZ +1 KOR MEYVESİ',
-          foodAdSub: 'Kısa video ile +1 Kor Meyvesi (+100 EXP) kazan. 3 saatte bir.',
+          foodAdBtn: 'ÜCRETSİZ EJDERHA YÜREĞİ İKSİRİ',
+          foodAdShort: 'REKLAM',
+          foodAdSub: 'Kısa video ile +1 Ejderha Yüreği İksiri (+1500 EXP) kazan. 3 saatte bir.',
           foodLeftToday: (r, m) => `Günlük: ${r}/${m}`,
           foodDailyLimitReached: 'Günlük limit doldu!',
           foodAdCooldown: (tStr) => `Kalan: ${tStr}`,
-          shopFoodTitle: 'EXP YEMLERİ · ALTIN',
+          shopFoodTitle: 'EXP YEMEKLERİ',
           shopPackTitle: 'MAĞAZA PAKETLERİ',
           teamTitle: '4v4 ARENA TAKIMI',
           teamAtkTab: '⚔ SALDIRI',
@@ -870,6 +972,8 @@
           loginStreakTitle: '7 GÜNLÜK GİRİŞ TAKVİMİ',
           loginDayLabel: (d) => `${d}. GÜN`,
           loginClaimBtn: 'ÖDÜLÜ AL',
+          rrTapNext: 'DEVAM ETMEK İÇİN DOKUN',
+          rrTapClose: 'KAPATMAK İÇİN DOKUN',
           loginClaimedBtn: 'BUGÜN ALINDI',
           loginRewardToast: (d) => `${d}. GÜN ÖDÜLÜ ALINDI!`,
           pvpTicketTitle: 'ARENA BİLETİ',
@@ -1057,6 +1161,14 @@
           introSummonTitle: 'KEINE ZÜGE MEHR!',
           introSummonSub: 'Dein Luftdrache leert das ganze 8×8-Feld kostenlos.',
           introSummonBtn: 'BESCHWÖRE DEINEN DRACHEN x1 - GRATIS',
+          introTourHeroTitle: 'WÄCHTERPROFIL',
+          introTourHeroSub: 'Tippe auf dein Porträt, um Werte zu prüfen und deinen Wächter zu stärken.',
+          introTourHeroMenu: 'ÖFFNET: HELDENMENÜ',
+          introTourHeroBtn: 'WEITER ›',
+          introTourBarsTitle: 'DRACHEN-LADEBALKEN',
+          introTourBarsSub: 'Tippe auf die Elementbalken, um Drachen anzusehen, zu füttern und zu entwickeln.',
+          introTourBarsMenu: 'ÖFFNET: DRACHENMENÜ',
+          introTourBarsBtn: 'LOS GEHT’S ›',
           authShowPassword: 'Passwort anzeigen',
           authHidePassword: 'Passwort verbergen',
           authLangAria: 'Sprache',
@@ -1095,12 +1207,12 @@
           nickRandom: 'Zufall',
           nickConfirm: 'NAMEN BESTÄTIGEN',
           nickPlaceholder: 'KRIEGER7',
-          nickRules: '3–15 Zeichen · Nur Großbuchstaben (A–Z) & Zahlen (0–9). Keine Leerzeichen/Symbole.',
+          nickRules: '3–9 Zeichen · Nur Großbuchstaben (A–Z) & Zahlen (0–9). Keine Leerzeichen/Symbole.',
           nickChecking: 'Prüfe Verfügbarkeit...',
           nickAvailable: 'Name ist verfügbar!',
           nickErrEmpty: 'Gib einen Namen ein.',
           nickErrChars: 'Nur Großbuchstaben (A–Z) und Zahlen (0–9). Keine Leerzeichen oder Symbole.',
-          nickErrLength: 'Muss zwischen 3 und 15 Zeichen lang sein.',
+          nickErrLength: 'Muss zwischen 3 und 9 Zeichen lang sein.',
           nickErrReserved: 'Die Namen deiner Gefährten sind in ihre Seelen eingebrannt – die bekommst du nicht!',
           nickErrTaken: 'Dieser Name ist bereits vergeben. Versuche einen anderen!',
           nickErrSave: 'Dieser Name konnte nicht gespeichert werden.',
@@ -1153,14 +1265,47 @@
           ownedLabel: (n) => `Besitz: ${n}`,
           packBomb: '15× Bombe',
           packRefresh: '20× Neu',
-          packSummon: '15× Rufen',
+          packSummon: '10× Ruf',
           packRevive: '1× Rettung',
+          packWelcome: 'Willkommenspaket',
+          packWelcomeShort: '4 Belohnungen ansehen',
+          packSummon10: '10× Ruf',
+          packElixir: 'Elixier-Paket',
+          packElixirSub: '3× Drachenherz · 5× Astral · 10× Eintopf',
+          packNoAds: 'Werbefrei spielen',
+          packNoAdsSub: 'Sofort-Belohnung ohne Werbung',
+          packPurchased: 'GEKAUFT',
+          packOneTime: 'Einmaliges Sonderangebot',
+          packRepeatable: 'Mehrfach kaufbar',
+          packPermanent: 'Dauerhafter Kontovorteil',
+          packSaleBadge: '70% RABATT',
+          packSalePill: '-70%',
+          packContentsTitle: 'PAKETINHALT',
+          packBenefitsTitle: 'ENTHALTENE VORTEILE',
+          packInspectHint: 'Inhalt ansehen',
+          packWelcomeDesc: 'Startschatz mit Beschwörungen und starken EXP-Tränken mit 70 % Rabatt.',
+          packSummonDesc: '10 dauerhafte Drachenbeschwörungen für jeden Moment im Kampf.',
+          packElixirDesc: 'Großes EXP-Bündel für schnelles Aufleveln von Held und Drachen.',
+          packNoAdsDesc: 'Überspringe jedes Werbevideo dauerhaft und kassiere Belohnungen sofort.',
+          packSummonUnitDesc: 'Sofortige Drachenkraft für das Brett',
+          packNoAdsBenefits: [
+            { title: 'Drachenherz-Elixier', desc: '1500-EXP-Elixier im Markt ohne Werbung abholen' },
+            { title: 'Arena-Taktik & Tickets', desc: 'KI-Taktik und Zusatz-Tickets sofort freischalten' },
+            { title: 'Gold & Drachenrufe', desc: 'Sofortige Belohnungen für Gold und Drachenfreischaltung' }
+          ],
+          packBuyBtn: (p) => `KAUFEN · ${p}`,
+          packCloseBtn: 'Schließen',
+          packPurchasePending: 'Zahlungssystem noch nicht verbunden — Kauf nicht abgeschlossen.',
+          packPurchaseSuccess: (name) => `${name} freigeschaltet!`,
+          packAlreadyOwned: 'Bereits gekauft',
+          packSummonUnit: 'Drachenruf',
           useRevive: (n) => `BELEBEN (×${n})`,
           buyRevivePack: '1× RETTUNG · 49.99 TL',
           adLimitReached: 'Werbelimit (2/2) · Paket nötig',
           language: 'Sprache',
           blockStyle: 'Block-Stil',
           hudFrameStyle: 'Porträtrahmen',
+          hudFrameElemental: '5 Elemente',
           hudFrameEclipse: 'Finsternis',
           hudFrameAegis: 'Flügel-Ägis',
           hudFrameChalice: 'Königsspiegel',
@@ -1238,6 +1383,14 @@
             ]
           },
           shortNames: { water_dragon: 'WASSER', earth_dragon: 'ERDE', fire_dragon: 'FEUER', lightning_dragon: 'BLITZ', air_dragon: 'LUFT' },
+          enterArenaBtn: '⚔ 4v4-ARENA BETRETEN',
+          dragonShouts: {
+            water_dragon: ['Der Frieden liegt in der Tiefe.', 'Tiefer, immer tiefer.', 'Fürchte die Ozeane nicht.'],
+            earth_dragon: ['Oh, nur ein kleines Beben.', 'Kommt da ein Geräusch aus der Tiefe?', 'Liebe das Grün. Schütze die Natur.'],
+            fire_dragon: ['Hat jemand ein Streichholz?', 'Wollen wir ein wenig brennen?', 'Ich bin das Feuer selbst!'],
+            lightning_dragon: ['Es kribbelt überall!', 'Wie viele Volt brauchst du?', 'Das erste Licht der Morgendämmerung wird dein Ende sein.'],
+            air_dragon: ['Nur eine kleine Brise.', 'Ein Sturm zieht auf.', 'Aufsteigende Luft kühlt niemals ab. Sie tötet.']
+          },
           tabs: { dragons: 'DRACHEN', hero: 'HELD', team: 'TEAM 4v4' },
           inTeam: 'TEAM',
           combatStatsTitle: 'ARENA-WERTE',
@@ -1286,16 +1439,17 @@
           },
           foodTitle: 'EXP-FUTTER',
           foodOwned: (n) => `×${n}`,
-          foodNames: { berry: 'Drachenfutter', steak: 'Himmelsteak', elixir: 'Astral-Elixier' },
+          foodNames: { berry: 'Panzereintopf', steak: 'Leviathanschwanz', elixir: 'Astral-Elixier', heart_elixir: 'Drachenherz-Elixier' },
           foodEmpty: 'Kein Futter — schau im Shop vorbei!',
           foodFed: (name, xp) => `${name} +${xp} EXP`,
           foodBought: (name) => `+1 ${name}`,
-          foodAdBtn: 'GRATIS +1 GLUTBEERE',
-          foodAdSub: 'Kurzes Video für +1 Glutbeere (+100 EP). Alle 3 Stunden.',
+          foodAdBtn: 'GRATIS DRACHENHERZ-ELIXIER',
+          foodAdShort: 'WERBUNG',
+          foodAdSub: 'Kurzes Video für +1 Drachenherz-Elixier (+1500 EP). Alle 3 Stunden.',
           foodLeftToday: (r, m) => `Täglich: ${r}/${m}`,
           foodDailyLimitReached: 'Tageslimit erreicht!',
           foodAdCooldown: (tStr) => `In ${tStr}`,
-          shopFoodTitle: 'EXP-FUTTER · GOLD',
+          shopFoodTitle: 'EXP-FUTTER',
           shopPackTitle: 'SHOP-PAKETE',
           teamTitle: '4v4 ARENA-TEAM',
           teamAtkTab: '⚔ ANGRIFF',
@@ -1344,6 +1498,8 @@
           loginStreakTitle: '7-TAGE-LOGIN',
           loginDayLabel: (d) => `TAG ${d}`,
           loginClaimBtn: 'ABHOLEN',
+          rrTapNext: 'ZUM FORTFAHREN TIPPEN',
+          rrTapClose: 'ZUM SCHLIESSEN TIPPEN',
           loginClaimedBtn: 'ABGEHOLT',
           loginRewardToast: (d) => `TAG ${d} ERHALTEN!`,
           pvpTicketTitle: 'ARENA-TICKETS',
@@ -1531,6 +1687,14 @@
           introSummonTitle: 'PLUS DE COUPS !',
           introSummonSub: 'Ton Dragon d’Air peut vider tout le plateau 8×8 gratuitement.',
           introSummonBtn: 'INVOQUE TON DRAGON x1 - GRATUIT',
+          introTourHeroTitle: 'PROFIL DU GARDIEN',
+          introTourHeroSub: 'Touche ton portrait pour voir tes stats et renforcer ton gardien.',
+          introTourHeroMenu: 'OUVRE : MENU HÉROS',
+          introTourHeroBtn: 'SUIVANT ›',
+          introTourBarsTitle: 'BARRES DES DRAGONS',
+          introTourBarsSub: 'Touche les barres élémentaires pour voir, nourrir et faire évoluer tes dragons.',
+          introTourBarsMenu: 'OUVRE : MENU DRAGONS',
+          introTourBarsBtn: 'JOUER ›',
           authShowPassword: 'Afficher le mot de passe',
           authHidePassword: 'Masquer le mot de passe',
           authLangAria: 'Langue',
@@ -1569,12 +1733,12 @@
           nickRandom: 'Aléatoire',
           nickConfirm: 'CONFIRMER',
           nickPlaceholder: 'GUERRIER7',
-          nickRules: '3–15 caractères · Majuscules A–Z et chiffres 0–9 uniquement. Sans espaces ni symboles.',
+          nickRules: '3–9 caractères · Majuscules A–Z et chiffres 0–9 uniquement. Sans espaces ni symboles.',
           nickChecking: 'Vérification...',
           nickAvailable: 'Nom disponible !',
           nickErrEmpty: 'Saisis un nom de guerrier.',
           nickErrChars: 'Majuscules (A–Z) et chiffres (0–9) uniquement. Sans espaces ni symboles.',
-          nickErrLength: 'Doit contenir entre 3 et 15 caractères.',
+          nickErrLength: 'Doit contenir entre 3 et 9 caractères.',
           nickErrReserved: 'Les noms de tes compagnons sont gravés dans leurs âmes — impossible de les voler !',
           nickErrTaken: 'Ce nom est déjà pris. Essaie-en un autre !',
           nickErrSave: 'Impossible d’enregistrer ce nom. Réessaie.',
@@ -1627,14 +1791,47 @@
           ownedLabel: (n) => `Stock : ${n}`,
           packBomb: '15× Éclat',
           packRefresh: '20× Relance',
-          packSummon: '15× Invoquer',
+          packSummon: '10× Invocation',
           packRevive: '1× Résurrection',
+          packWelcome: 'Pack de Bienvenue',
+          packWelcomeShort: 'Voir les 4 récompenses',
+          packSummon10: '10× Invocation',
+          packElixir: 'Pack d’Élixirs',
+          packElixirSub: '3× Cœur · 5× Astral · 10× Ragoût',
+          packNoAds: 'Jouer sans pub',
+          packNoAdsSub: 'Récompenses directes à vie',
+          packPurchased: 'ACHETÉ',
+          packOneTime: 'Offre unique exclusive',
+          packRepeatable: 'Achat renouvelable',
+          packPermanent: 'Avantage permanent',
+          packSaleBadge: '-70% PROMO',
+          packSalePill: '-70%',
+          packContentsTitle: 'CONTENU DU PACK',
+          packBenefitsTitle: 'AVANTAGES INCLUS',
+          packInspectHint: 'Voir le contenu',
+          packWelcomeDesc: 'Coffre de départ rempli d’invocations et d’élixirs d’EXP à -70%.',
+          packSummonDesc: 'Stock de 10 invocations de dragon utilisables à tout moment.',
+          packElixirDesc: 'Lot massif d’EXP pour faire évoluer votre Héros et vos Dragons.',
+          packNoAdsDesc: 'Supprimez toutes les pubs vidéo et récupérez vos récompenses d’un geste.',
+          packSummonUnitDesc: 'Pouvoir draconique instantané sur le plateau',
+          packNoAdsBenefits: [
+            { title: 'Élixir Cœur de Dragon', desc: 'Récupérez les 1500 EXP du marché sans pub' },
+            { title: 'Tactiques & Tickets Arène', desc: 'Débloquez Tactique IA et tickets sans attendre' },
+            { title: 'Or & Appels Draconiques', desc: 'Récompenses instantanées pour l’Or et les déblocages' }
+          ],
+          packBuyBtn: (p) => `ACHETER · ${p}`,
+          packCloseBtn: 'Fermer',
+          packPurchasePending: 'Paiement non connecté — achat non effectué.',
+          packPurchaseSuccess: (name) => `${name} débloqué !`,
+          packAlreadyOwned: 'Déjà acheté',
+          packSummonUnit: 'Invocation de Dragon',
           useRevive: (n) => `REVIVRE (×${n})`,
           buyRevivePack: '1× REVIVRE · 49.99 TL',
           adLimitReached: 'Limite pub (2/2) · Pack requis',
           language: 'Langue',
           blockStyle: 'Style de bloc',
           hudFrameStyle: 'Cadre du portrait',
+          hudFrameElemental: '5 Éléments',
           hudFrameEclipse: 'Éclipse',
           hudFrameAegis: 'Égide Ailée',
           hudFrameChalice: 'Miroir Royal',
@@ -1712,6 +1909,14 @@
             ]
           },
           shortNames: { water_dragon: 'EAU', earth_dragon: 'TERRE', fire_dragon: 'FEU', lightning_dragon: 'ORAGE', air_dragon: 'AIR' },
+          enterArenaBtn: '⚔ ENTRER EN ARÈNE 4v4',
+          dragonShouts: {
+            water_dragon: ['La paix repose dans les profondeurs.', 'Plus profond, encore plus profond.', 'Ne crains pas les océans.'],
+            earth_dragon: ['Hein ? Juste une petite secousse.', "Est-ce que j'entends un bruit sous terre ?", 'Aime la verdure. Protège la nature.'],
+            fire_dragon: ["Quelqu'un a une allumette ?", 'Et si on brûlait un peu ?', 'Je suis le feu lui-même !'],
+            lightning_dragon: ['Et ça picote de partout !', 'Combien de volts te faut-il ?', "Les premières lueurs de l'aube seront ta fin."],
+            air_dragon: ['Juste une petite brise.', 'Une tempête approche.', "L'air qui monte ne refroidit jamais. Il tue."]
+          },
           tabs: { dragons: 'DRAGONS', hero: 'HÉROS', team: 'ÉQUIPE 4v4' },
           inTeam: 'ÉQUIPE',
           combatStatsTitle: 'STATS ARÈNE',
@@ -1760,16 +1965,17 @@
           },
           foodTitle: 'FESTINS EXP',
           foodOwned: (n) => `×${n}`,
-          foodNames: { berry: 'Ration Dragon', steak: 'Steak Céleste', elixir: 'Élixir Astral' },
+          foodNames: { berry: 'Ragoût d’Écaille', steak: 'Queue de Léviathan', elixir: 'Élixir Astral', heart_elixir: 'Élixir Cœur-de-Dragon' },
           foodEmpty: 'Aucun festin — passe à la Boutique !',
           foodFed: (name, xp) => `${name} +${xp} EXP`,
           foodBought: (name) => `+1 ${name}`,
-          foodAdBtn: '+1 BAIE BRAISE GRATUITE',
-          foodAdSub: 'Regarde un clip pour +1 Baie Braise (+100 EXP). Toutes les 3 heures.',
+          foodAdBtn: 'ÉLIXIR CŒUR-DE-DRAGON GRATUIT',
+          foodAdShort: 'PUB',
+          foodAdSub: 'Regarde un clip pour +1 Élixir Cœur-de-Dragon (+1500 EXP). Toutes les 3 heures.',
           foodLeftToday: (r, m) => `Jour : ${r}/${m}`,
           foodDailyLimitReached: 'Limite du jour atteinte !',
           foodAdCooldown: (tStr) => `Dans ${tStr}`,
-          shopFoodTitle: 'FESTINS EXP · OR',
+          shopFoodTitle: 'FESTINS EXP',
           shopPackTitle: 'PACKS BOUTIQUE',
           teamTitle: 'ÉQUIPE ARÈNE 4v4',
           teamAtkTab: '⚔ ATTAQUE',
@@ -1818,6 +2024,8 @@
           loginStreakTitle: 'CONNEXION 7 JOURS',
           loginDayLabel: (d) => `JOUR ${d}`,
           loginClaimBtn: 'RÉCUPÉRER',
+          rrTapNext: 'TOUCHER POUR CONTINUER',
+          rrTapClose: 'TOUCHER POUR FERMER',
           loginClaimedBtn: 'RÉCUPÉRÉ',
           loginRewardToast: (d) => `JOUR ${d} OBTENU !`,
           pvpTicketTitle: 'TICKETS ARÈNE',
@@ -2164,6 +2372,27 @@
       };
       const dragonFlyImages = {};
 
+      function ensurePerchImg(id) {
+        const meta = dragonPerchMeta[id];
+        if (!meta) return null;
+        if (!dragonPerchImages[id]) {
+          const im = new Image();
+          let tries = 0;
+          im.onerror = () => {
+            tries += 1;
+            if (tries <= 3) {
+              const sep = meta.src.includes('?') ? '&' : '?';
+              setTimeout(() => {
+                im.src = `${meta.src}${sep}retry=${tries}_${Date.now()}`;
+              }, 400 * tries);
+            }
+          };
+          im.src = meta.src;
+          dragonPerchImages[id] = im;
+        }
+        return dragonPerchImages[id];
+      }
+
       // Gentle batched preloader so initial Title Screen never triggers HTTP 429 request storms!
       let gameplaySpritesPreloaded = false;
       function ensureGameplaySpritesPreloaded() {
@@ -2172,20 +2401,12 @@
         const queue = [];
         const enqueue = (fn) => queue.push(fn);
 
-        enqueue(() => { heroEggImages.helaine.src = HEROES.helaine.eggImg; });
-        enqueue(() => { heroEggImages.ban.src = HEROES.ban.eggImg; });
-        enqueue(() => { heroEggImages.helaineEmpty.src = './assets/game/helaine_empty_shoulder.webp'; });
-        enqueue(() => { heroEggImages.banEmpty.src = './assets/game/ban_empty_shoulder.webp'; });
-
-        Object.entries(dragonPerchMeta).forEach(([id, meta]) => {
-          enqueue(() => {
-            if (!dragonPerchImages[id]) {
-              const im = new Image();
-              im.src = meta.src;
-              dragonPerchImages[id] = im;
-            }
-          });
-        });
+        // Load hero portraits and all 5 tiny shoulder-perched dragon sprites immediately so no dragon ever goes missing
+        heroEggImages.helaine.src = HEROES.helaine.eggImg;
+        heroEggImages.ban.src = HEROES.ban.eggImg;
+        heroEggImages.helaineEmpty.src = './assets/game/helaine_empty_shoulder.webp';
+        heroEggImages.banEmpty.src = './assets/game/ban_empty_shoulder.webp';
+        Object.keys(dragonPerchMeta).forEach((id) => ensurePerchImg(id));
 
         PETS.forEach((p) => {
           [0, 1, 2].forEach((st) => enqueue(() => getCachedDragonCardImg(p, st)));
@@ -2229,14 +2450,9 @@
         addIfReady(heroEggImages.helaineEmpty, './assets/game/helaine_empty_shoulder.webp');
         addIfReady(heroEggImages.banEmpty, './assets/game/ban_empty_shoulder.webp');
 
-        Object.entries(dragonPerchMeta).forEach(([id, meta]) => {
-          if (!dragonPerchImages[id]) {
-            const im = new Image();
-            im.decoding = 'async';
-            im.src = meta.src;
-            dragonPerchImages[id] = im;
-          }
-          imgs.push(dragonPerchImages[id]);
+        Object.keys(dragonPerchMeta).forEach((id) => {
+          const im = ensurePerchImg(id);
+          if (im) imgs.push(im);
         });
 
         PETS.forEach((p) => {

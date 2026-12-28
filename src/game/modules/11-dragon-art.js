@@ -334,21 +334,41 @@
           }
 
           // Comic/cinematic voiced battle shout caption synced right above the dragon!
-          const shout = meta.shouts[st];
-          if (shout && t > 0.12 && t < 1.65) {
-            const sAlpha = t < 0.24 ? (t - 0.12) / 0.12 : t > 1.3 ? Math.max(0, (1.65 - t) / 0.35) : 1;
-            const popS = t < 0.26 ? 0.65 + ((t - 0.12) / 0.14) * 0.42 : 1.0 + Math.sin(t * 14) * 0.025;
-            const sy = -drawH * 0.52 - 14 + bobY * 0.35;
-            const clampedX = Math.max(-cx + 76, Math.min(layout.w - cx - 76, moveDir * 14));
+          const loc = (typeof tr === 'function') ? tr() : null;
+          const localizedList = loc && loc.dragonShouts && loc.dragonShouts[pet.id];
+          const shout = (Array.isArray(localizedList) && localizedList[st]) ? localizedList[st] : meta.shouts[st];
+          if (shout && t > 0.12 && t < 2.35) {
+            const sAlpha = t < 0.24 ? (t - 0.12) / 0.12 : t > 1.9 ? Math.max(0, (2.35 - t) / 0.45) : 1;
+            const popS = t < 0.26 ? 0.65 + ((t - 0.12) / 0.14) * 0.42 : 1.0 + Math.sin(t * 14) * 0.02;
             ctx.save();
+            ctx.font = st === 2 ? '800 12px "Cinzel", Georgia, serif' : st === 0 ? '800 12px -apple-system, sans-serif' : '800 11.5px "Cinzel", Georgia, serif';
+            const maxBubbleW = Math.min(270, Math.max(150, layout.w - 28));
+            const maxTextW = maxBubbleW - 22;
+            const words = String(shout).split(/\s+/);
+            const lines = [];
+            let cur = '';
+            for (const word of words) {
+              const test = cur ? `${cur} ${word}` : word;
+              if (ctx.measureText(test).width > maxTextW && cur) {
+                lines.push(cur);
+                cur = word;
+              } else {
+                cur = test;
+              }
+            }
+            if (cur) lines.push(cur);
+            const lineH = 15;
+            const longestW = lines.reduce((m, ln) => Math.max(m, ctx.measureText(ln).width), 0);
+            const tw = Math.min(maxBubbleW, Math.max(76, longestW + 22));
+            const th = lines.length * lineH + 10;
+            const halfW = tw / 2;
+            const clampedX = Math.max(-cx + halfW + 10, Math.min(layout.w - cx - halfW - 10, moveDir * 14));
+            const sy = Math.max(-cy + th / 2 + 12, -drawH * 0.52 - 14 + bobY * 0.35);
             ctx.globalAlpha = sAlpha;
             ctx.translate(clampedX, sy);
             ctx.scale(popS, popS);
-            ctx.font = st === 2 ? '900 13px "Cinzel", Georgia, serif' : st === 0 ? '900 12.5px -apple-system, sans-serif' : '900 12px "Cinzel", Georgia, serif';
-            const tw = ctx.measureText(shout).width + 20;
-            const th = 24;
             ctx.fillStyle = st === 2 ? 'rgba(18, 8, 12, 0.92)' : st === 0 ? 'rgba(255, 250, 224, 0.96)' : 'rgba(12, 18, 42, 0.92)';
-            roundRectPath(ctx, -tw / 2, -th / 2, tw, th, st === 0 ? 12 : 7);
+            roundRectPath(ctx, -tw / 2, -th / 2, tw, th, st === 0 ? 12 : 8);
             ctx.fill();
             ctx.strokeStyle = st === 2 ? '#FFE066' : pet.ring;
             ctx.lineWidth = st === 2 ? 2 : 1.6;
@@ -356,7 +376,10 @@
             ctx.fillStyle = st === 0 ? '#18141c' : '#FFFFFF';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText(shout, 0, 0.5);
+            const startY = -((lines.length - 1) * lineH) / 2 + 0.5;
+            lines.forEach((ln, idx) => {
+              ctx.fillText(ln, 0, startY + idx * lineH, maxTextW);
+            });
             ctx.restore();
           }
 

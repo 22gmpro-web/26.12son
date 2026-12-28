@@ -95,16 +95,20 @@
             fr: './assets/aistudio/btn_text_fr.png',
           };
           const LABELS = { tr: 'OYNA', en: 'PLAY', de: 'SPIELEN', fr: 'JOUER' };
+          const SIGNIN = { tr: 'GİRİŞ YAP', en: 'SIGN IN', de: 'ANMELDEN', fr: 'CONNEXION' };
           let lang = 'en';
           try {
             const saved = localStorage.getItem('blok8x8_lang_pref');
             if (saved && ARTS[saved]) lang = saved;
           } catch (_) {}
+          document.documentElement.lang = lang;
           const art = document.getElementById('titleArtImg');
           const artBg = document.getElementById('titleArtBg');
           const txt = document.getElementById('titlePlayTextCutout');
           const btn = document.getElementById('titlePlayBtn');
           const code = document.getElementById('titleLangCode');
+          const signInBtn = document.getElementById('titleSignInBtn');
+          const signInLabel = document.getElementById('titleSignInLabel');
           if (art) art.setAttribute('src', ARTS[lang]);
           if (artBg) artBg.setAttribute('src', ARTS[lang]);
           if (txt) txt.setAttribute('src', BTNS[lang]);
@@ -112,7 +116,34 @@
             btn.setAttribute('aria-label', LABELS[lang]);
             btn.setAttribute('data-play-label', LABELS[lang]);
           }
+          if (signInLabel) signInLabel.textContent = SIGNIN[lang];
+          if (signInBtn) signInBtn.setAttribute('aria-label', SIGNIN[lang]);
           if (code) code.textContent = lang.toUpperCase();
+          const alignHotspot = () => {
+            const frame = document.querySelector('#titleScreen .title-frame');
+            if (!frame || !btn) return;
+            const fw = frame.clientWidth || window.innerWidth;
+            const fh = frame.clientHeight || window.innerHeight;
+            if (!fw || !fh) return;
+            const natW = (art && art.naturalWidth) || 864;
+            const natH = (art && art.naturalHeight) || 1152;
+            const useContain = (fw / fh) > ((natW / natH) + 0.01);
+            frame.classList.toggle('fit-contain', useContain);
+            const scale = useContain
+              ? Math.min(fw / natW, fh / natH)
+              : Math.max(fw / natW, fh / natH);
+            const rw = natW * scale;
+            const rh = natH * scale;
+            const offX = (fw - rw) * 0.5;
+            const offY = (fh - rh) * 0.5;
+            btn.style.left = (offX + 0.3565 * rw).toFixed(1) + 'px';
+            btn.style.top = (offY + 0.8725 * rh).toFixed(1) + 'px';
+            btn.style.width = (0.2870 * rw).toFixed(1) + 'px';
+            btn.style.height = (0.0650 * rh).toFixed(1) + 'px';
+          };
+          alignHotspot();
+          if (art && !art.complete) art.addEventListener('load', alignHotspot, { once: true });
+          window.addEventListener('resize', alignHotspot);
         })();
       </script>
     </div>
@@ -296,8 +327,8 @@
         <p id="nickDialogue" class="nick-dialogue">"Come, warrior! Let us choose a name and begin our journey!"</p>
 
         <div class="nick-input-wrap">
-          <input id="nickInput" class="nick-input" type="text" maxlength="15" placeholder="WARRIOR7" autocomplete="off" spellcheck="false" />
-          <span id="nickCount" class="nick-count">0/15</span>
+          <input id="nickInput" class="nick-input" type="text" maxlength="9" placeholder="WARRIOR7" autocomplete="off" spellcheck="false" />
+          <span id="nickCount" class="nick-count">0/9</span>
           <button id="nickRandomBtn" class="nick-random-btn" type="button">Random</button>
         </div>
 
@@ -438,18 +469,6 @@
             </div>
           </div>
 
-          <div class="setting-row" style="flex-direction: column; align-items: stretch;">
-            <div class="setting-label" id="settingsHudFrameLabel">Portrait Frame</div>
-            <div class="hud-frame-row" role="radiogroup" aria-label="Portrait Frame">
-              <button class="lang-btn hud-frame-btn" data-hud-frame="eclipse" type="button" role="radio">Eclipse Moon</button>
-              <button class="lang-btn hud-frame-btn" data-hud-frame="aegis" type="button" role="radio">Winged Aegis</button>
-              <button class="lang-btn hud-frame-btn" data-hud-frame="chalice" type="button" role="radio">Royal Mirror</button>
-              <button class="lang-btn hud-frame-btn" data-hud-frame="seraph" type="button" role="radio">Seraph Wings</button>
-              <button class="lang-btn hud-frame-btn" data-hud-frame="hexcore" type="button" role="radio">Hex Relic</button>
-              <button class="lang-btn hud-frame-btn" data-hud-frame="crown" type="button" role="radio">King's Crown</button>
-            </div>
-          </div>
-
           <div class="setting-row">
             <div class="setting-label" id="settingsMusicLabel">Music</div>
             <button id="toggleMusicBtn" class="toggle-btn on" type="button">ON</button>
@@ -535,40 +554,108 @@
       </div>
     </div>
 
-    <!-- 7. Shop / Market Overlay -->
+    <!-- 7. Shop / Market Overlay (AAA Sanctuary Vault) -->
     <div id="shopOverlay" class="ui-overlay fantasy-backdrop">
-      <div class="fantasy-panel" style="max-width: 344px;">
-        <div class="panel-head">
-          <div class="panel-title" id="shopTitle">MARKET</div>
-          <button id="shopCloseBtn" class="panel-close" type="button" aria-label="Close">×</button>
+      <div class="market-aaa-panel" role="dialog" aria-modal="true" aria-labelledby="shopTitle">
+        <div class="market-banner-wrap">
+          <img class="market-banner-img" src="./assets/game/market_banner.jpg" alt="" referrerpolicy="no-referrer" />
+          <div class="market-banner-scrim" aria-hidden="true"></div>
+          <div class="market-banner-content">
+            <div class="market-title-row">
+              <div class="market-title-block">
+                <img class="market-title-crest" src="./assets/game/market_emblem.webp" alt="" referrerpolicy="no-referrer" />
+                <div class="market-title" id="shopTitle">MARKET</div>
+              </div>
+              <button id="shopCloseBtn" class="arena-close-btn market-close-btn" type="button" aria-label="Close">×</button>
+            </div>
+            <div class="market-meta-row">
+              <div class="market-gold-readout" aria-label="Gold">
+                <img src="./assets/game/dragon_coin.webp?v=3" alt="" referrerpolicy="no-referrer" />
+                <span id="shopGoldBalance">0</span>
+              </div>
+            </div>
+          </div>
         </div>
-        <div id="shopFoodTitle" class="shop-sec-label">EXP FEASTS</div>
-        <div id="shopFoodGrid" class="shop-gold-grid"></div>
-        <div id="shopPackTitle" class="shop-sec-label">STORE PACKS</div>
-        <div id="shopSoonNote" class="shop-soon-note">Google Play Store billing is not connected yet. Purchases are disabled.</div>
-        <div id="shopGrid" class="shop-grid"></div>
-        <button id="shopPromoBtn" class="shop-promo-btn" type="button">
-          <span class="shop-promo-left">
-            <svg class="shop-promo-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path>
-              <path d="M13 5v2"></path>
-              <path d="M13 17v2"></path>
-              <path d="M13 11v2"></path>
-            </svg>
-            <span id="shopPromoBtnLabel">PROMO CODE</span>
-          </span>
-          <span class="shop-promo-chev" aria-hidden="true">›</span>
-        </button>
-        <button id="shopAdminBtn" class="shop-promo-btn shop-admin-btn" type="button" hidden>
-          <span class="shop-promo-left">
-            <svg class="shop-promo-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 2 4 6v6c0 5.5 3.4 9.7 8 10 4.6-.3 8-4.5 8-10V6l-8-4Z"></path>
-              <circle cx="12" cy="11" r="2.2"></circle>
-            </svg>
-            <span id="shopAdminBtnLabel">ADMIN</span>
-          </span>
-          <span class="shop-promo-chev" aria-hidden="true">›</span>
-        </button>
+
+        <div class="market-scroll-body">
+          <div class="market-sec-bar">
+            <span class="market-sec-line" aria-hidden="true"></span>
+            <span id="shopFoodTitle" class="shop-sec-label">EXP FEASTS</span>
+            <span class="market-sec-line" aria-hidden="true"></span>
+          </div>
+          <div id="shopFoodGrid" class="shop-gold-grid"></div>
+
+          <div class="market-sec-bar market-sec-packs">
+            <span class="market-sec-line" aria-hidden="true"></span>
+            <span id="shopPackTitle" class="shop-sec-label">STORE PACKS</span>
+            <span class="market-sec-line" aria-hidden="true"></span>
+          </div>
+          <div id="shopSoonNote" class="shop-soon-note">Google Play Store billing is not connected yet. Purchases are disabled.</div>
+          <div id="shopGrid" class="shop-grid"></div>
+
+          <div class="market-footer-actions">
+            <button id="shopPromoBtn" class="shop-promo-btn" type="button">
+              <span class="shop-promo-left">
+                <svg class="shop-promo-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path>
+                  <path d="M13 5v2"></path>
+                  <path d="M13 17v2"></path>
+                  <path d="M13 11v2"></path>
+                </svg>
+                <span id="shopPromoBtnLabel">PROMO CODE</span>
+              </span>
+              <span class="shop-promo-chev" aria-hidden="true">›</span>
+            </button>
+            <button id="shopAdminBtn" class="shop-promo-btn shop-admin-btn" type="button" hidden>
+              <span class="shop-promo-left">
+                <svg class="shop-promo-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 2 4 6v6c0 5.5 3.4 9.7 8 10 4.6-.3 8-4.5 8-10V6l-8-4Z"></path>
+                  <circle cx="12" cy="11" r="2.2"></circle>
+                </svg>
+                <span id="shopAdminBtnLabel">ADMIN</span>
+              </span>
+              <span class="shop-promo-chev" aria-hidden="true">›</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 7b. Store Pack Details Modal (AAA preview for every pack) -->
+    <div id="packDetailOverlay" class="ui-overlay fantasy-backdrop">
+      <div id="packDetailPanel" class="market-aaa-panel pack-detail-panel theme-welcome" role="dialog" aria-modal="true" aria-labelledby="packDetailTitle">
+        <div class="pack-detail-hero">
+          <img id="packDetailBannerImg" class="pack-detail-banner-img" src="./assets/game/packs/bg_welcome.jpg" alt="" referrerpolicy="no-referrer" />
+          <div class="pack-detail-banner-scrim" aria-hidden="true"></div>
+          <button id="packDetailCloseBtn" class="arena-close-btn market-close-btn pack-detail-close" type="button" aria-label="Close">×</button>
+          <div id="packDetailSaleBanner" class="pack-detail-sale-banner" hidden>%70 İNDİRİM</div>
+          <div class="pack-detail-hero-inner">
+            <span id="packDetailIconWrap" class="pack-detail-emblem">
+              <img id="packDetailIconImg" src="./assets/game/packs/ico_welcome.jpg" alt="" referrerpolicy="no-referrer" />
+            </span>
+            <div class="pack-detail-title-wrap">
+              <h3 id="packDetailTitle" class="market-title pack-detail-title">HOŞGELDİN PAKETİ</h3>
+              <span id="packDetailTag" class="pack-detail-tag">Tek seferlik özel teklif</span>
+            </div>
+          </div>
+        </div>
+        <div class="pack-detail-body">
+          <p id="packDetailDesc" class="pack-detail-desc"></p>
+          <div class="market-sec-bar pack-detail-sec-bar">
+            <span class="market-sec-line" aria-hidden="true"></span>
+            <span id="packDetailContentsLabel" class="shop-sec-label">PAKET İÇERİĞİ</span>
+            <span class="market-sec-line" aria-hidden="true"></span>
+          </div>
+          <div id="packDetailItems" class="pack-detail-items"></div>
+          <div class="pack-detail-price-box">
+            <div class="pack-detail-price-row">
+              <span id="packDetailDiscountPill" class="pack-detail-discount-pill" hidden>-%70</span>
+              <span id="packDetailOldPrice" class="shop-old-price" hidden>199.99 TL</span>
+              <span id="packDetailNewPrice" class="shop-new-price">59.99 TL</span>
+            </div>
+            <button id="packDetailBuyBtn" class="pack-detail-buy-btn" type="button">SATIN AL · 59.99 TL</button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -668,6 +755,7 @@
         <div id="rrValue" class="rr-value"></div>
         <div id="rrSub" class="rr-sub"></div>
         <div id="rrDots" class="rr-dots"></div>
+        <div id="rrTapHint" class="rr-tap-hint" aria-hidden="true"></div>
       </div>
     </div>
 
@@ -759,7 +847,13 @@
         </div>
         <div class="ap-bg-vignette" aria-hidden="true"></div>
 
-        <div class="ap-topbar">
+        <div class="ap-banner-wrap">
+          <div id="apTicketBanner" class="ap-ticket-banner"></div>
+          <button id="apCloseBtn" class="arena-close-btn ap-banner-close" type="button" aria-label="Close">×</button>
+        </div>
+
+        <div class="ap-lockable">
+          <div class="ap-topbar">
           <div class="ap-head-row">
             <div class="ap-title-group">
               <svg class="ap-title-crest" viewBox="0 0 28 28" fill="none" aria-hidden="true">
@@ -767,27 +861,54 @@
                 <path d="M22 22L6 6M6 6H11M6 6V11" stroke="#F59F42" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
                 <circle cx="14" cy="14" r="3.2" fill="#FFF3C4" stroke="#C97918" stroke-width="1.2"/>
               </svg>
-              <div class="ap-title" id="apTitleText">4x4 EJDERHA ARENASI</div>
-            </div>
-            <div class="ap-meta">
-              <div class="ap-ticket-chip" title="Arena Bileti">
-                <img src="./assets/game/rewards/icon_arena_ticket.webp" alt="" loading="lazy" referrerpolicy="no-referrer" />
-                <span id="apTicketCount">0</span>
-              </div>
-              <button id="apCloseBtn" class="arena-close-btn" type="button" aria-label="Close">×</button>
+              <div class="ap-title" id="apTitleText">4v4 EJDERHA ARENASI</div>
             </div>
           </div>
 
           <div class="ap-squad-bar">
             <div class="ap-squad-left">
-              <span class="ap-squad-label" id="apMySquadLabel">TAKIMIM</span>
+              <div class="ap-squad-head">
+                <span class="ap-squad-label" id="apMySquadLabel">TAKIMIM</span>
+                <span class="ap-squad-lvl" id="apMySquadLvl">Lv.1</span>
+                <span class="ap-squad-cp" id="apMySquadCp">CP <strong>0</strong></span>
+              </div>
               <div class="ap-squad-thumbs" id="apMySquadThumbs"></div>
             </div>
-            <div class="ap-squad-cp" id="apMySquadCp">CP 0</div>
+            <div class="ap-squad-right">
+              <button id="apEditSquadBtn" class="ap-edit-btn" type="button">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span>DÜZENLE</span>
+              </button>
+            </div>
           </div>
         </div>
 
+        <div class="ap-rivals-head">
+          <div class="ap-rivals-title">
+            <svg width="16" height="16" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+              <path d="M6 22L22 6M22 6H17M22 6V11" stroke="#FFE082" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M22 22L6 6M6 6H11M6 6V11" stroke="#F59F42" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span id="apRivalsTitleText">RAKİPLER</span>
+          </div>
+          <span class="ap-rivals-line" aria-hidden="true">
+            <svg class="ap-rivals-diamonds" width="22" height="10" viewBox="0 0 22 10" fill="none">
+              <path d="M1 5L5.5 1.5L10 5L5.5 8.5L1 5Z" stroke="#E8BF6E" stroke-width="1.2"/>
+              <path d="M10.5 5L14 2L17.5 5L14 8L10.5 5Z" stroke="#E8BF6E" stroke-width="1.1"/>
+              <line x1="17.5" y1="5" x2="22" y2="5" stroke="#E8BF6E" stroke-width="1.1"/>
+            </svg>
+            <span class="ap-rivals-rule"></span>
+          </span>
+          <button id="apRefreshBtn" class="ap-refresh-btn" type="button">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8M21 3v5h-5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>RAKİPLERİ YENİLE</span>
+          </button>
+        </div>
+
         <div class="ap-list" id="apBotList"></div>
+
+          <div id="apLockOverlay" class="ap-lock-overlay" hidden></div>
+        </div>
       </div>
 
       <!-- AI Tactical Analysis Modal -->
@@ -971,6 +1092,7 @@
           </div>
           <div class="ar-stats-grid">
             <div class="ar-stat-box"><b id="arStatGold">+0G</b><span>ÖDÜL</span></div>
+            <div class="ar-stat-box"><b id="arStatPoints">+0P</b><span>PUAN</span></div>
             <div class="ar-stat-box"><b id="arStatTime">0s</b><span>SÜRE</span></div>
             <div class="ar-stat-box"><b id="arStatWins">0</b><span>ZAFER</span></div>
           </div>
@@ -988,5 +1110,6 @@
   <script type="module" src="/src/game/assetRetry.ts"></script>
   <script type="module" src="/src/firebaseBridge.ts"></script>
   <script type="module" src="/src/pwaBridge.ts"></script>
+  <script type="module" src="/src/admobBridge.ts"></script>
 </body>
 </html>

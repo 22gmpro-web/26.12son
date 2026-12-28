@@ -1,0 +1,6 @@
+{
+  "name": "Blok 8x8",
+  "description": "Açık sıcak zemin ve mat pastel bloklarla oynanan, ayarlanabilir el hizası ofsetine sahip 8x8 sürükle-bırak ve yerçekimli blok indirme oyunu.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

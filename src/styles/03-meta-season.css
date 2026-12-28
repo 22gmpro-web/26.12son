@@ -4,9 +4,9 @@
         radial-gradient(ellipse 90% 55% at 50% -5%, rgba(168, 118, 42, 0.24) 0%, rgba(168, 118, 42, 0) 60%),
         radial-gradient(circle at 12% 28%, rgba(28, 110, 168, 0.18) 0%, rgba(28, 110, 168, 0) 48%),
         radial-gradient(circle at 88% 72%, rgba(152, 58, 28, 0.18) 0%, rgba(152, 58, 28, 0) 50%),
-        rgba(4, 5, 11, 0.86);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+        rgba(4, 5, 11, 0.90);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
     }
 
     #questsOverlay.fantasy-backdrop:has(.fantasy-panel.badges-theme) {
@@ -36,6 +36,25 @@
       scrollbar-width: thin;
       scrollbar-color: rgba(236, 190, 92, 0.48) rgba(8, 9, 16, 0.5);
       overflow-anchor: none;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
+      touch-action: pan-y;
+      will-change: scroll-position;
+    }
+
+    #questsOverlay .panel-head,
+    #questsOverlay .sanctum-tabs,
+    #qDailyPane,
+    #qSeasonPane,
+    #qBadgesPane {
+      flex: 0 0 auto;
+    }
+
+    #questsOverlay .fantasy-panel button,
+    #questsOverlay .fantasy-panel .quest-row,
+    #questsOverlay .fantasy-panel .pass-row,
+    #questsOverlay .fantasy-panel .streak-day {
+      touch-action: pan-y;
     }
 
     #questsOverlay .panel-head {
@@ -178,9 +197,9 @@
     }
 
     .shop-food-card.ad .food-art-img {
-      width: 34px;
-      height: 34px;
-      border-radius: 8px;
+      width: 46px;
+      height: 46px;
+      border-radius: 10px;
       margin: 0;
       flex-shrink: 0;
     }
@@ -193,6 +212,7 @@
       background: linear-gradient(180deg, rgba(16, 24, 54, 0.94), rgba(8, 12, 28, 0.98));
       padding: 12px 11px 13px;
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 10px 26px rgba(0, 0, 0, 0.42);
+      contain: layout style;
     }
 
     /* Cinematic 5-Dragon Elemental Background for Daily Quests */
@@ -248,8 +268,7 @@
     }
 
     .q-section.q-section-daily .quest-row {
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
+      border-color: rgba(255, 212, 128, 0.34);
     }
 
     .q-section.q-section-daily .quest-row.tier-bronze {
@@ -377,16 +396,73 @@
       }
     }
 
+    @media (pointer: coarse), (max-width: 900px) {
+      #questsOverlay.fantasy-backdrop {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        background:
+          radial-gradient(ellipse 90% 55% at 50% -5%, rgba(168, 118, 42, 0.22) 0%, rgba(168, 118, 42, 0) 60%),
+          rgba(4, 5, 11, 0.94);
+      }
+      .q-section.q-section-daily {
+        animation: none;
+        border-color: rgba(110, 206, 255, 0.48);
+      }
+      .dq-aurora {
+        animation: none;
+      }
+      .dq-orb {
+        filter: none;
+        mix-blend-mode: normal;
+        animation: none;
+        opacity: 0.42;
+        will-change: auto;
+      }
+      .dq-sheen {
+        display: none;
+      }
+      .avb-pane-fire,
+      .avb-pane-water,
+      .avb-slash,
+      .avb-vs,
+      .avb-vs-svg {
+        animation: none;
+      }
+      .avb-pane-fire { opacity: 0.84; }
+      .avb-pane-water { opacity: 0.88; }
+      .avb-slash { opacity: 0.9; }
+      .avb-vs,
+      .avb-vs-svg { opacity: 0.96; transform: translate(-50%, -50%) scale(1); }
+      .badges-ember {
+        animation: none;
+        opacity: 0.45;
+      }
+      .pass-hero::after {
+        animation: none;
+        display: none;
+      }
+    }
+
     /* Cinematic Arena Tickets VS Background */
     .q-section.q-section-arena {
+      margin-top: 0;
+      padding: 10px 12px 11px;
+      border-radius: 10px;
       overflow: hidden;
-      border-color: rgba(128, 224, 255, 0.42);
+      min-height: 156px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 1.5px solid rgba(214, 174, 96, 0.8);
       background: #070d20;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 12px 30px rgba(0, 0, 0, 0.56);
+      box-shadow:
+        inset 0 0 0 1px rgba(255, 224, 146, 0.14),
+        0 10px 26px rgba(0, 0, 0, 0.65);
     }
 
     .q-section.q-section-arena > .q-sec-head,
-    .q-section.q-section-arena > .ticket-card {
+    .q-section.q-section-arena > .ticket-card,
+    .q-section.q-section-arena > .ap-tb-foot {
       position: relative;
       z-index: 2;
     }
@@ -400,47 +476,61 @@
       border-radius: inherit;
     }
 
+    .avb-banner-art {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 44%;
+      filter: saturate(1.12) contrast(1.04);
+      transform: scale(1.02);
+    }
+
     .avb-pane {
       position: absolute;
-      inset: -14px -18px;
+      inset: -10px -12px;
       overflow: hidden;
     }
 
+    /* Diagonal split shifted left (49% top -> 39% bottom, center 44%) so both dragons frame fully */
     .avb-pane-fire {
-      clip-path: polygon(0 0, 61% 0, 47% 100%, 0 100%);
-      opacity: 0.68;
-      animation: avbFireEnter 0.95s cubic-bezier(0.2, 0.9, 0.28, 1) both, avbFireFloat 5.6s ease-in-out 0.95s infinite alternate;
+      clip-path: polygon(0 0, 49% 0, 39% 100%, 0 100%);
+      opacity: 0.86;
+      animation: avbFireEnter 0.85s cubic-bezier(0.2, 0.9, 0.28, 1) both, avbFireFloat 5.6s ease-in-out 0.85s infinite alternate;
     }
 
     .avb-pane-water {
-      clip-path: polygon(61% 0, 100% 0, 100% 100%, 47% 100%);
-      opacity: 0.72;
-      animation: avbWaterEnter 0.95s cubic-bezier(0.2, 0.9, 0.28, 1) both, avbWaterFloat 5.6s ease-in-out 0.95s infinite alternate;
+      clip-path: polygon(49% 0, 100% 0, 100% 100%, 39% 100%);
+      opacity: 0.9;
+      animation: avbWaterEnter 0.85s cubic-bezier(0.2, 0.9, 0.28, 1) both, avbWaterFloat 5.6s ease-in-out 0.85s infinite alternate;
     }
 
     .avb-img {
       position: absolute;
-      width: 68%;
-      height: 155%;
       object-fit: cover;
-      filter: saturate(1.22) contrast(1.06);
+      filter: saturate(1.2) contrast(1.06);
     }
 
     .avb-img-fire {
-      left: 0;
-      top: -18%;
-      object-position: 54% 24%;
-      mask-image: linear-gradient(90deg, rgba(0,0,0,0.4) 0%, #000 32%, #000 88%, rgba(0,0,0,0.18) 100%);
-      -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,0.4) 0%, #000 32%, #000 88%, rgba(0,0,0,0.18) 100%);
+      left: -2%;
+      top: -16%;
+      width: 50%;
+      height: 134%;
+      object-position: 62% 20%;
+      mask-image: linear-gradient(90deg, rgba(0,0,0,0.45) 0%, #000 22%, #000 92%, rgba(0,0,0,0.3) 100%);
+      -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,0.45) 0%, #000 22%, #000 92%, rgba(0,0,0,0.3) 100%);
     }
 
     .avb-img-water {
-      right: 0;
-      top: -22%;
-      object-position: 50% 24%;
+      right: 1%;
+      top: -16%;
+      width: 59%;
+      height: 134%;
+      object-position: 54% 20%;
       transform: scaleX(-1);
-      mask-image: linear-gradient(270deg, rgba(0,0,0,0.5) 0%, #000 34%, #000 88%, rgba(0,0,0,0.18) 100%);
-      -webkit-mask-image: linear-gradient(270deg, rgba(0,0,0,0.5) 0%, #000 34%, #000 88%, rgba(0,0,0,0.18) 100%);
+      mask-image: linear-gradient(270deg, rgba(0,0,0,0.6) 0%, #000 18%, #000 90%, rgba(0,0,0,0.28) 100%);
+      -webkit-mask-image: linear-gradient(270deg, rgba(0,0,0,0.6) 0%, #000 18%, #000 90%, rgba(0,0,0,0.28) 100%);
     }
 
     .avb-scrim {
@@ -448,82 +538,77 @@
       inset: 0;
       z-index: 1;
       background:
-        linear-gradient(90deg, rgba(6, 10, 24, 0.88) 0%, rgba(6, 10, 24, 0.60) 34%, rgba(8, 12, 28, 0.24) 58%, rgba(6, 12, 28, 0.56) 100%),
-        linear-gradient(180deg, rgba(6, 10, 24, 0.64) 0%, rgba(6, 10, 24, 0.14) 44%, rgba(6, 10, 24, 0.82) 100%);
+        linear-gradient(90deg, rgba(4, 10, 22, 0.72) 0%, rgba(4, 10, 22, 0.34) 26%, rgba(4, 10, 22, 0.04) 50%, rgba(4, 10, 22, 0.05) 80%, rgba(4, 10, 22, 0.28) 100%),
+        linear-gradient(180deg, rgba(4, 10, 22, 0.34) 0%, rgba(4, 10, 22, 0.02) 34%, rgba(4, 10, 22, 0.14) 70%, rgba(4, 10, 22, 0.56) 100%);
     }
 
+    /* Exact seam matching clip-path polygon (49% top -> 39% bottom) at every viewport width */
     .avb-slash {
       position: absolute;
       z-index: 2;
-      top: -28%;
-      bottom: -28%;
-      left: 54%;
-      width: 2.5px;
-      transform: translateX(-50%) rotate(18deg);
-      background: linear-gradient(180deg, transparent 0%, rgba(114, 228, 255, 0.88) 28%, rgba(255, 244, 196, 0.98) 50%, rgba(255, 134, 48, 0.9) 72%, transparent 100%);
-      box-shadow: 0 0 12px rgba(102, 222, 255, 0.72), 0 0 20px rgba(255, 146, 52, 0.62);
+      inset: -10px -12px;
+      clip-path: polygon(calc(49% - 2px) 0, calc(49% + 2px) 0, calc(39% + 2px) 100%, calc(39% - 2px) 100%);
+      background: linear-gradient(180deg, rgba(114, 228, 255, 0.85) 0%, rgba(255, 246, 200, 0.98) 48%, rgba(255, 134, 48, 0.92) 100%);
+      filter: drop-shadow(0 0 8px rgba(102, 222, 255, 0.78)) drop-shadow(0 0 12px rgba(255, 146, 52, 0.65));
       opacity: 0;
-      animation: avbSlashIn 0.7s ease-out 0.45s forwards, avbSlashPulse 2.8s ease-in-out 1.15s infinite alternate;
+      animation: avbSlashIn 0.65s ease-out 0.38s forwards, avbSlashPulse 2.8s ease-in-out 1.05s infinite alternate;
     }
 
-    .avb-vs {
+    .avb-vs-svg {
       position: absolute;
       z-index: 3;
-      left: 55%;
-      top: 38%;
-      transform: translate(-50%, -50%) scale(0.7);
-      font-family: "Cinzel", Georgia, serif;
-      font-size: 25px;
-      font-weight: 900;
-      letter-spacing: 0.06em;
-      font-style: italic;
-      background: linear-gradient(180deg, #fffbe2 0%, #ffd464 52%, #ff7f30 100%);
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-      filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.95)) drop-shadow(0 0 10px rgba(255, 168, 66, 0.62)) drop-shadow(0 0 9px rgba(72, 214, 255, 0.48));
+      left: 44%;
+      top: 46%;
+      width: clamp(82px, 24vw, 108px);
+      height: auto;
+      transform: translate(-50%, -50%) scale(0.75);
+      filter:
+        drop-shadow(0 4px 10px rgba(0, 0, 0, 0.92))
+        drop-shadow(-4px 0 10px rgba(110, 220, 255, 0.42))
+        drop-shadow(4px 0 12px rgba(255, 180, 62, 0.48));
       opacity: 0;
-      animation: avbVsIn 0.55s cubic-bezier(0.22, 1.35, 0.36, 1) 0.52s forwards, avbVsPulse 2.6s ease-in-out 1.15s infinite alternate;
+      animation: avbVsIn 0.55s cubic-bezier(0.22, 1.35, 0.36, 1) 0.46s forwards, avbVsPulse 2.8s ease-in-out 1.1s infinite alternate;
     }
 
     @keyframes avbFireEnter {
-      0% { transform: translate(-34px, 26px) scale(1.06); opacity: 0; }
-      100% { transform: translate(0, 0) scale(1); opacity: 0.68; }
+      0% { transform: translate(-28px, 18px) scale(1.05); opacity: 0; }
+      100% { transform: translate(0, 0) scale(1); opacity: 0.86; }
     }
     @keyframes avbWaterEnter {
-      0% { transform: translate(34px, -26px) scale(1.06); opacity: 0; }
-      100% { transform: translate(0, 0) scale(1); opacity: 0.72; }
+      0% { transform: translate(28px, -18px) scale(1.05); opacity: 0; }
+      100% { transform: translate(0, 0) scale(1); opacity: 0.9; }
     }
     @keyframes avbFireFloat {
-      0% { transform: translate(-4px, 3px) scale(1.01); }
-      100% { transform: translate(5px, -3px) scale(1.06); }
+      0% { transform: translate(-3px, 2px) scale(1.01); }
+      100% { transform: translate(4px, -2px) scale(1.05); }
     }
     @keyframes avbWaterFloat {
-      0% { transform: translate(4px, -3px) scale(1.01); }
-      100% { transform: translate(-5px, 3px) scale(1.06); }
+      0% { transform: translate(3px, -2px) scale(1.01); }
+      100% { transform: translate(-4px, 2px) scale(1.05); }
     }
     @keyframes avbSlashIn {
-      0% { opacity: 0; transform: translateX(-50%) rotate(18deg) scaleY(0.2); }
-      100% { opacity: 0.85; transform: translateX(-50%) rotate(18deg) scaleY(1); }
+      0% { opacity: 0; }
+      100% { opacity: 0.9; }
     }
     @keyframes avbSlashPulse {
-      0% { opacity: 0.62; }
-      100% { opacity: 0.96; }
+      0% { opacity: 0.68; }
+      100% { opacity: 1; }
     }
     @keyframes avbVsIn {
-      0% { opacity: 0; transform: translate(-50%, -50%) scale(1.6); }
-      100% { opacity: 0.88; transform: translate(-50%, -50%) scale(1); }
+      0% { opacity: 0; transform: translate(-50%, -50%) scale(1.48); }
+      100% { opacity: 0.96; transform: translate(-50%, -50%) scale(1); }
     }
     @keyframes avbVsPulse {
-      0% { transform: translate(-50%, -50%) scale(0.95); opacity: 0.76; }
-      100% { transform: translate(-50%, -50%) scale(1.05); opacity: 0.94; }
+      0% { transform: translate(-50%, -50%) scale(0.97); opacity: 0.92; }
+      100% { transform: translate(-50%, -50%) scale(1.04); opacity: 1; }
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .avb-pane-fire, .avb-pane-water, .avb-slash, .avb-vs {
+      .avb-pane-fire, .avb-pane-water, .avb-slash, .avb-vs, .avb-vs-svg {
         animation: none !important;
-        opacity: 0.65;
+        opacity: 0.92;
       }
+      .avb-vs-svg { transform: translate(-50%, -50%) scale(1); }
     }
 
     .q-sec-head {
@@ -553,12 +638,11 @@
       letter-spacing: 0.06em;
       padding: 3px 9px;
       border-radius: 999px;
-      background: rgba(14, 18, 34, 0.72);
+      background: rgba(14, 18, 34, 0.88);
       border: 1px solid rgba(255, 216, 116, 0.52);
       color: #ffe69a;
       white-space: nowrap;
       font-variant-numeric: tabular-nums;
-      backdrop-filter: blur(4px);
     }
 
     /* PvP Daily Ticket Card */
@@ -644,15 +728,13 @@
       padding: 10px 13px;
       border-radius: 11px;
       border: 1px solid rgba(140, 212, 248, 0.45);
-      background: rgba(12, 24, 46, 0.72);
+      background: rgba(12, 24, 46, 0.88);
       color: #e6f4ff;
       font-family: "Cinzel", Georgia, serif;
       font-size: 9.8px;
       font-weight: 900;
       letter-spacing: 0.05em;
       cursor: pointer;
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(4px);
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.12);
       transition: transform 0.14s ease, border-color 0.16s ease, background 0.16s ease;
     }
@@ -726,7 +808,6 @@
       text-align: center;
       min-height: 112px;
       overflow: hidden;
-      backdrop-filter: blur(2px);
       color: inherit;
       font: inherit;
     }
@@ -904,6 +985,10 @@
     #rewardRevealOverlay.active {
       display: flex;
       animation: rrFadeIn 0.24s ease-out both;
+    }
+    #rewardRevealOverlay.is-ready,
+    #rewardRevealOverlay.is-ready .rr-card {
+      cursor: pointer;
     }
     @keyframes rrFadeIn {
       from { opacity: 0; }
@@ -1144,6 +1229,30 @@
       background: #ffe078;
       box-shadow: 0 0 8px rgba(255, 214, 96, 0.7);
     }
+    .rr-tap-hint {
+      position: relative;
+      z-index: 2;
+      margin-top: 12px;
+      min-height: 14px;
+      font-family: "Cinzel", Georgia, serif;
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.11em;
+      color: rgba(255, 232, 162, 0.88);
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.26s ease, transform 0.26s ease;
+      pointer-events: none;
+    }
+    #rewardRevealOverlay.is-ready .rr-tap-hint {
+      opacity: 0.92;
+      transform: translateY(0);
+      animation: rrHintPulse 1.8s ease-in-out infinite;
+    }
+    @keyframes rrHintPulse {
+      0%, 100% { opacity: 0.6; }
+      50% { opacity: 1; }
+    }
 
     .streak-claim-btn {
       width: 100%;
@@ -1193,6 +1302,7 @@
       background: linear-gradient(115deg, rgba(14, 21, 46, 0.94), rgba(9, 14, 32, 0.96));
       overflow: hidden;
       transition: transform 0.16s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+      contain: layout style;
     }
 
     .quest-row::before {
@@ -1922,12 +2032,7 @@
       display: flex;
       flex-direction: column;
       gap: 7px;
-      max-height: 320px;
-      overflow-y: auto;
-      padding-right: 3px;
-      scrollbar-width: thin;
-      scrollbar-color: rgba(255, 215, 110, 0.45) rgba(10, 14, 30, 0.35);
-      overflow-anchor: none;
+      padding-right: 1px;
     }
 
     .pass-row {
@@ -1935,6 +2040,7 @@
       grid-template-columns: 42px 1fr 1fr;
       gap: 7px;
       align-items: stretch;
+      contain: layout style;
     }
 
     .pass-lvl-cell {
@@ -2253,6 +2359,9 @@
       padding-right: 2px;
       scrollbar-width: thin;
       scrollbar-color: rgba(236, 190, 92, 0.45) rgba(8, 9, 16, 0.4);
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
+      touch-action: pan-y;
     }
 
     .rank-list {

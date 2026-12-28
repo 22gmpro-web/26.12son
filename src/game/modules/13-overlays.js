@@ -542,6 +542,17 @@
       }
       window.openMandatoryPostGameOverAuth = openMandatoryPostGameOverAuth;
 
+      function openPostIntroHeroSelect() {
+        state.modal = 'NONE';
+        state.heroSelectOrigin = 'POST_INTRO';
+        state.heroDraftId = null;
+        if (dom.heroQuoteBox) dom.heroQuoteBox.classList.remove('show');
+        if (dom.heroSelectScreen) dom.heroSelectScreen.classList.add('cinematic-reveal');
+        renderHeroSelectCards();
+        setScreen('HERO_SELECT');
+      }
+      window.openPostIntroHeroSelect = openPostIntroHeroSelect;
+
       function getHeroEntryForSelect(heroId) {
         syncActiveHeroToProgress();
         const key = heroId === 'ban' ? 'ban' : 'helaine';
@@ -795,7 +806,7 @@
           dom.nickConfirmBtn.disabled = nickBusy || !cur || (!isReservedTry && cur !== nickVerifiedValue);
         }
         if (dom.nickCount && dom.nickInput) {
-          dom.nickCount.textContent = `${dom.nickInput.value.length}/15`;
+          dom.nickCount.textContent = `${dom.nickInput.value.length}/9`;
         }
         if (dom.nickLangCode) {
           dom.nickLangCode.textContent = String(state.lang || 'en').toUpperCase();
@@ -921,7 +932,35 @@
 
       function runCustomRewardedAd(titleText, subText, returnModal, onComplete) {
         sound.unlock();
+        if (state && state.noAdsPurchased) {
+          state.modal = returnModal || 'NONE';
+          if (typeof onComplete === 'function') onComplete();
+          return;
+        }
         if (adIntervalTimer) return;
+        const admob = window.dragonsAdMob;
+        if (admob && typeof admob.isNative === 'function' && admob.isNative()) {
+          if (runCustomRewardedAd._nativeBusy) return;
+          runCustomRewardedAd._nativeBusy = true;
+          Promise.resolve(admob.showRewarded(String(returnModal || 'rewarded')))
+            .then((res) => {
+              runCustomRewardedAd._nativeBusy = false;
+              state.modal = returnModal || 'NONE';
+              if (res && res.rewarded) {
+                if (typeof onComplete === 'function') onComplete();
+              } else if (res && res.handled) {
+                const msg = res.error === 'not_loaded'
+                  ? 'Reklam şu an hazır değil, birazdan tekrar dene.'
+                  : 'Ödül için reklamı sonuna kadar izlemelisin.';
+                if (typeof showToast === 'function') showToast('REKLAM', msg);
+              }
+            })
+            .catch(() => {
+              runCustomRewardedAd._nativeBusy = false;
+              state.modal = returnModal || 'NONE';
+            });
+          return;
+        }
         const t = tr();
         state.modal = 'AD';
         dom.adTitle.textContent = titleText;
@@ -1121,7 +1160,7 @@
                   const owned = state.foods[f.id] || 0;
                   const dis = owned <= 0 || rec.level >= 50;
                   return `
-                    <button class="food-btn" type="button" data-feed-id="${f.id}" ${dis ? 'disabled' : ''}>
+                    <button class="food-btn${f.adOnly ? ' is-heart' : ''}" type="button" data-feed-id="${f.id}" ${dis ? 'disabled' : ''}>
                       <span class="fi"><img class="food-art-img" src="${f.img}" alt="${t.foodNames[f.id]}" referrerpolicy="no-referrer" /></span>
                       <span class="fn">${t.foodNames[f.id]}</span>
                       <span class="fx">+${f.exp} EXP</span>
@@ -1220,6 +1259,25 @@
 
           <div class="rpg-card hero-rpg-card">
             <div class="rpg-card-head">
+              <span class="rpg-sec-title" style="font-family:'Cinzel',Georgia,serif;">${t.foodTitle}</span>
+              <button id="heroOpenShopBtn" class="mini-act-btn gold" type="button" style="flex:0 0 auto;padding:3px 8px;">${t.shopBtn}</button>
+            </div>
+            <div class="food-grid" style="grid-template-columns:1fr;">
+              <button id="heroFeedHeartBtn" class="food-btn is-heart" type="button" style="flex-direction:row;justify-content:space-between;padding:8px 12px;gap:10px;" ${(state.foods.heart_elixir || 0) <= 0 || state.heroLevel >= 100 ? 'disabled' : ''}>
+                <span style="display:flex;align-items:center;gap:10px;min-width:0;">
+                  <span class="fi" style="width:36px;height:36px;flex-shrink:0;"><img class="food-art-img" src="${REWARD_ART.heart_elixir}" alt="${t.foodNames.heart_elixir}" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:contain;" /></span>
+                  <span style="display:flex;flex-direction:column;align-items:flex-start;gap:2px;">
+                    <span class="fn" style="font-size:10.5px;text-align:left;">${t.foodNames.heart_elixir}</span>
+                    <span class="fx" style="font-size:10px;">+1500 EXP</span>
+                  </span>
+                </span>
+                <span class="fc" style="font-size:10.5px;font-weight:800;color:#e4f8ff;">${t.foodOwned(state.foods.heart_elixir || 0)}</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="rpg-card hero-rpg-card">
+            <div class="rpg-card-head">
               <span class="rpg-sec-title" style="font-family:'Cinzel',Georgia,serif;">${t.combatStatsTitle}</span>
               <span class="cp-badge">${t.cpLabel(fmtNum(hStats.cp))}</span>
             </div>
@@ -1243,6 +1301,13 @@
           btn.addEventListener('click', () => {
             if (allocateHeroStat(btn.getAttribute('data-hstat-stat'))) renderHeroTab();
           });
+        });
+        const hfh = document.getElementById('heroFeedHeartBtn');
+        if (hfh) hfh.addEventListener('click', () => { if (feedHero('heart_elixir')) renderHeroTab(); });
+        const hos = document.getElementById('heroOpenShopBtn');
+        if (hos) hos.addEventListener('click', () => {
+          closeHeroOverlay();
+          openShopOverlay(false);
         });
         const hrg = document.getElementById('heroResetGoldBtn');
         if (hrg) hrg.addEventListener('click', () => { if (resetHeroStats(false)) renderHeroTab(); });
@@ -1362,7 +1427,7 @@
                 `;
               }).join('')}
             </div>
-            <button id="teamOpenArenaBtn" class="arena-launch-btn" type="button">⚔ 4v4 ARENAYA GİR</button>
+            <button id="teamOpenArenaBtn" class="arena-launch-btn" type="button">${t.enterArenaBtn}</button>
           </div>
         `;
 
@@ -1640,25 +1705,7 @@
         dom.settingsOverlay.classList.add('active');
       }
 
-      function syncHudFrameUI() {
-        const t = tr();
-        const cur = typeof normalizeHudFrameStyle === 'function' ? normalizeHudFrameStyle(activeHudFrame) : 'eclipse';
-        const labels = {
-          eclipse: t.hudFrameEclipse || 'Eclipse Moon',
-          aegis: t.hudFrameAegis || 'Winged Aegis',
-          chalice: t.hudFrameChalice || 'Royal Mirror',
-          seraph: t.hudFrameSeraph || 'Seraph Wings',
-          hexcore: t.hudFrameHexcore || 'Hex Relic',
-          crown: t.hudFrameCrown || "King's Crown"
-        };
-        document.querySelectorAll('.hud-frame-btn').forEach((btn) => {
-          const val = btn.getAttribute('data-hud-frame');
-          const active = val === cur;
-          btn.classList.toggle('active', active);
-          btn.setAttribute('aria-checked', active ? 'true' : 'false');
-          btn.textContent = labels[val] || val;
-        });
-      }
+      function syncHudFrameUI() {}
 
       function closeSettingsOverlay() {
         setSettingsStyleMenuOpen(false);
@@ -1787,11 +1834,238 @@
       }
 
       const SHOP_PACKAGES = [
-        { id: 'bomb15',    icon: '💥', qtyKey: 'packBomb',    price: '49.99 TL', cls: '',       ownedFn: () => state.freeBombs,     grant: () => { state.freeBombs += 15; } },
-        { id: 'refresh20', icon: '🔄', qtyKey: 'packRefresh', price: '49.99 TL', cls: '',       ownedFn: () => state.freeRefreshes, grant: () => { state.freeRefreshes += 20; } },
-        { id: 'summon15',  icon: '🐉', qtyKey: 'packSummon',  price: '99.99 TL', cls: 'summon', ownedFn: () => state.freeSummons,   grant: () => { state.freeSummons += 15; } },
-        { id: 'revive1',   icon: '💎', qtyKey: 'packRevive',  price: '49.99 TL', cls: 'revive', ownedFn: () => state.freeRevives,   grant: () => { state.freeRevives += 1; } }
+        {
+          id: 'welcome_pack',
+          iconImg: './assets/game/packs/ico_welcome.jpg',
+          iconFit: 'cover',
+          qtyKey: 'packWelcome',
+          subKey: 'packWelcomeShort',
+          descKey: 'packWelcomeDesc',
+          oldPrice: '199.99 TL',
+          price: '59.99 TL',
+          cls: 'welcome',
+          oneTime: true,
+          purchasedKey: 'welcomePackPurchased',
+          bg: './assets/game/packs/bg_welcome.jpg',
+          contents: [
+            { img: './assets/game/rewards/quest_summon_egg.webp', qty: 10, labelKey: 'packSummonUnit', subKey: 'packSummonUnitDesc' },
+            { img: REWARD_ART.heart_elixir, qty: 3, foodId: 'heart_elixir' },
+            { img: REWARD_ART.elixir, qty: 5, foodId: 'elixir' },
+            { img: REWARD_ART.berry, qty: 10, foodId: 'berry' }
+          ],
+          grant: () => {
+            state.freeSummons = (state.freeSummons || 0) + 10;
+            state.foods.heart_elixir = (state.foods.heart_elixir || 0) + 3;
+            state.foods.elixir = (state.foods.elixir || 0) + 5;
+            state.foods.berry = (state.foods.berry || 0) + 10;
+            state.welcomePackPurchased = true;
+          }
+        },
+        {
+          id: 'summon10',
+          iconImg: './assets/game/rewards/quest_summon_egg.webp',
+          iconFit: 'cover',
+          qtyKey: 'packSummon10',
+          descKey: 'packSummonDesc',
+          price: '99.99 TL',
+          cls: 'summon',
+          bg: './assets/game/packs/bg_summon.jpg',
+          ownedFn: () => state.freeSummons || 0,
+          contents: [
+            { img: './assets/game/rewards/quest_summon_egg.webp', qty: 10, labelKey: 'packSummonUnit', subKey: 'packSummonUnitDesc' }
+          ],
+          grant: () => {
+            state.freeSummons = (state.freeSummons || 0) + 10;
+          }
+        },
+        {
+          id: 'elixir_pack',
+          iconImg: './assets/game/rewards/dragonheart_elixir.webp',
+          iconFit: 'cover',
+          qtyKey: 'packElixir',
+          subKey: 'packElixirSub',
+          descKey: 'packElixirDesc',
+          price: '99.99 TL',
+          cls: 'elixir',
+          bg: './assets/game/packs/bg_elixir.jpg',
+          contents: [
+            { img: REWARD_ART.heart_elixir, qty: 3, foodId: 'heart_elixir' },
+            { img: REWARD_ART.elixir, qty: 5, foodId: 'elixir' },
+            { img: REWARD_ART.berry, qty: 10, foodId: 'berry' }
+          ],
+          grant: () => {
+            state.foods.heart_elixir = (state.foods.heart_elixir || 0) + 3;
+            state.foods.elixir = (state.foods.elixir || 0) + 5;
+            state.foods.berry = (state.foods.berry || 0) + 10;
+          }
+        },
+        {
+          id: 'no_ads',
+          iconImg: './assets/game/packs/ico_noads.jpg',
+          iconFit: 'cover',
+          qtyKey: 'packNoAds',
+          subKey: 'packNoAdsSub',
+          descKey: 'packNoAdsDesc',
+          price: '149.99 TL',
+          cls: 'noads',
+          oneTime: true,
+          permanent: true,
+          purchasedKey: 'noAdsPurchased',
+          bg: './assets/game/packs/bg_noads.jpg',
+          benefitsKey: 'packNoAdsBenefits',
+          grant: () => {
+            state.noAdsPurchased = true;
+          }
+        }
       ];
+
+      let activePackDetail = null;
+
+      function closePackDetailModal() {
+        const ov = document.getElementById('packDetailOverlay');
+        if (ov) ov.classList.remove('active');
+        activePackDetail = null;
+      }
+
+      async function purchaseStorePack(pkg) {
+        if (!pkg) return;
+        const t = tr();
+        sound.unlock();
+        if (pkg.oneTime && pkg.purchasedKey && state[pkg.purchasedKey]) {
+          showToast(t.packAlreadyOwned, t[pkg.qtyKey]);
+          sound.playInvalid();
+          return;
+        }
+        const billing = window.dragonsBilling;
+        if (billing && typeof billing.purchase === 'function') {
+          try {
+            const res = await billing.purchase(pkg.id);
+            if (res && res.purchased) {
+              pkg.grant();
+              if (pkg.oneTime && pkg.purchasedKey) state[pkg.purchasedKey] = true;
+              saveProgress();
+              sound.playAchievement();
+              showToast(t.packPurchaseSuccess(t[pkg.qtyKey]), pkg.price);
+              closePackDetailModal();
+              renderShopCards();
+            } else {
+              sound.playInvalid();
+              showToast(t[pkg.qtyKey], t.packPurchasePending);
+            }
+          } catch (_) {
+            sound.playInvalid();
+            showToast(t[pkg.qtyKey], t.packPurchasePending);
+          }
+          return;
+        }
+        // Billing not connected: keep one-time packs active and do NOT mark purchased
+        sound.playInvalid();
+        showToast(t[pkg.qtyKey], t.packPurchasePending);
+      }
+
+      function openPackDetailModal(pkg) {
+        if (!pkg) return;
+        const t = tr();
+        activePackDetail = pkg;
+        const ov = document.getElementById('packDetailOverlay');
+        const panelEl = document.getElementById('packDetailPanel');
+        const bannerImg = document.getElementById('packDetailBannerImg');
+        const iconImg = document.getElementById('packDetailIconImg');
+        const saleBanner = document.getElementById('packDetailSaleBanner');
+        const discountPill = document.getElementById('packDetailDiscountPill');
+        const titleEl = document.getElementById('packDetailTitle');
+        const tagEl = document.getElementById('packDetailTag');
+        const descEl = document.getElementById('packDetailDesc');
+        const secLabelEl = document.getElementById('packDetailContentsLabel');
+        const itemsEl = document.getElementById('packDetailItems');
+        const oldEl = document.getElementById('packDetailOldPrice');
+        const newEl = document.getElementById('packDetailNewPrice');
+        const buyBtn = document.getElementById('packDetailBuyBtn');
+        if (!ov || !itemsEl || !buyBtn) return;
+
+        const isOwned = Boolean(pkg.oneTime && pkg.purchasedKey && state[pkg.purchasedKey]);
+        const hasSale = Boolean(pkg.oldPrice && !isOwned);
+
+        if (panelEl) {
+          panelEl.className = `market-aaa-panel pack-detail-panel theme-${pkg.cls}${isOwned ? ' is-owned' : ''}`;
+        }
+        if (bannerImg) bannerImg.src = pkg.bg || './assets/game/packs/bg_welcome.jpg';
+        if (iconImg) {
+          iconImg.src = pkg.iconImg || './assets/game/packs/ico_welcome.jpg';
+          iconImg.alt = t[pkg.qtyKey] || '';
+        }
+        if (saleBanner) {
+          saleBanner.textContent = t.packSaleBadge || '%70 İNDİRİM';
+          saleBanner.hidden = !hasSale;
+        }
+        if (discountPill) {
+          discountPill.textContent = t.packSalePill || '-%70';
+          discountPill.hidden = !hasSale;
+        }
+        if (titleEl) titleEl.textContent = String(t[pkg.qtyKey] || '').toUpperCase();
+        if (tagEl) {
+          if (isOwned) tagEl.textContent = t.packPurchased;
+          else if (pkg.permanent) tagEl.textContent = t.packPermanent;
+          else if (pkg.oneTime) tagEl.textContent = t.packOneTime;
+          else tagEl.textContent = t.packRepeatable;
+        }
+        if (descEl) {
+          descEl.textContent = (pkg.descKey && t[pkg.descKey]) || '';
+          descEl.hidden = !descEl.textContent;
+        }
+        if (secLabelEl) {
+          secLabelEl.textContent = pkg.benefitsKey ? t.packBenefitsTitle : t.packContentsTitle;
+        }
+        if (oldEl) {
+          oldEl.textContent = pkg.oldPrice || '';
+          oldEl.hidden = !pkg.oldPrice;
+        }
+        if (newEl) newEl.textContent = pkg.price;
+
+        if (pkg.benefitsKey && Array.isArray(t[pkg.benefitsKey])) {
+          const checkSvg = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+          itemsEl.innerHTML = t[pkg.benefitsKey].map((b) => `
+            <div class="pack-detail-row is-benefit">
+              <span class="pdr-check" aria-hidden="true">${checkSvg}</span>
+              <span class="pdr-meta">
+                <span class="pdr-name">${b.title}</span>
+                <span class="pdr-sub">${b.desc}</span>
+              </span>
+            </div>
+          `).join('');
+        } else {
+          itemsEl.innerHTML = (pkg.contents || []).map((c) => {
+            const name = c.foodId ? t.foodNames[c.foodId] : t[c.labelKey];
+            const foodObj = c.foodId ? FOOD_MAP[c.foodId] : null;
+            const sub = foodObj
+              ? `+${foodObj.exp} EXP`
+              : (c.subKey && t[c.subKey] ? t[c.subKey] : '');
+            return `
+              <div class="pack-detail-row">
+                <span class="pdr-ico"><img src="${c.img}" alt="${name}" referrerpolicy="no-referrer" /></span>
+                <span class="pdr-meta">
+                  <span class="pdr-name">${name}</span>
+                  ${sub ? `<span class="pdr-sub${foodObj ? ' is-exp' : ''}">${sub}</span>` : ''}
+                </span>
+                <span class="pdr-qty">×${c.qty}</span>
+              </div>
+            `;
+          }).join('');
+        }
+
+        buyBtn.disabled = isOwned;
+        buyBtn.textContent = isOwned ? t.packPurchased : t.packBuyBtn(pkg.price);
+        sound.playPickup();
+        ov.classList.add('active');
+      }
+
+      document.getElementById('packDetailCloseBtn')?.addEventListener('click', closePackDetailModal);
+      document.getElementById('packDetailOverlay')?.addEventListener('click', (e) => {
+        if (e.target && e.target.id === 'packDetailOverlay') closePackDetailModal();
+      });
+      document.getElementById('packDetailBuyBtn')?.addEventListener('click', () => {
+        if (activePackDetail) purchaseStorePack(activePackDetail);
+      });
 
       let shopCooldownTimer = null;
 
@@ -1805,55 +2079,72 @@
       function renderShopCards() {
         const t = tr();
         ensureFoodDailyReset();
+        const goldBalEl = document.getElementById('shopGoldBalance');
+        if (goldBalEl) {
+          goldBalEl.textContent = state.unlimitedGold ? '∞' : fmtNum(Math.max(0, Math.floor(Number(state.gold) || 0)));
+        }
+        if (typeof updateServerClockDOM === 'function') updateServerClockDOM();
         if (dom.shopFoodTitle) dom.shopFoodTitle.textContent = t.shopFoodTitle;
         if (dom.shopPackTitle) dom.shopPackTitle.textContent = t.shopPackTitle;
         if (dom.shopFoodGrid) {
           dom.shopFoodGrid.innerHTML = '';
-          FOOD_ITEMS.forEach((f) => {
+          const foodBgMap = {
+            berry: './assets/game/bg/fire_bg.webp',
+            steak: './assets/game/bg/water_bg.webp',
+            elixir: './assets/game/bg/lightning_bg_gold.webp'
+          };
+          const aiPlaySvg = `<svg class="ai-ico" width="14" height="10.5" viewBox="0 0 24 18" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M3.2 1H20.8C22.567 1 24 2.343 24 4V14C24 15.657 22.567 17 20.8 17H3.2C1.433 17 0 15.657 0 14V4C0 2.343 1.433 1 3.2 1ZM2.5 3V5.3H4.8V3H2.5ZM2.5 7.85V10.15H4.8V7.85H2.5ZM2.5 12.7V15H4.8V12.7H2.5ZM19.2 3V5.3H21.5V3H19.2ZM19.2 7.85V10.15H21.5V7.85H19.2ZM19.2 12.7V15H21.5V12.7H19.2ZM9.4 4.9L16.2 9L9.4 13.1V4.9Z"/></svg>`;
+          FOOD_ITEMS.filter((f) => !f.adOnly).forEach((f) => {
             const rem = getFoodRemainingToday(f.id);
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'shop-food-card';
-            btn.disabled = rem <= 0;
-            btn.innerHTML = `
+            const card = document.createElement('div');
+            card.className = `shop-food-card food-${f.id}${rem <= 0 ? ' is-soldout' : ''}`;
+            card.innerHTML = `
               <span class="sfi"><img class="food-art-img" src="${f.img}" alt="${t.foodNames[f.id]}" referrerpolicy="no-referrer" /></span>
               <span class="sfn">${t.foodNames[f.id]}</span>
-              <span class="sfx">+${f.exp} EXP · ${t.foodOwned(state.foods[f.id] || 0)}</span>
+              <span class="sfx">+${f.exp} EXP</span>
+              <span class="sf-owned">${t.foodOwned(state.foods[f.id] || 0)}</span>
               <span class="sfl ${rem <= 0 ? 'empty' : ''}">${t.foodLeftToday(rem, f.dailyLimit)}</span>
-              <span class="sfp"><img class="sfp-coin" src="./assets/game/dragon_coin.webp?v=3" alt="" referrerpolicy="no-referrer" />${f.cost}</span>
+              <button class="sfp" type="button" ${rem <= 0 ? 'disabled' : ''}><img class="sfp-coin" src="./assets/game/dragon_coin.webp?v=3" alt="" referrerpolicy="no-referrer" />${f.cost}</button>
             `;
-            btn.addEventListener('click', () => {
-              if (buyFoodItem(f.id)) renderShopCards();
-            });
-            dom.shopFoodGrid.appendChild(btn);
+            const buyBtn = card.querySelector('.sfp');
+            if (buyBtn) {
+              buyBtn.addEventListener('click', () => {
+                if (buyFoodItem(f.id)) renderShopCards();
+              });
+            }
+            dom.shopFoodGrid.appendChild(card);
           });
 
           const cdMs = getFoodAdCooldownMs();
           const onCd = cdMs > 0;
-          const adFoodBtn = document.createElement('button');
-          adFoodBtn.type = 'button';
-          adFoodBtn.className = 'shop-food-card ad';
-          adFoodBtn.disabled = onCd;
-          adFoodBtn.innerHTML = `
-            <span style="display:flex;align-items:center;gap:8px;min-width:0;">
-              <span class="sfi"><img class="food-art-img" src="${REWARD_ART.berry}" alt="${t.foodNames.berry}" referrerpolicy="no-referrer" /></span>
-              <span class="sfn" style="text-align:left;color:#dff8ff;">${t.foodAdBtn}</span>
-              <span class="ad-play-badge" aria-hidden="true">▶</span>
+          const adFoodCard = document.createElement('div');
+          adFoodCard.className = `shop-food-card ad${onCd ? ' is-cooldown' : ''}`;
+          adFoodCard.innerHTML = `
+            <span class="sfa-left">
+              <span class="sfi"><img class="food-art-img" src="${REWARD_ART.heart_elixir}" alt="${t.foodNames.heart_elixir}" referrerpolicy="no-referrer" /></span>
+              <span class="sfa-meta">
+                <span class="sfn">${t.foodAdBtn}</span>
+                <span class="sfa-sub">+1500 EXP</span>
+              </span>
             </span>
-            <span class="sfp" id="shopFoodAdTimer">${onCd ? formatCooldownHMS(cdMs) : '+100 EXP'}</span>
+            <button class="sfp" id="shopFoodAdTimer" type="button" ${onCd ? 'disabled' : ''}>${onCd ? formatCooldownHMS(cdMs) : `${aiPlaySvg}<span>${t.foodAdShort}</span>`}</button>
           `;
-          adFoodBtn.addEventListener('click', () => {
-            if (getFoodAdCooldownMs() > 0) return;
-            runCustomRewardedAd(t.foodAdBtn, t.foodAdSub, 'SHOP', () => {
-              state.foods.berry = (state.foods.berry || 0) + 1;
-              state.foodAdNextAt = Date.now() + FOOD_AD_COOLDOWN_MS;
-              saveProgress();
-              sound.playCoin();
-              showToast(t.foodBought(t.foodNames.berry), '+100 EXP');
-              renderShopCards();
+          const adBtn = adFoodCard.querySelector('#shopFoodAdTimer');
+          if (adBtn) {
+            adBtn.addEventListener('click', () => {
+              if (getFoodAdCooldownMs() > 0) return;
+              runCustomRewardedAd(t.foodAdBtn, t.foodAdSub, 'SHOP', () => {
+                state.foods.heart_elixir = (state.foods.heart_elixir || 0) + 1;
+                const nowSrv = typeof getServerNowMs === 'function' ? getServerNowMs() : Date.now();
+                state.foodAdNextAt = nowSrv + FOOD_AD_COOLDOWN_MS;
+                saveProgress();
+                sound.playCoin();
+                showToast(t.foodBought(t.foodNames.heart_elixir), '+1500 EXP');
+                renderShopCards();
+              });
             });
-          });
-          dom.shopFoodGrid.appendChild(adFoodBtn);
+          }
+          dom.shopFoodGrid.appendChild(adFoodCard);
 
           stopShopCooldownTimer();
           if (onCd && state.modal === 'SHOP') {
@@ -1875,18 +2166,34 @@
         dom.shopGrid.innerHTML = '';
         if (dom.shopSoonNote) dom.shopSoonNote.textContent = t.shopSoonNote;
         SHOP_PACKAGES.forEach((pkg) => {
+          const isPurchased = Boolean(pkg.oneTime && pkg.purchasedKey && state[pkg.purchasedKey]);
+          const hasSale = Boolean(pkg.oldPrice && !isPurchased);
           const card = document.createElement('button');
           card.type = 'button';
-          card.disabled = true;
-          card.setAttribute('aria-disabled', 'true');
-          card.className = `shop-card ${pkg.cls} disabled`;
+          card.disabled = isPurchased;
+          card.className = `shop-card ${pkg.cls}${hasSale ? ' has-sale' : ''}${isPurchased ? ' is-purchased disabled' : ''}`;
+          const subLine = pkg.subKey
+            ? `<div class="shop-pack-sub">${t[pkg.subKey]}</div>`
+            : (pkg.ownedFn ? `<div class="shop-owned">${t.ownedLabel(pkg.ownedFn())}</div>` : `<div class="shop-pack-sub">${t.packInspectHint}</div>`);
+          const priceHtml = isPurchased
+            ? `<div class="shop-price is-owned">${t.packPurchased}</div>`
+            : (pkg.oldPrice
+              ? `<div class="shop-price shop-price-stack"><span class="shop-old-price">${pkg.oldPrice}</span><span class="shop-new-price">${pkg.price}</span></div>`
+              : `<div class="shop-price">${pkg.price}</div>`);
           card.innerHTML = `
-            <div class="shop-icon">${pkg.icon}</div>
-            <div class="shop-qty">${t[pkg.qtyKey]}</div>
-            <div class="shop-owned">${t.ownedLabel(pkg.ownedFn())}</div>
-            <div class="shop-price">${pkg.price}</div>
-            <div class="shop-soon-badge">${t.comingSoon}</div>
+            <span class="shop-card-bg" aria-hidden="true"><img src="${pkg.bg}" alt="" decoding="async" referrerpolicy="no-referrer" /></span>
+            ${hasSale ? `<span class="shop-sale-strip">${t.packSaleBadge}</span>` : `<span class="shop-card-accent" aria-hidden="true"></span>`}
+            <div class="shop-card-body">
+              <div class="shop-icon"><img src="${pkg.iconImg}" alt="${t[pkg.qtyKey]}" referrerpolicy="no-referrer" /></div>
+              <div class="shop-qty">${t[pkg.qtyKey]}</div>
+              ${subLine}
+              ${priceHtml}
+            </div>
           `;
+          card.addEventListener('click', () => {
+            if (isPurchased) return;
+            openPackDetailModal(pkg);
+          });
           dom.shopGrid.appendChild(card);
         });
       }
@@ -1899,6 +2206,11 @@
         state.modal = 'SHOP';
         state.bombMode = false;
         renderShopCards();
+        if (typeof syncServerClock === 'function') {
+          syncServerClock().then(() => {
+            if (state.modal === 'SHOP') renderShopCards();
+          });
+        }
         if (dom.shopAdminBtn) dom.shopAdminBtn.hidden = !state.adminUnlocked;
         dom.shopOverlay.classList.add('active');
       }
@@ -1924,6 +2236,14 @@
 
       function startRewardedGoldAd() {
         sound.unlock();
+        if (state && state.noAdsPurchased) {
+          addGold(AD_GOLD_REWARD);
+          sound.playCoin();
+          state.modal = 'SETTINGS';
+          syncHeroChangeBtnLabel();
+          showToast(`+${AD_GOLD_REWARD} G`, `${Math.round(state.gold)} / ${HERO_CHANGE_COST} G`);
+          return;
+        }
         if (adIntervalTimer) return;
         const t = tr();
         state.modal = 'AD';
@@ -1958,6 +2278,14 @@
         sound.unlock();
         if (adIntervalTimer) return;
         if (fromGameOver && state.adRevivesUsed >= 2) return;
+        if (state && state.noAdsPurchased) {
+          state.modal = 'NONE';
+          if (fromGameOver) state.adRevivesUsed += 1;
+          const rolledStage = Math.random() < 0.50 ? 1 : 2;
+          showToast(`AIR DRAGON · ${getFormName(rolledStage)}`, rolledStage === 2 ? '8×8!' : '6×6!');
+          startDragonPowerCinematic(PET_MAP.air_dragon, false, rolledStage, true);
+          return;
+        }
         const t = tr();
         state.modal = 'AD';
         dom.adTitle.textContent = t.adTitle;
@@ -1992,6 +2320,31 @@
         if (!petId || !PET_MAP[petId]) return;
         if (state.unlockedPets && state.unlockedPets[petId]) return;
         sound.unlock();
+        if (state && state.noAdsPurchased) {
+          if (!state.unlockedPets || typeof state.unlockedPets !== 'object') state.unlockedPets = {};
+          state.unlockedPets[petId] = { level: 1, exp: 0, count: 1 };
+          state.hasNewPet = true;
+          if (state.pendingDragonExp) delete state.pendingDragonExp[petId];
+          if (state.goAnim && Array.isArray(state.goAnim.entries)) {
+            const target = state.goAnim.entries.find((e) => e.pid === petId);
+            if (target) {
+              target.isOwned = true;
+              target.gain = 0;
+              target.startLv = 1;
+              target.endLv = 1;
+              target.startExp = 0;
+              target.endExp = 0;
+              target.startTotal = 0;
+              target.endTotal = 0;
+            }
+          }
+          saveProgress();
+          sound.playCoin();
+          const t = tr();
+          const dName = (t.dragonNames && t.dragonNames[petId]) || PET_MAP[petId].enName;
+          showToast(t.goDragonUnlocked(dName), '');
+          return;
+        }
         if (adIntervalTimer) return;
         const t = tr();
         const dName = (t.dragonNames && t.dragonNames[petId]) || PET_MAP[petId].enName;
@@ -2063,18 +2416,37 @@
       let rrIdx = 0;
       let rrCountRaf = 0;
       let rrLastCoinSfx = 0;
+      let rrCanAdvance = false;
+      let rrReadyTimer = 0;
+      let rrOverlayBound = false;
+
+      function setRewardRevealReady(ready, isLast) {
+        rrCanAdvance = Boolean(ready);
+        const ov = document.getElementById('rewardRevealOverlay');
+        const hintEl = document.getElementById('rrTapHint');
+        if (ov) ov.classList.toggle('is-ready', rrCanAdvance);
+        if (hintEl) {
+          const t = tr();
+          hintEl.textContent = rrCanAdvance ? (isLast ? (t.rrTapClose || 'TAP TO CLOSE') : (t.rrTapNext || 'TAP TO CONTINUE')) : '';
+        }
+      }
 
       function closeRewardRevealStep() {
         if (rrCountRaf) {
           cancelAnimationFrame(rrCountRaf);
           rrCountRaf = 0;
         }
+        if (rrReadyTimer) {
+          clearTimeout(rrReadyTimer);
+          rrReadyTimer = 0;
+        }
+        setRewardRevealReady(false, false);
         rrIdx += 1;
         if (rrIdx < rrQueue.length) {
           showRewardRevealStep(rrIdx);
         } else {
           const ov = document.getElementById('rewardRevealOverlay');
-          if (ov) ov.classList.remove('active');
+          if (ov) ov.classList.remove('active', 'is-ready');
           rrQueue = [];
           rrIdx = 0;
           renderQuestsOverlay();
@@ -2084,6 +2456,7 @@
       function showRewardRevealStep(idx) {
         const step = rrQueue[idx];
         if (!step) return;
+        const isLast = idx >= rrQueue.length - 1;
         const ov = document.getElementById('rewardRevealOverlay');
         const kicker = document.getElementById('rrDayKicker');
         const img = document.getElementById('rrArtImg');
@@ -2092,6 +2465,22 @@
         const dotsEl = document.getElementById('rrDots');
         const sparksEl = document.getElementById('rrSparks');
         if (!ov || !img || !valEl) return;
+
+        if (!rrOverlayBound) {
+          rrOverlayBound = true;
+          ov.addEventListener('click', (e) => {
+            if (!ov.classList.contains('active')) return;
+            if (e.target && e.target.closest && e.target.closest('#rrCloseBtn')) return;
+            if (!rrCanAdvance) return;
+            closeRewardRevealStep();
+          });
+        }
+
+        if (rrReadyTimer) {
+          clearTimeout(rrReadyTimer);
+          rrReadyTimer = 0;
+        }
+        setRewardRevealReady(false, isLast);
 
         // Re-trigger card pop & stage-specific art animation cleanly
         const card = ov.querySelector('.rr-card');
@@ -2162,6 +2551,7 @@
               valEl.textContent = `${target} GOLD`;
               sound.playAchievement();
               rrCountRaf = 0;
+              setRewardRevealReady(true, isLast);
             }
           };
           rrCountRaf = requestAnimationFrame(tick);
@@ -2172,11 +2562,21 @@
           else if (step.kind === 'elixir') sound.playElixirReward();
           else if (step.kind === 'food') sound.playFoodReward();
           else sound.playCoin();
+          const readyDelay = step.kind === 'summon' ? 1550 : 340;
+          rrReadyTimer = setTimeout(() => {
+            rrReadyTimer = 0;
+            setRewardRevealReady(true, isLast);
+          }, readyDelay);
         }
 
         ov.classList.add('active');
         const closeBtn = document.getElementById('rrCloseBtn');
-        if (closeBtn) closeBtn.onclick = closeRewardRevealStep;
+        if (closeBtn) {
+          closeBtn.onclick = (e) => {
+            if (e && e.stopPropagation) e.stopPropagation();
+            closeRewardRevealStep();
+          };
+        }
       }
 
       function openLoginRewardReveal(entry) {
@@ -2197,7 +2597,7 @@
           queue.push({
             kicker,
             kind: 'summon',
-            img: REWARD_ART.summon,
+            img: REWARD_ART.questSummon,
             label: `×${entry.summons} SUMMON`,
             sub: ''
           });
@@ -2509,12 +2909,12 @@
         const icoSize = entry.day === 7 ? 20 : 15;
         if (entry.gold > 0) parts.push(`<span class="pr-item">${qfSvg('gold', icoSize)}${entry.gold}G</span>`);
         if (entry.foodId && entry.foodQty > 0) parts.push(`<span class="pr-item">${qfSvg(entry.foodId, icoSize)}×${entry.foodQty}</span>`);
-        if (entry.summons > 0) parts.push(`<span class="pr-item">${qfSvg('summon', icoSize)}×${entry.summons}</span>`);
+        if (entry.summons > 0) parts.push(`<span class="pr-item">${qfSvg('questSummon', icoSize)}×${entry.summons}</span>`);
         return parts.join('');
       }
 
       function getStreakHeroArt(entry) {
-        if (entry.summons > 0) return REWARD_ART.summon;
+        if (entry.summons > 0) return REWARD_ART.questSummon;
         if (entry.foodId && REWARD_ART[entry.foodId]) return REWARD_ART[entry.foodId];
         return REWARD_ART.gold;
       }
@@ -2567,14 +2967,6 @@
 
         if (curTab === 'DAILY' && dom.qDailyPane) {
           const canClaimStreak = state.streakLastClaimDate !== today;
-          const dailyTickets = Math.max(PVP_DAILY_FREE_TICKETS, Math.min(PVP_TICKET_AD_MAX, Number(state.pvpDailyAllowance) || PVP_DAILY_FREE_TICKETS));
-          const adDisabled = dailyTickets >= PVP_TICKET_AD_MAX;
-
-          let pipsHtml = '';
-          for (let i = 0; i < PVP_TICKET_AD_MAX; i++) {
-            const cls = i < dailyTickets ? (i >= PVP_DAILY_FREE_TICKETS ? 'bonus' : 'filled') : '';
-            pipsHtml += `<span class="ticket-pip ${cls}"></span>`;
-          }
 
           const claimedMap = (state.streakClaimedDays && typeof state.streakClaimedDays === 'object') ? state.streakClaimedDays : {};
           const daysHtml = STREAK_CALENDAR.map((entry) => {
@@ -2646,38 +3038,6 @@
 
           const activeEntry = STREAK_CALENDAR[Math.max(0, Math.min(6, state.streakDay - 1))];
           dom.qDailyPane.innerHTML = `
-            <div class="q-section q-section-arena">
-              <div class="arena-vs-bg" aria-hidden="true">
-                <div class="avb-pane avb-pane-fire">
-                  <img class="avb-img avb-img-fire" src="${PET_MAP.fire_dragon.adultCardImg}" alt="" referrerpolicy="no-referrer" />
-                </div>
-                <div class="avb-pane avb-pane-water">
-                  <img class="avb-img avb-img-water" src="${PET_MAP.water_dragon.adultCardImg}" alt="" referrerpolicy="no-referrer" />
-                </div>
-                <div class="avb-scrim"></div>
-                <div class="avb-slash"></div>
-                <div class="avb-vs">VS</div>
-              </div>
-              <div class="q-sec-head">
-                <span class="q-sec-title">${qfSvg('ticket', 16)} ${t.pvpTicketTitle}</span>
-                <span class="q-sec-pill">${dailyTickets} / ${PVP_TICKET_AD_MAX}</span>
-              </div>
-              <div class="ticket-card">
-                <div class="ticket-info">
-                  <div class="ticket-count-row">
-                    <span class="ticket-big">${dailyTickets}</span>
-                    <span class="ticket-cap">/ ${PVP_TICKET_AD_MAX}</span>
-                  </div>
-                  <div class="ticket-sub">${t.pvpTicketSub}</div>
-                  <div class="ticket-pips">${pipsHtml}</div>
-                </div>
-                <button id="qTicketAdBtn" class="ticket-ad-btn" type="button" ${adDisabled ? 'disabled' : ''}>
-                  <span class="tad-top">${adDisabled ? '' : '▶ '}${adDisabled ? t.pvpTicketMax : t.pvpTicketAdBtn}</span>
-                </button>
-              </div>
-              <button id="qOpenArenaBtn" class="arena-launch-btn" type="button">⚔ 4v4 ARENAYA GİR (10 BOT)</button>
-            </div>
-
             <div class="q-section q-section-calendar">
               <img class="cal-bg-img" src="${REWARD_ART.calendarBg}" alt="" referrerpolicy="no-referrer" />
               <div class="cal-bg-scrim" aria-hidden="true"></div>
@@ -2717,29 +3077,6 @@
               <div class="quest-list">${questsHtml}</div>
             </div>
           `;
-
-          const qArenaBtn = document.getElementById('qOpenArenaBtn');
-          if (qArenaBtn) {
-            qArenaBtn.addEventListener('click', () => {
-              if (typeof window.openArenaPicker === 'function') window.openArenaPicker();
-            });
-          }
-
-          const adBtn = document.getElementById('qTicketAdBtn');
-          if (adBtn && !adDisabled) {
-            adBtn.addEventListener('click', () => {
-              const curDaily = Math.max(PVP_DAILY_FREE_TICKETS, Math.min(PVP_TICKET_AD_MAX, Number(state.pvpDailyAllowance) || PVP_DAILY_FREE_TICKETS));
-              if (curDaily >= PVP_TICKET_AD_MAX) return;
-              runCustomRewardedAd(t.pvpTicketAdBtn, t.pvpTicketAdSub, 'QUESTS', () => {
-                state.pvpDailyAllowance = Math.min(PVP_TICKET_AD_MAX, (Number(state.pvpDailyAllowance) || PVP_DAILY_FREE_TICKETS) + 1);
-                state.pvpTickets = Math.min(PVP_TICKET_BONUS_CAP, (Number(state.pvpTickets) || 0) + 1);
-                saveProgress();
-                sound.playCoin();
-                showToast(t.pvpTicketAdded, `${state.pvpDailyAllowance} / ${PVP_TICKET_AD_MAX}`);
-                renderQuestsOverlay();
-              });
-            });
-          }
 
           const claimStreakBtn = document.getElementById('qStreakClaimBtn');
           if (claimStreakBtn && canClaimStreak) {
@@ -3068,6 +3405,16 @@
         state.modal = 'QUESTS';
         state.bombMode = false;
         renderQuestsOverlay();
+        if (typeof updateServerClockDOM === 'function') updateServerClockDOM();
+        if (typeof syncServerClock === 'function') {
+          syncServerClock().then(() => {
+            if (state.modal === 'QUESTS') {
+              ensureDailyMeta();
+              renderQuestsOverlay();
+              if (typeof updateServerClockDOM === 'function') updateServerClockDOM();
+            }
+          });
+        }
         if (dom.questsOverlay) dom.questsOverlay.classList.add('active');
       }
 
@@ -3299,6 +3646,28 @@
         if (state.modal === 'ALBUM') { closeAlbumOverlay(); return true; }
         if (state.modal === 'DELETE_ACCOUNT') { closeDeleteAccountOverlay(); return true; }
         if (state.modal === 'SETTINGS') { closeSettingsOverlay(); return true; }
+        if (state.modal === 'ARENA') {
+          const aiModal = document.getElementById('aiTacticsModal');
+          if (aiModal && aiModal.classList.contains('active')) {
+            if (typeof closeAiTacticsModal === 'function') closeAiTacticsModal();
+            else aiModal.classList.remove('active');
+            return true;
+          }
+          const radOv = document.getElementById('rewardedAdOverlay');
+          if (radOv && radOv.classList.contains('active')) {
+            document.getElementById('radCancelBtn')?.click();
+            return true;
+          }
+          if (typeof closeArenaOverlay === 'function') {
+            const pv = document.getElementById('arenaPickerView');
+            const resModal = document.getElementById('arenaResultModal');
+            if ((pv && !pv.classList.contains('hidden')) || (resModal && resModal.classList.contains('active'))) {
+              closeArenaOverlay();
+              return true;
+            }
+          }
+          return true;
+        }
         if (state.modal === 'ADMIN') { state.modal = 'NONE'; sound.playPickup(); return true; }
         if (state.bombMode) { state.bombMode = false; state.bombHover = null; return true; }
         return false;
@@ -3389,13 +3758,14 @@
           'badge_score_legend.webp'
         ].forEach((f) => pushUrl(`./assets/game/badges/${f}`));
 
-        // 5. All 14 reward / quest / shop icons
+        // 5. All 16 reward / quest / shop icons
         [
-          'astral_elixir_vial.webp',
+          'astral_elixir_vial.webp?v=2',
           'calendar_bg.webp',
           'daily_quests_crest.webp',
-          'dragon_feast_steak.webp',
-          'dragon_food_bowl.webp',
+          'dragon_feast_steak.webp?v=2',
+          'dragon_food_bowl.webp?v=2',
+          'dragonheart_elixir.webp',
           'gold_coins_pile.webp',
           'icon_arcane_bomb.webp',
           'icon_arena_ticket.webp',
@@ -3404,6 +3774,7 @@
           'quest_bronze_emblem.webp',
           'quest_gold_emblem.webp',
           'quest_silver_emblem.webp',
+          'quest_summon_egg.webp',
           'summon_eggs_pack.webp'
         ].forEach((f) => pushUrl(`./assets/game/rewards/${f}`));
 
@@ -3605,11 +3976,12 @@
                 startGuidedIntro();
                 setScreen('PLAYING');
               } else if (!authUser && state.introDone && !state.introPostAuthDone) {
-                // Guest completed intro earlier: resume play cleanly (mandatory auth fires on first Game Over)
-                if (state.selectedHero !== 'helaine' && state.selectedHero !== 'ban') {
-                  state.selectedHero = Math.random() < 0.5 ? 'helaine' : 'ban';
+                // Guest completed/skipped intro earlier: ask guardian choice once if not confirmed yet
+                if (!state.heroConfirmedV6) {
+                  openPostIntroHeroSelect();
+                } else {
+                  setScreen('PLAYING');
                 }
-                setScreen('PLAYING');
               } else if (!authUser && state.introDone && state.introPostAuthDone) {
                 if (!state.selectedHero) state.selectedHero = 'helaine';
                 setScreen('PLAYING');
@@ -3840,9 +4212,21 @@
           }
           if (wasMandatoryAuth) {
             applyLocalization();
-            state.heroSelectOrigin = 'POST_INTRO';
-            state.heroDraftId = state.selectedHero || onboardingDraftHero || 'helaine';
-            setScreen('HERO_SELECT');
+            if (state.heroConfirmedV6 && user.nickname) {
+              setScreen('PLAYING');
+            } else if (state.heroConfirmedV6 && !user.nickname) {
+              nickVerifiedValue = '';
+              const prefill = state.guestNickname ? String(state.guestNickname).toUpperCase() : '';
+              if (dom.nickInput) dom.nickInput.value = prefill;
+              setNickStatus('', '');
+              state.nickOrigin = 'POST_INTRO';
+              setScreen('NICKNAME');
+              if (prefill) void evaluateNicknameInput(prefill);
+            } else {
+              state.heroSelectOrigin = 'POST_INTRO';
+              state.heroDraftId = state.selectedHero || onboardingDraftHero || 'helaine';
+              setScreen('HERO_SELECT');
+            }
             return;
           }
           if (!user.nickname) {
@@ -3963,9 +4347,21 @@
           }
           if (guestSnapshot && migratedOk && typeof clearGuestSave === 'function') clearGuestSave();
           applyLocalization();
-          state.heroSelectOrigin = 'POST_INTRO';
-          state.heroDraftId = state.selectedHero || onboardingDraftHero || 'helaine';
-          setScreen('HERO_SELECT');
+          if (state.heroConfirmedV6 && user.nickname) {
+            setScreen('PLAYING');
+          } else if (state.heroConfirmedV6 && !user.nickname) {
+            nickVerifiedValue = '';
+            const prefill = state.guestNickname ? String(state.guestNickname).toUpperCase() : '';
+            if (dom.nickInput) dom.nickInput.value = prefill;
+            setNickStatus('', '');
+            state.nickOrigin = 'POST_INTRO';
+            setScreen('NICKNAME');
+            if (prefill) void evaluateNicknameInput(prefill);
+          } else {
+            state.heroSelectOrigin = 'POST_INTRO';
+            state.heroDraftId = state.selectedHero || onboardingDraftHero || 'helaine';
+            setScreen('HERO_SELECT');
+          }
           return;
         }
         state.heroConfirmedV6 = true;
@@ -4059,7 +4455,7 @@
         if (!raw || raw.length === 0) return { ok: false, normalized: '', reason: 'empty' };
         const upper = String(raw).toUpperCase();
         if (/[^A-Z0-9]/.test(upper)) return { ok: false, normalized: upper, reason: 'chars' };
-        if (upper.length < 3 || upper.length > 15) return { ok: false, normalized: upper, reason: 'length' };
+        if (upper.length < 3 || upper.length > 9) return { ok: false, normalized: upper, reason: 'length' };
         if (upper === 'BAN' || upper === 'HELAINE') return { ok: false, normalized: upper, reason: 'reserved' };
         return { ok: true, normalized: upper, reason: null };
       }
@@ -4121,7 +4517,7 @@
             const p = NICK_PREFIXES[Math.floor(Math.random() * NICK_PREFIXES.length)];
             const s = NICK_SUFFIXES[Math.floor(Math.random() * NICK_SUFFIXES.length)];
             const num = Math.floor(Math.random() * 90 + 10);
-            const candidate = (p + s + num).replace(/[^A-Z0-9]/g, '').slice(0, 15);
+            const candidate = ((p.length + s.length <= 9) ? (p + s) : (p + num)).replace(/[^A-Z0-9]/g, '').slice(0, 9);
             const v = (authApi && typeof authApi.validateNicknameFormat === 'function')
               ? authApi.validateNicknameFormat(candidate)
               : validateNicknameLocal(candidate);
@@ -4184,7 +4580,7 @@
         if (!fw || !fh) return;
         const natW = img.naturalWidth || 864;
         const natH = img.naturalHeight || 1152;
-        const useContain = (fw / fh) > (natW / natH);
+        const useContain = (fw / fh) > ((natW / natH) + 0.01);
         frame.classList.toggle('fit-contain', useContain);
         const scale = useContain
           ? Math.min(fw / natW, fh / natH)
@@ -4528,6 +4924,12 @@
       }
 
       window.addEventListener('resize', layoutTitlePlayHotspot);
+      window.addEventListener('orientationchange', layoutTitlePlayHotspot);
+      if (window.visualViewport) window.visualViewport.addEventListener('resize', layoutTitlePlayHotspot);
+      const titleFrameEl = document.querySelector('#titleScreen .title-frame');
+      if (titleFrameEl && typeof ResizeObserver === 'function') {
+        new ResizeObserver(layoutTitlePlayHotspot).observe(titleFrameEl);
+      }
       const titleArtEl = document.querySelector('#titleScreen .title-art');
       if (titleArtEl) titleArtEl.addEventListener('load', layoutTitlePlayHotspot);
       layoutTitlePlayHotspot();
@@ -4592,6 +4994,7 @@
             sound.playPickup();
             applyLocalization();
             try { sound.preloadHeroSelectVoices(code); } catch (_) {}
+            try { sound.preloadDragonVoices(code); } catch (_) {}
             if (state.heroDraftId === 'helaine' || state.heroDraftId === 'ban') {
               const t = tr();
               const qList = state.heroDraftId === 'ban' ? t.heroBanQuotes : t.heroHelaineQuotes;
@@ -4745,9 +5148,19 @@
             state.selectedHero = Math.random() < 0.5 ? 'helaine' : 'ban';
           }
           saveProgress();
-          state.heroSelectOrigin = 'POST_INTRO';
-          state.heroDraftId = state.selectedHero;
-          setScreen('HERO_SELECT');
+          if (state.heroConfirmedV6 && state.guestNickname) {
+            setScreen('PLAYING');
+          } else if (state.heroConfirmedV6 && !state.guestNickname) {
+            state.nickOrigin = 'POST_INTRO';
+            nickVerifiedValue = '';
+            if (dom.nickInput) dom.nickInput.value = '';
+            setNickStatus('', '');
+            setScreen('NICKNAME');
+          } else {
+            state.heroSelectOrigin = 'POST_INTRO';
+            state.heroDraftId = state.selectedHero;
+            setScreen('HERO_SELECT');
+          }
         });
       }
       if (dom.introSkipBtn) {
@@ -4818,7 +5231,7 @@
           }
           if (nickCheckTimer) clearTimeout(nickCheckTimer);
           nickVerifiedValue = '';
-          if (dom.nickCount) dom.nickCount.textContent = `${upper.length}/15`;
+          if (dom.nickCount) dom.nickCount.textContent = `${upper.length}/9`;
           if (/[^A-Z0-9]/.test(upper)) {
             setNickStatus(tr().nickErrChars, 'err');
             syncNicknameScreenUI();
@@ -5374,19 +5787,8 @@
             state.lang = code;
             saveProgress();
             applyLocalization();
+            try { sound.preloadDragonVoices(code); } catch (_) {}
             sound.playPickup();
-          }
-        });
-      });
-
-      document.querySelectorAll('.hud-frame-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const frameId = btn.getAttribute('data-hud-frame');
-          if (typeof setHudFrameStyle === 'function') {
-            sound.unlock();
-            setHudFrameStyle(frameId, false);
-            syncHudFrameUI();
-            sound.playLineClear(1, 1);
           }
         });
       });

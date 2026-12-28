@@ -162,6 +162,23 @@ async function startServer() {
   const app = express();
   app.use(express.json({ limit: "32kb" }));
 
+  app.get("/api/server-time", (_req, res) => {
+    const nowMs = Date.now();
+    const formattedHHmm = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Europe/Istanbul",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }).format(new Date(nowMs));
+    res.setHeader("Cache-Control", "no-store");
+    res.status(200).json({
+      nowMs,
+      timezone: "Europe/Istanbul",
+      utcOffset: "UTC+3",
+      formattedHHmm,
+    });
+  });
+
   app.get("/api/voice/:rank", async (req, res) => {
     const rank = Number.parseInt(req.params.rank, 10);
     if (!Number.isInteger(rank) || !ANNOUNCER_LINES[rank]) {
@@ -211,6 +228,13 @@ async function startServer() {
       res.status(400).json({ error: "Invalid hero-select voice key" });
       return;
     }
+    const bundledMp3 = path.resolve(__dirname, "public", "assets", "audio", "hero", `hero_${key}.mp3`);
+    if (fs.existsSync(bundledMp3)) {
+      res.setHeader("Content-Type", "audio/mpeg");
+      res.setHeader("Cache-Control", "public, max-age=604800");
+      res.status(200).sendFile(bundledMp3);
+      return;
+    }
     const bundledPath = path.resolve(__dirname, "public", "assets", "audio", "hero", `hero_${key}.wav`);
     if (fs.existsSync(bundledPath)) {
       res.setHeader("Content-Type", "audio/wav");
@@ -244,6 +268,13 @@ async function startServer() {
     const spec = NICK_VOICE_MAP[key];
     if (!spec) {
       res.status(400).json({ error: "Invalid nick voice key" });
+      return;
+    }
+    const bundledMp3 = path.resolve(__dirname, "public", "assets", "audio", "nick", `nick_${key}.mp3`);
+    if (fs.existsSync(bundledMp3)) {
+      res.setHeader("Content-Type", "audio/mpeg");
+      res.setHeader("Cache-Control", "public, max-age=604800");
+      res.status(200).sendFile(bundledMp3);
       return;
     }
     const bundledPath = path.resolve(__dirname, "public", "assets", "audio", "nick", `nick_${key}.wav`);
@@ -298,6 +329,13 @@ async function startServer() {
     const spec = lines[lang];
     if (!spec) {
       res.status(400).json({ error: "Invalid language code" });
+      return;
+    }
+    const bundledMp3 = path.resolve(__dirname, "public", "assets", "audio", "nick", `air_reserved_${lang}.mp3`);
+    if (fs.existsSync(bundledMp3)) {
+      res.setHeader("Content-Type", "audio/mpeg");
+      res.setHeader("Cache-Control", "public, max-age=604800");
+      res.status(200).sendFile(bundledMp3);
       return;
     }
     const bundledPath = path.resolve(__dirname, "public", "assets", "audio", "nick", `air_reserved_${lang}.wav`);

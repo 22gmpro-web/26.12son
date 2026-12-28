@@ -1,0 +1,15 @@
+{
+  "appId": "com.dragons8x8.game",
+  "appName": "8x8 Dragons",
+  "webDir": "dist",
+  "backgroundColor": "#050712",
+  "android": {
+    "backgroundColor": "#050712",
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}
