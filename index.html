@@ -150,7 +150,7 @@
 
     <!-- 1b. AAA Crisp Full-Screen Loading Screen (Zero video decode stalls) -->
     <div id="loadingScreen" class="ui-overlay">
-      <img class="loading-splash-bg" loading="eager" decoding="async" src="./assets/game/loading_splash_hd.jpg" alt="" aria-hidden="true" draggable="false" />
+      <img id="loadingSplashBg" class="loading-splash-bg" loading="eager" decoding="async" src="./assets/game/loading_splash_hd.jpg" alt="" aria-hidden="true" draggable="false" />
       <img id="loadingSplashArt" class="loading-splash-art" loading="eager" decoding="async" src="./assets/game/loading_splash_hd.jpg" alt="8x8 Dragons" draggable="false" />
       <div class="loading-splash-vignette" aria-hidden="true"></div>
       <div class="loading-progress-wrap" aria-hidden="true">
@@ -631,7 +631,7 @@
           <div id="packDetailSaleBanner" class="pack-detail-sale-banner" hidden>%70 İNDİRİM</div>
           <div class="pack-detail-hero-inner">
             <span id="packDetailIconWrap" class="pack-detail-emblem">
-              <img id="packDetailIconImg" src="./assets/game/packs/ico_welcome.jpg" alt="" referrerpolicy="no-referrer" />
+              <img id="packDetailIconImg" src="./assets/game/packs/welcome_chest_clean.jpg?v=2" alt="" referrerpolicy="no-referrer" />
             </span>
             <div class="pack-detail-title-wrap">
               <h3 id="packDetailTitle" class="market-title pack-detail-title">HOŞGELDİN PAKETİ</h3>
@@ -653,7 +653,13 @@
               <span id="packDetailOldPrice" class="shop-old-price" hidden>199.99 TL</span>
               <span id="packDetailNewPrice" class="shop-new-price">59.99 TL</span>
             </div>
-            <button id="packDetailBuyBtn" class="pack-detail-buy-btn" type="button">SATIN AL · 59.99 TL</button>
+            <button id="packDetailBuyBtn" class="pack-detail-buy-btn" type="button">
+              <span class="wp-rivet tl" aria-hidden="true"></span>
+              <span class="wp-rivet tr" aria-hidden="true"></span>
+              <span class="wp-rivet bl" aria-hidden="true"></span>
+              <span class="wp-rivet br" aria-hidden="true"></span>
+              <span id="packDetailBuyBtnLabel">SATIN AL · 59.99 TL</span>
+            </button>
           </div>
         </div>
       </div>
@@ -704,6 +710,34 @@
           <button id="restartConfirmNoBtn" class="del-cancel-btn" type="button">Hayır</button>
           <button id="restartConfirmYesBtn" class="restart-confirm-btn" type="button">Evet</button>
         </div>
+      </div>
+    </div>
+
+    <!-- 8d. Bag / Inventory Modal (Read-only 12-slot 4x3 grid + info panel) -->
+    <div id="bagOverlay" class="ui-overlay fantasy-backdrop" role="dialog" aria-modal="true" aria-labelledby="bagTitle">
+      <div class="fantasy-panel bag-panel">
+        <div class="panel-head bag-head">
+          <div class="bag-title-wrap">
+            <svg class="bag-title-ico" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="bagTitleGrad" x1="12" y1="3" x2="12" y2="21" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#FFFFFF"/>
+                  <stop offset="48%" stop-color="#FFF0BC"/>
+                  <stop offset="100%" stop-color="#E4B044"/>
+                </linearGradient>
+              </defs>
+              <path d="M8.5 6.8C8.5 4.8 10 3.3 12 3.3C14 3.3 15.5 4.8 15.5 6.8" stroke="#FFF6D6" stroke-width="1.8" stroke-linecap="round"/>
+              <path d="M6.4 6.9C10 5.4 14 5.4 17.6 6.9C19.8 10.6 20.6 15.2 19.3 18.6C18.6 20.3 16.7 20.7 14.2 20.7H9.8C7.3 20.7 5.4 20.3 4.7 18.6C3.4 15.2 4.2 10.6 6.4 6.9Z" fill="url(#bagTitleGrad)" stroke="#5A390C" stroke-width="1.4" stroke-linejoin="round"/>
+              <path d="M5.7 10.2C9.5 13.4 14.5 13.4 18.3 10.2" stroke="#784B10" stroke-width="1.4" stroke-linecap="round"/>
+              <rect x="10.1" y="10.1" width="3.8" height="4.6" rx="1" fill="#FFE088" stroke="#4D2D06" stroke-width="1.2"/>
+              <circle cx="12" cy="12.4" r="0.8" fill="#4D2D06"/>
+            </svg>
+            <div class="panel-title" id="bagTitle">ÇANTA</div>
+          </div>
+          <button id="bagCloseBtn" class="panel-close" type="button" aria-label="Close">×</button>
+        </div>
+        <div id="bagGrid" class="bag-grid" role="grid" aria-label="Inventory slots"></div>
+        <div id="bagInfoPanel" class="bag-info-panel" aria-live="polite"></div>
       </div>
     </div>
 
@@ -899,10 +933,29 @@
             </svg>
             <span class="ap-rivals-rule"></span>
           </span>
-          <button id="apRefreshBtn" class="ap-refresh-btn" type="button">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8M21 3v5h-5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <span>RAKİPLERİ YENİLE</span>
-          </button>
+          <div id="apRefreshGroup" class="ap-refresh-group">
+            <button id="apRefreshBtn" class="ap-refresh-btn" type="button">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8M21 3v5h-5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>RAKİPLERİ YENİLE</span>
+            </button>
+            <button id="apRefreshAdBtn" class="ap-refresh-ad-btn" type="button" hidden aria-label="Watch ad to skip 1 hour" title="-1h">
+              <svg viewBox="0 0 36 32" width="24" height="21" fill="none" aria-hidden="true">
+                <rect x="2" y="4" width="26" height="20" rx="3" stroke="currentColor" stroke-width="2.3" fill="rgba(68,36,2,0.16)"/>
+                <line x1="7.5" y1="4.5" x2="7.5" y2="23.5" stroke="currentColor" stroke-width="1.6"/>
+                <line x1="22.5" y1="4.5" x2="22.5" y2="23.5" stroke="currentColor" stroke-width="1.6"/>
+                <line x1="2.5" y1="9.5" x2="7.5" y2="9.5" stroke="currentColor" stroke-width="1.6"/>
+                <line x1="2.5" y1="14" x2="7.5" y2="14" stroke="currentColor" stroke-width="1.6"/>
+                <line x1="2.5" y1="18.5" x2="7.5" y2="18.5" stroke="currentColor" stroke-width="1.6"/>
+                <line x1="22.5" y1="9.5" x2="27.5" y2="9.5" stroke="currentColor" stroke-width="1.6"/>
+                <line x1="22.5" y1="14" x2="27.5" y2="14" stroke="currentColor" stroke-width="1.6"/>
+                <line x1="22.5" y1="18.5" x2="27.5" y2="18.5" stroke="currentColor" stroke-width="1.6"/>
+                <path d="M12.5 9.8 L19.2 14 L12.5 18.2 Z" fill="currentColor"/>
+                <circle cx="26.5" cy="22.5" r="7.2" fill="#d99a1e" stroke="#4f2903" stroke-width="1.6"/>
+                <path d="M23.5 21.8 a3.4 3.4 0 0 1 5.6 -1.1 M29.5 23.2 a3.4 3.4 0 0 1 -5.6 1.1" stroke="#fff7d4" stroke-width="1.9" stroke-linecap="round"/>
+                <path d="M29.4 18.6 v2.5 h-2.5 M23.6 26.4 v-2.5 h2.5" stroke="#fff7d4" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </div>
         </div>
 
         <div class="ap-list" id="apBotList"></div>
@@ -947,6 +1000,7 @@
           <div class="ab-top-side">
             <span class="ab-round-badge" id="abRoundBadge">TUR 1</span>
             <span class="ab-vs-name" id="abEnemyLabel">vs MARK</span>
+            <span class="ab-arena-badge" id="abArenaBadge" hidden></span>
             <button id="arenaRotateHint" type="button" title="Yatay Sinema Modu">⟳ YATAY</button>
           </div>
           <div class="ab-top-side">
@@ -1042,6 +1096,14 @@
         </div>
         <canvas id="arenaVsFrontCanvas" aria-hidden="true"></canvas>
 
+        <div class="avi-arena-banner" id="aviArenaBanner" hidden>
+          <div class="avi-arena-title" id="aviArenaTitle">—</div>
+          <div class="avi-arena-chips">
+            <span class="avi-arena-chip is-buff" id="aviArenaBuff">▲ —</span>
+            <span class="avi-arena-chip is-debuff" id="aviArenaDebuff">▼ —</span>
+          </div>
+        </div>
+
         <div class="avi-info-bar">
           <div class="avi-plate left" id="aviLeftPlate">
             <div class="avi-owner-line">
@@ -1078,28 +1140,68 @@
         </div>
       </div>
 
-      <div id="arenaResultModal" role="dialog" aria-modal="true">
+      <div id="arenaResultModal" role="dialog" aria-modal="true" aria-labelledby="arTitle">
         <div class="ar-card" id="arCard">
+          <span class="ar-corner tl" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none"><path d="M2 38 V10 C2 5 5 2 10 2 H38" stroke="currentColor" stroke-width="2.2"/><path d="M7 30 V14 C7 9.5 9.5 7 14 7 H30" stroke="currentColor" stroke-width="1.1" opacity="0.65"/><path d="M2 2 C9 2 13 6 13 13 C6 13 2 9 2 2 Z" fill="currentColor" opacity="0.88"/><circle cx="17" cy="17" r="1.8" fill="currentColor"/></svg></span>
+          <span class="ar-corner tr" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none"><path d="M2 38 V10 C2 5 5 2 10 2 H38" stroke="currentColor" stroke-width="2.2"/><path d="M7 30 V14 C7 9.5 9.5 7 14 7 H30" stroke="currentColor" stroke-width="1.1" opacity="0.65"/><path d="M2 2 C9 2 13 6 13 13 C6 13 2 9 2 2 Z" fill="currentColor" opacity="0.88"/><circle cx="17" cy="17" r="1.8" fill="currentColor"/></svg></span>
+          <span class="ar-corner bl" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none"><path d="M2 38 V10 C2 5 5 2 10 2 H38" stroke="currentColor" stroke-width="2.2"/><path d="M7 30 V14 C7 9.5 9.5 7 14 7 H30" stroke="currentColor" stroke-width="1.1" opacity="0.65"/><path d="M2 2 C9 2 13 6 13 13 C6 13 2 9 2 2 Z" fill="currentColor" opacity="0.88"/><circle cx="17" cy="17" r="1.8" fill="currentColor"/></svg></span>
+          <span class="ar-corner br" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none"><path d="M2 38 V10 C2 5 5 2 10 2 H38" stroke="currentColor" stroke-width="2.2"/><path d="M7 30 V14 C7 9.5 9.5 7 14 7 H30" stroke="currentColor" stroke-width="1.1" opacity="0.65"/><path d="M2 2 C9 2 13 6 13 13 C6 13 2 9 2 2 Z" fill="currentColor" opacity="0.88"/><circle cx="17" cy="17" r="1.8" fill="currentColor"/></svg></span>
+          <div class="ar-crest-wrap" aria-hidden="true">
+            <img id="arCrestImg" class="ar-crest-img" src="./assets/game/arena/victory_crown.png?v=3" alt="" referrerpolicy="no-referrer" />
+          </div>
           <div class="ar-title" id="arTitle">ZAFER!</div>
-          <div class="ar-sub" id="arSub">Rakip mağlup edildi</div>
+          <div class="ar-sub" id="arSub">Rakip mağlup edildi!</div>
+          <div class="ar-arena-tag" id="arArenaTag" hidden></div>
           <div class="ar-mvp" id="arMvpBox">
-            <img id="arMvpImg" src="" alt="" referrerpolicy="no-referrer" />
-            <div style="min-width:0;flex:1;">
-              <div style="font-size:9px;font-weight:900;color:#ffda78;letter-spacing:0.1em;">MVP</div>
-              <div id="arMvpName" style="font-family:'Cinzel',Georgia,serif;font-size:14px;font-weight:900;color:#fff4d8;">—</div>
-              <div id="arMvpStat" style="font-size:10px;color:#d6bc95;font-weight:700;">—</div>
+            <div class="ar-mvp-portrait">
+              <div class="ar-mvp-glow" aria-hidden="true"></div>
+              <img id="arMvpImg" src="" alt="" referrerpolicy="no-referrer" />
+            </div>
+            <div class="ar-mvp-info">
+              <span class="ar-mvp-badge">MVP</span>
+              <div id="arMvpName" class="ar-mvp-name">—</div>
+              <div id="arMvpStat" class="ar-mvp-stat">—</div>
             </div>
           </div>
           <div class="ar-stats-grid">
-            <div class="ar-stat-box"><b id="arStatGold">+0G</b><span>ÖDÜL</span></div>
-            <div class="ar-stat-box"><b id="arStatPoints">+0P</b><span>PUAN</span></div>
-            <div class="ar-stat-box"><b id="arStatTime">0s</b><span>SÜRE</span></div>
-            <div class="ar-stat-box"><b id="arStatWins">0</b><span>ZAFER</span></div>
+            <div class="ar-stat-box">
+              <span class="ar-stat-ico coin" aria-hidden="true">
+                <img src="./assets/game/dragon_coin.webp?v=3" alt="" referrerpolicy="no-referrer" />
+              </span>
+              <b id="arStatGold">+0G</b>
+              <span id="arStatGoldLbl" class="ar-stat-lbl">ÖDÜL</span>
+            </div>
+            <div class="ar-stat-box">
+              <span class="ar-stat-ico trophy" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 4h-2V3a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v1H5a2 2 0 0 0-2 2v1a5 5 0 0 0 4.3 4.95A5.01 5.01 0 0 0 11 14.9V18H8a1 1 0 0 0-1 1v1h10v-1a1 1 0 0 0-1-1h-3v-3.1a5.01 5.01 0 0 0 3.7-2.95A5 5 0 0 0 21 7V6a2 2 0 0 0-2-2ZM5 7V6h2v3.8A3 3 0 0 1 5 7Zm14 0a3 3 0 0 1-2 2.8V6h2v1Z"/></svg>
+              </span>
+              <b id="arStatPoints">+0P</b>
+              <span id="arStatPointsLbl" class="ar-stat-lbl">PUAN</span>
+            </div>
+            <div class="ar-stat-box">
+              <span class="ar-stat-ico time" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2h14M5 22h14"/><path d="M7 2v4c0 2.5 5 4.5 5 6s-5 3.5-5 6v4"/><path d="M17 2v4c0 2.5-5 4.5-5 6s5 3.5 5 6v4"/></svg>
+              </span>
+              <b id="arStatTime">0s</b>
+              <span id="arStatTimeLbl" class="ar-stat-lbl">SÜRE</span>
+            </div>
+            <div class="ar-stat-box">
+              <span class="ar-stat-ico medal" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="9" r="6"/><path d="M8.5 14.2 7 22l5-2.6L17 22l-1.5-7.8a7.4 7.4 0 0 1-7 0Z"/></svg>
+              </span>
+              <b id="arStatWins">0</b>
+              <span id="arStatWinsLbl" class="ar-stat-lbl">ZAFER</span>
+            </div>
           </div>
           <div id="arRankLine" class="ar-rank-line" hidden></div>
           <div class="ar-btn-row">
-            <button id="arRematchBtn" class="ar-btn" type="button">RÖVANŞ</button>
-            <button id="arPickerBtn" class="ar-btn secondary" type="button">RAKİP SEÇ</button>
+            <div class="ar-cta-frame">
+              <span class="ar-cta-rivet l" aria-hidden="true"></span>
+              <button id="arPickerBtn" class="ar-cta-btn" type="button">
+                <span id="arPickerBtnLabel">RAKİP SEÇ</span>
+              </button>
+              <span class="ar-cta-rivet r" aria-hidden="true"></span>
+            </div>
           </div>
         </div>
       </div>

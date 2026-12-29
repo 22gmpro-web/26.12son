@@ -102,6 +102,9 @@
         arenaRefreshUsedToday: 0,
         arenaRefreshNextAt: 0,
         arenaRefreshDate: '',
+        arenaMatchesToday: 0,
+        arenaMatchesDate: '',
+        activeArenaElement: '',
         // Royal Pass / Season State
         seasonId: '',
         seasonXp: 0,
@@ -139,6 +142,7 @@
         foodBoughtToday: { berry: 0, steak: 0, elixir: 0 },
         foodAdNextAt: 0,
         welcomePackPurchased: false,
+        welcomePackStage: 0,
         noAdsPurchased: false,
         pvpTeam: [],     // Attack squad (3 dragons)
         pvpTeamDef: [],  // Defense squad (3 dragons)
@@ -680,6 +684,9 @@
           state.arenaRefreshUsedToday = safeInt(data.arenaRefreshUsedToday, 0, 0, 3);
           state.arenaRefreshNextAt = Math.max(0, Number(data.arenaRefreshNextAt) || 0);
           state.arenaRefreshDate = typeof data.arenaRefreshDate === 'string' ? data.arenaRefreshDate : '';
+          state.arenaMatchesToday = safeInt(data.arenaMatchesToday, 0, 0, ARENA_DAILY_MATCH_LIMIT);
+          state.arenaMatchesDate = typeof data.arenaMatchesDate === 'string' ? data.arenaMatchesDate : '';
+          state.activeArenaElement = typeof data.activeArenaElement === 'string' ? data.activeArenaElement : '';
           state.seasonId = typeof data.seasonId === 'string' ? data.seasonId : '';
           state.seasonXp = safeInt(data.seasonXp, 0, 0, 10000000);
           state.hasRoyalPass = Boolean(data.hasRoyalPass);
@@ -690,6 +697,12 @@
           state.foodBoughtToday = sanitizeFoodsMap(data.foodBoughtToday);
           state.foodAdNextAt = Math.max(0, Number(data.foodAdNextAt) || 0);
           state.welcomePackPurchased = Boolean(data.welcomePackPurchased);
+          {
+            const rawSt = Number(data.welcomePackStage);
+            state.welcomePackStage = Number.isFinite(rawSt) && rawSt >= 0
+              ? Math.min(2, Math.floor(rawSt))
+              : (state.welcomePackPurchased ? 1 : 0);
+          }
           state.noAdsPurchased = Boolean(data.noAdsPurchased);
           if (isPlainObj(data.stats)) {
             const rawHeroMax = isPlainObj(data.stats.heroMaxLevels) ? data.stats.heroMaxLevels : {};
@@ -899,6 +912,7 @@
                 foodBoughtToday: sanitizeFoodsMap(state.foodBoughtToday),
                 foodAdNextAt: Math.max(0, Number(state.foodAdNextAt) || 0),
                 welcomePackPurchased: Boolean(state.welcomePackPurchased),
+                welcomePackStage: Math.min(2, Math.max(0, Math.floor(Number(state.welcomePackStage) || 0))),
                 noAdsPurchased: Boolean(state.noAdsPurchased),
                 activeMatch,
                 selectedHero: (state.selectedHero === 'helaine' || state.selectedHero === 'ban') ? state.selectedHero : null,
@@ -921,6 +935,9 @@
                 arenaRefreshUsedToday: safeInt(state.arenaRefreshUsedToday, 0, 0, 3),
                 arenaRefreshNextAt: Math.max(0, Number(state.arenaRefreshNextAt) || 0),
                 arenaRefreshDate: state.arenaRefreshDate || '',
+                arenaMatchesToday: safeInt(state.arenaMatchesToday, 0, 0, ARENA_DAILY_MATCH_LIMIT),
+                arenaMatchesDate: state.arenaMatchesDate || '',
+                activeArenaElement: typeof state.activeArenaElement === 'string' ? state.activeArenaElement : '',
                 seasonId: state.seasonId || '',
                 seasonXp: safeInt(state.seasonXp, 0),
                 hasRoyalPass: Boolean(state.hasRoyalPass),
@@ -995,6 +1012,9 @@
             arenaRefreshUsedToday: state.arenaRefreshUsedToday,
             arenaRefreshNextAt: state.arenaRefreshNextAt,
             arenaRefreshDate: state.arenaRefreshDate,
+            arenaMatchesToday: state.arenaMatchesToday,
+            arenaMatchesDate: state.arenaMatchesDate,
+            activeArenaElement: state.activeArenaElement,
             seasonId: state.seasonId,
             seasonXp: state.seasonXp,
             hasRoyalPass: state.hasRoyalPass,
@@ -1011,6 +1031,7 @@
             foodBoughtToday: state.foodBoughtToday,
             foodAdNextAt: state.foodAdNextAt,
             welcomePackPurchased: Boolean(state.welcomePackPurchased),
+            welcomePackStage: Math.min(2, Math.max(0, Math.floor(Number(state.welcomePackStage) || 0))),
             noAdsPurchased: Boolean(state.noAdsPurchased),
             pvpTeam: state.pvpTeam,
             pvpTeamDef: state.pvpTeamDef,
@@ -1095,6 +1116,7 @@
           seasonId: String(state.seasonId || '').slice(0, 32),
           seasonXp: Math.max(0, Math.floor(Number(state.seasonXp) || 0)),
           welcomePackPurchased: Boolean(state.welcomePackPurchased),
+          welcomePackStage: Math.min(2, Math.max(0, Math.floor(Number(state.welcomePackStage) || 0))),
           noAdsPurchased: Boolean(state.noAdsPurchased)
         };
       }
@@ -1167,6 +1189,14 @@
         state.seasonId = typeof cloud.seasonId === 'string' ? cloud.seasonId : '';
         state.seasonXp = Math.max(0, Math.floor(Number(cloud.seasonXp) || 0));
         state.welcomePackPurchased = Boolean(state.welcomePackPurchased || cloud.welcomePackPurchased);
+        {
+          const localSt = Math.min(2, Math.max(0, Math.floor(Number(state.welcomePackStage) || 0)));
+          const rawCloudSt = Number(cloud.welcomePackStage);
+          const cloudSt = Number.isFinite(rawCloudSt) && rawCloudSt >= 0
+            ? Math.min(2, Math.floor(rawCloudSt))
+            : (cloud.welcomePackPurchased ? 1 : 0);
+          state.welcomePackStage = Math.max(localSt, cloudSt, state.welcomePackPurchased ? 1 : 0);
+        }
         state.noAdsPurchased = Boolean(state.noAdsPurchased || cloud.noAdsPurchased);
         if (!state.stats || typeof state.stats !== 'object') {
           state.stats = {
@@ -1258,6 +1288,7 @@
         state.foodBoughtToday = { berry: 0, steak: 0, elixir: 0 };
         state.foodAdNextAt = 0;
         state.welcomePackPurchased = false;
+        state.welcomePackStage = 0;
         state.noAdsPurchased = false;
         state.pvpTeam = [];
         state.pvpTeamDef = [];
@@ -1270,6 +1301,9 @@
         state.arenaRefreshUsedToday = 0;
         state.arenaRefreshNextAt = 0;
         state.arenaRefreshDate = '';
+        state.arenaMatchesToday = 0;
+        state.arenaMatchesDate = '';
+        state.activeArenaElement = '';
         state.seasonId = '';
         state.seasonXp = 0;
         state.hasRoyalPass = false;
@@ -1369,6 +1403,13 @@
           dirty = true;
         } else if (!Number.isFinite(Number(state.pvpDailyAllowance)) || state.pvpDailyAllowance < PVP_DAILY_FREE_TICKETS) {
           state.pvpDailyAllowance = PVP_DAILY_FREE_TICKETS;
+          dirty = true;
+        }
+
+        // Daily Arena match cap (10 matches/day independent of tickets) resets at 22:00 TRT
+        if (state.arenaMatchesDate !== today) {
+          state.arenaMatchesDate = today;
+          state.arenaMatchesToday = 0;
           dirty = true;
         }
 
@@ -1573,6 +1614,9 @@
             state.arenaRefreshUsedToday = Math.max(0, Math.min(3, Number.isFinite(Number(data.arenaRefreshUsedToday)) ? Math.floor(Number(data.arenaRefreshUsedToday)) : 0));
             state.arenaRefreshNextAt = Math.max(0, Number(data.arenaRefreshNextAt) || 0);
             state.arenaRefreshDate = typeof data.arenaRefreshDate === 'string' ? data.arenaRefreshDate : '';
+            state.arenaMatchesToday = Math.max(0, Math.min(ARENA_DAILY_MATCH_LIMIT, Number.isFinite(Number(data.arenaMatchesToday)) ? Math.floor(Number(data.arenaMatchesToday)) : 0));
+            state.arenaMatchesDate = typeof data.arenaMatchesDate === 'string' ? data.arenaMatchesDate : '';
+            state.activeArenaElement = typeof data.activeArenaElement === 'string' ? data.activeArenaElement : '';
             state.seasonId = typeof data.seasonId === 'string' ? data.seasonId : '';
             state.seasonXp = Math.max(0, Math.floor(Number(data.seasonXp) || 0));
             state.hasRoyalPass = Boolean(data.hasRoyalPass);
@@ -1638,6 +1682,12 @@
             }
             state.foodAdNextAt = Math.max(0, Number(data.foodAdNextAt) || 0);
             state.welcomePackPurchased = Boolean(data.welcomePackPurchased);
+            {
+              const rawSt = Number(data.welcomePackStage);
+              state.welcomePackStage = Number.isFinite(rawSt) && rawSt >= 0
+                ? Math.min(2, Math.floor(rawSt))
+                : (state.welcomePackPurchased ? 1 : 0);
+            }
             state.noAdsPurchased = Boolean(data.noAdsPurchased);
             if (Array.isArray(data.pvpTeam)) {
               const uniq = [];

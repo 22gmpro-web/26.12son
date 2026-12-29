@@ -4,6 +4,87 @@
       // =========================================================================
       const ARENA_UNLOCK_MIN_LEVEL = 5;
       const ARENA_ALL_DRAGON_IDS = ['fire_dragon', 'water_dragon', 'earth_dragon', 'lightning_dragon', 'air_dragon'];
+      const ARENA_ELEMENT_IDS = ['fire_dragon', 'water_dragon', 'earth_dragon', 'lightning_dragon', 'air_dragon'];
+      const ARENA_ELEMENT_THEMES = {
+        fire_dragon: {
+          accent: '#ff9a52', bg1: 'rgba(116, 32, 12, 0.90)', bg2: 'rgba(42, 12, 8, 0.95)',
+          border: 'rgba(255, 124, 62, 0.72)', glow: 'rgba(255, 92, 34, 0.42)',
+          tintTop: 'rgba(255, 102, 38, 0.40)', tintBot: 'rgba(196, 48, 18, 0.32)'
+        },
+        water_dragon: {
+          accent: '#7cd8ff', bg1: 'rgba(12, 66, 112, 0.90)', bg2: 'rgba(6, 26, 52, 0.95)',
+          border: 'rgba(72, 188, 255, 0.72)', glow: 'rgba(56, 178, 255, 0.42)',
+          tintTop: 'rgba(56, 188, 255, 0.38)', tintBot: 'rgba(18, 102, 184, 0.30)'
+        },
+        earth_dragon: {
+          accent: '#7cf2a6', bg1: 'rgba(16, 74, 42, 0.90)', bg2: 'rgba(8, 32, 18, 0.95)',
+          border: 'rgba(78, 222, 128, 0.72)', glow: 'rgba(52, 211, 153, 0.40)',
+          tintTop: 'rgba(62, 212, 122, 0.36)', tintBot: 'rgba(26, 118, 56, 0.28)'
+        },
+        lightning_dragon: {
+          accent: '#ffe878', bg1: 'rgba(98, 76, 14, 0.90)', bg2: 'rgba(38, 28, 6, 0.95)',
+          border: 'rgba(255, 216, 78, 0.74)', glow: 'rgba(255, 208, 56, 0.42)',
+          tintTop: 'rgba(255, 214, 68, 0.36)', tintBot: 'rgba(176, 124, 18, 0.28)'
+        },
+        air_dragon: {
+          accent: '#d6f0ff', bg1: 'rgba(34, 64, 88, 0.90)', bg2: 'rgba(16, 28, 42, 0.95)',
+          border: 'rgba(186, 226, 255, 0.72)', glow: 'rgba(168, 220, 255, 0.38)',
+          tintTop: 'rgba(196, 232, 255, 0.34)', tintBot: 'rgba(82, 134, 174, 0.26)'
+        }
+      };
+
+      function getValidArenaElement(id) {
+        return ARENA_ELEMENT_IDS.includes(id) ? id : '';
+      }
+
+      function ensureActiveArenaElement() {
+        const existing = getValidArenaElement(state && state.activeArenaElement);
+        if (existing) return existing;
+        const picked = ARENA_ELEMENT_IDS[Math.floor(Math.random() * ARENA_ELEMENT_IDS.length)];
+        if (state) {
+          state.activeArenaElement = picked;
+          if (typeof saveProgress === 'function') saveProgress();
+        }
+        return picked;
+      }
+
+      function applyArenaElementCssVars(el, elemId) {
+        if (!el) return;
+        const valid = getValidArenaElement(elemId);
+        if (!valid) {
+          el.classList.remove('has-arena-elem');
+          ['--arena-accent', '--arena-bg1', '--arena-bg2', '--arena-border', '--arena-glow', '--arena-tint-top', '--arena-tint-bot'].forEach((k) => el.style.removeProperty(k));
+          return;
+        }
+        const th = ARENA_ELEMENT_THEMES[valid];
+        el.classList.add('has-arena-elem');
+        el.style.setProperty('--arena-accent', th.accent);
+        el.style.setProperty('--arena-bg1', th.bg1);
+        el.style.setProperty('--arena-bg2', th.bg2);
+        el.style.setProperty('--arena-border', th.border);
+        el.style.setProperty('--arena-glow', th.glow);
+        el.style.setProperty('--arena-tint-top', th.tintTop);
+        el.style.setProperty('--arena-tint-bot', th.tintBot);
+      }
+
+      function getArenaDailyMatchesStatus() {
+        const prevDay = state && state.arenaMatchesDate;
+        if (typeof ensureDailyMeta === 'function') ensureDailyMeta();
+        const today = typeof getTodayKey === 'function' ? getTodayKey() : '';
+        const dayRolled = Boolean(prevDay && today && prevDay !== today);
+        const now = typeof getServerNowMs === 'function' ? getServerNowMs() : Date.now();
+        const limit = (typeof ARENA_DAILY_MATCH_LIMIT === 'number' && ARENA_DAILY_MATCH_LIMIT > 0) ? ARENA_DAILY_MATCH_LIMIT : 10;
+        const used = Math.max(0, Math.min(limit, Number(state && state.arenaMatchesToday) || 0));
+        const reached = used >= limit;
+        const resetMs = typeof getNextDailyResetMs === 'function' ? getNextDailyResetMs(now) : (now + 86400000);
+        return {
+          used,
+          limit,
+          reached,
+          remainingMs: reached ? Math.max(0, resetMs - now) : 0,
+          dayRolled
+        };
+      }
 
       const ARENA_TIERS = [
         {
@@ -191,6 +272,44 @@
         };
       }
 
+      const ARENA_LINEUP_STORAGE_KEY = 'blok8x8_arena_lineup_v1';
+      let arenaLineupResults = {};
+
+      function arenaSaveLineupState() {
+        try {
+          localStorage.setItem(ARENA_LINEUP_STORAGE_KEY, JSON.stringify({
+            lineup: arenaCurrentLineup,
+            results: arenaLineupResults
+          }));
+        } catch (_) {}
+      }
+
+      function arenaLoadLineupState() {
+        try {
+          const raw = localStorage.getItem(ARENA_LINEUP_STORAGE_KEY);
+          if (!raw) return false;
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.lineup) && parsed.lineup.length === 4) {
+            arenaCurrentLineup = parsed.lineup;
+            arenaLineupResults = (parsed.results && typeof parsed.results === 'object') ? parsed.results : {};
+            return true;
+          }
+        } catch (_) {}
+        return false;
+      }
+
+      function arenaGetBotResult(botId) {
+        if (!botId) return '';
+        const res = arenaLineupResults && arenaLineupResults[botId];
+        return res === 'win' || res === 'loss' ? res : '';
+      }
+
+      function arenaSetBotResult(botId, outcome) {
+        if (!botId || (outcome !== 'win' && outcome !== 'loss')) return;
+        arenaLineupResults[botId] = outcome;
+        arenaSaveLineupState();
+      }
+
       function arenaRefreshLineup() {
         const ref = arenaGetBotLevelRef();
         const picks = [];
@@ -201,12 +320,14 @@
           picks.push(arenaRollBotInstance(chosen, ref));
         }
         arenaCurrentLineup = picks;
+        arenaLineupResults = {};
+        arenaSaveLineupState();
         return arenaCurrentLineup;
       }
 
       function arenaGetCurrentLineup() {
         if (!arenaCurrentLineup || arenaCurrentLineup.length !== 4) {
-          return arenaRefreshLineup();
+          if (!arenaLoadLineupState()) return arenaRefreshLineup();
         }
         return arenaCurrentLineup;
       }
@@ -1866,6 +1987,25 @@
         el.style.setProperty('--vs-left-col', pMeta.theme.accent);
         el.style.setProperty('--vs-right-col', bMeta.theme.accent);
 
+        const arenaElemId = getValidArenaElement(arenaState.arenaElement || state.activeArenaElement);
+        applyArenaElementCssVars(el, arenaElemId);
+        const bannerEl = document.getElementById('aviArenaBanner');
+        if (bannerEl) {
+          if (arenaElemId) {
+            const { t: tacT } = getTacticsLocale();
+            const weakId = (typeof ELEMENT_BEATS === 'object' && ELEMENT_BEATS[arenaElemId]) ? ELEMENT_BEATS[arenaElemId] : '';
+            const titleEl = document.getElementById('aviArenaTitle');
+            const buffEl = document.getElementById('aviArenaBuff');
+            const debuffEl = document.getElementById('aviArenaDebuff');
+            if (titleEl) titleEl.textContent = (tacT.arenaNames && tacT.arenaNames[arenaElemId]) || '';
+            if (buffEl) buffEl.textContent = `▲ ${(tacT.arenaShortNames && tacT.arenaShortNames[arenaElemId]) || ''}`;
+            if (debuffEl) debuffEl.textContent = `▼ ${(tacT.arenaShortNames && tacT.arenaShortNames[weakId]) || ''}`;
+            bannerEl.hidden = false;
+          } else {
+            bannerEl.hidden = true;
+          }
+        }
+
         const gV = document.getElementById('aviGlyphV');
         const gS = document.getElementById('aviGlyphS');
         if (gV) {
@@ -1892,6 +2032,7 @@
       const arenaState = {
         active: false,
         bot: null,
+        arenaElement: '',
         units: [],
         actorUid: null,
         selectedTargetUid: null,
@@ -2007,10 +2148,10 @@
         let s = u.spd;
         if (u.slow > 0) s *= 0.80;
         if (u.spdBuff > 0) s *= 1.18;
-        return Math.pow(Math.max(10, s), 0.78) * 2.1;
+        return Math.pow(Math.max(50, s), 0.78) * 2.1;
       }
 
-      function arenaBuildUnits(bot) {
+      function arenaBuildUnits(bot, arenaElemId = '') {
         ensureValidTeam();
         const ref = arenaGetBotLevelRef();
         const units = [];
@@ -2067,6 +2208,24 @@
             dmgDone: 0, healDone: 0
           });
         });
+
+        // Apply Element Arena modifiers to BOTH teams (dragons only, after bot.scale, never modifying saved stats)
+        const validArena = getValidArenaElement(arenaElemId);
+        if (validArena) {
+          const weakId = (typeof ELEMENT_BEATS === 'object' && ELEMENT_BEATS[validArena]) ? ELEMENT_BEATS[validArena] : '';
+          units.forEach((u) => {
+            if (u.isHero) return;
+            if (u.id === validArena) {
+              u.maxHp = Math.round(u.maxHp * 1.15);
+              u.hp = u.maxHp;
+              u.atk = Math.round(u.atk * 1.10);
+            } else if (weakId && u.id === weakId) {
+              u.maxHp = Math.round(u.maxHp * 0.85);
+              u.hp = u.maxHp;
+              u.atk = Math.round(u.atk * 0.90);
+            }
+          });
+        }
         return units;
       }
 
@@ -2342,7 +2501,7 @@
         const em = getElementMultiplier(att.id, tgt.id);
         const effHp = tgt.hp + tgt.shield;
         const hpRatio = tgt.hp / Math.max(1, tgt.maxHp);
-        const estDmg = att.atk * (100 / (100 + Math.max(0, tgt.def))) * em * ARENA_DMG_SCALE * (tgt.broken > 0 ? 1.25 : 1);
+        const estDmg = att.atk * (500 / (500 + Math.max(0, tgt.def))) * em * ARENA_DMG_SCALE * (tgt.broken > 0 ? 1.25 : 1);
         let score = 0;
         if (em > 1.05) score += 28;
         else if (em < 0.95) score -= 18;
@@ -2430,7 +2589,7 @@
         const em = getElementMultiplier(att.id, tgt.id);
         const atk = att.atk * (att.atkBuff > 0 ? 1.22 : 1);
         const def = tgt.def * (tgt.defBuff > 0 ? 1.22 : 1) * (1 - defIgnore);
-        let dmg = Math.max(18, Math.round(atk * (100 / (100 + Math.max(0, def))) * em * mult * ARENA_DMG_SCALE * suddenMult));
+        let dmg = Math.max(90, Math.round(atk * (500 / (500 + Math.max(0, def))) * em * mult * ARENA_DMG_SCALE * suddenMult));
         if (tgt.broken > 0) dmg = Math.round(dmg * 1.25);
 
         const critBonus = att.id === 'ban' ? 0.10 : (att.id === 'lightning_dragon' ? 0.06 : 0);
@@ -2707,7 +2866,7 @@
 
         // Tick turn statuses
         if (actor.burn > 0) {
-          const bDmg = Math.max(12, Math.round(actor.maxHp * 0.045));
+          const bDmg = Math.max(60, Math.round(actor.maxHp * 0.045));
           actor.hp = Math.max(0, actor.hp - bDmg);
           actor.burn--;
           arenaSpawnFloat(actor.uid, `YAN -${bDmg}`, 'elem');
@@ -2770,6 +2929,9 @@
         if (win && pointsReward > 0) {
           state.arenaPoints = Math.max(0, (Number(state.arenaPoints) || 0) + pointsReward);
         }
+        const finishedArenaElem = getValidArenaElement(arenaState.arenaElement || state.activeArenaElement);
+        state.activeArenaElement = '';
+        arenaState.arenaElement = '';
         if (win) {
           trackQuestAndAchievements('arena_win', 1);
           try { sound.playAchievement(); } catch (_) {}
@@ -2782,29 +2944,67 @@
         const playerUnits = arenaState.units.filter((u) => u.side === 'p');
         const mvp = [...playerUnits].sort((a, b) => (b.dmgDone + b.healDone) - (a.dmgDone + a.healDone))[0];
 
+        if (arenaState.bot && arenaState.bot.id) {
+          arenaSetBotResult(arenaState.bot.id, win ? 'win' : 'loss');
+        }
+
+        const { t: tacT } = getTacticsLocale();
         const modal = document.getElementById('arenaResultModal');
         const card = document.getElementById('arCard');
+        const crestImg = document.getElementById('arCrestImg');
         const title = document.getElementById('arTitle');
         const sub = document.getElementById('arSub');
+        const arenaTag = document.getElementById('arArenaTag');
         const mvpImg = document.getElementById('arMvpImg');
         const mvpName = document.getElementById('arMvpName');
         const mvpStat = document.getElementById('arMvpStat');
         const sGold = document.getElementById('arStatGold');
+        const sGoldLbl = document.getElementById('arStatGoldLbl');
         const sPoints = document.getElementById('arStatPoints');
+        const sPointsLbl = document.getElementById('arStatPointsLbl');
         const sTime = document.getElementById('arStatTime');
+        const sTimeLbl = document.getElementById('arStatTimeLbl');
         const sWins = document.getElementById('arStatWins');
-        if (card) card.classList.toggle('defeat', !win);
-        if (title) title.textContent = win ? 'ZAFER!' : 'YENİLGİ';
-        if (sub) sub.textContent = win ? `${arenaState.bot.name} mağlup edildi!` : `${arenaState.bot.name} bu sefer üstün geldi.`;
+        const sWinsLbl = document.getElementById('arStatWinsLbl');
+        const pickBtnLbl = document.getElementById('arPickerBtnLabel');
+        const oppName = arenaState.bot ? arenaState.bot.name : '';
+
+        if (card) {
+          card.classList.toggle('defeat', !win);
+          applyArenaElementCssVars(card, finishedArenaElem);
+        }
+        if (arenaTag) {
+          if (finishedArenaElem) {
+            arenaTag.textContent = (tacT.arenaNames && tacT.arenaNames[finishedArenaElem]) || '';
+            arenaTag.hidden = false;
+          } else {
+            arenaTag.hidden = true;
+          }
+        }
+        if (crestImg) {
+          crestImg.src = win ? './assets/game/arena/victory_crown.png?v=3' : './assets/game/arena/defeat_shield.png?v=2';
+        }
+        if (title) title.textContent = win ? tacT.victoryTitle : tacT.defeatTitle;
+        if (sub) sub.textContent = win ? tacT.victorySub(oppName) : tacT.defeatSub(oppName);
         if (mvp && mvpImg && mvpName && mvpStat) {
           mvpImg.src = mvp.art;
-          mvpName.textContent = arenaUnitDisplayName(mvp.id);
-          mvpStat.textContent = `Hasar: ${fmtNum(mvp.dmgDone)} • Şifa: ${fmtNum(mvp.healDone)}`;
+          const dispName = String(arenaUnitDisplayName(mvp.id) || '').toUpperCase();
+          mvpName.textContent = dispName;
+          const nameLen = dispName.length;
+          mvpName.style.fontSize = nameLen >= 20 ? '13px' : (nameLen >= 16 ? '14.5px' : (nameLen >= 12 ? '16.5px' : (nameLen >= 9 ? '18px' : '20px')));
+          const swSvg = `<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/></svg>`;
+          const healSvg = `<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" aria-hidden="true"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6V3Z"/></svg>`;
+          mvpStat.innerHTML = `<span class="ar-ms-item">${swSvg}<span>${tacT.mvpDmg}: <strong>${fmtNum(mvp.dmgDone)}</strong></span></span><span class="ar-ms-dot" aria-hidden="true">•</span><span class="ar-ms-item">${healSvg}<span>${tacT.mvpHeal}: <strong>${fmtNum(mvp.healDone)}</strong></span></span>`;
         }
         if (sGold) sGold.textContent = `+${goldReward}G`;
+        if (sGoldLbl) sGoldLbl.textContent = win ? tacT.statReward : tacT.statConsolation;
         if (sPoints) sPoints.textContent = win ? `+${pointsReward}P` : '0P';
+        if (sPointsLbl) sPointsLbl.textContent = tacT.statPoints;
         if (sTime) sTime.textContent = `${durSec}s`;
+        if (sTimeLbl) sTimeLbl.textContent = tacT.statTime;
         if (sWins) sWins.textContent = String((state.stats && state.stats.arenaWins) || 0);
+        if (sWinsLbl) sWinsLbl.textContent = tacT.statWins;
+        if (pickBtnLbl) pickBtnLbl.textContent = tacT.chooseRivalBtn;
         const rankLine = document.getElementById('arRankLine');
         if (rankLine) {
           const authApi = window.DragonsAuth;
@@ -2877,6 +3077,40 @@
           noTicketsTitle: 'Bilet Yetersiz',
           noTicketsSub: 'Üstteki Arena Bileti kartından reklam ile +1 bilet alabilirsin!',
           duelStarted: (name) => `${name} ile 4v4 düello başladı!`,
+          victoryTitle: 'ZAFER!',
+          defeatTitle: 'YENİLGİ!',
+          victorySub: (name) => `${name} mağlup edildi!`,
+          defeatSub: (name) => `${name} karşısında düşüldü!`,
+          mvpDmg: 'Hasar',
+          mvpHeal: 'Şifa',
+          statReward: 'ÖDÜL',
+          statConsolation: 'TESELLİ',
+          statPoints: 'PUAN',
+          statTime: 'SÜRE',
+          statWins: 'ZAFER',
+          chooseRivalBtn: 'RAKİP SEÇ',
+          wonBadge: 'ZAFER',
+          lostBadge: 'MAĞLUP',
+          alreadyFoughtTitle: 'Bu rakiple savaşıldı',
+          alreadyFoughtSub: 'Tekrar savaşmak için rakipleri yenile.',
+          refreshAdTitle: 'Geri Sayımı 1 Saat Hızlandır',
+          refreshAdSub: 'Reklam tamamlanınca yenileme süresi 1 saat kısalır.',
+          refreshAdReduced: 'Yenileme süresi -1 saat kısaldı!',
+          refreshAdReady: 'Rakipleri Yenile aktif!',
+          arenaNames: {
+            fire_dragon: 'Ateş Arenası',
+            water_dragon: 'Su Arenası',
+            earth_dragon: 'Toprak Arenası',
+            lightning_dragon: 'Yıldırım Arenası',
+            air_dragon: 'Hava Arenası',
+          },
+          arenaShortNames: {
+            fire_dragon: 'Ateş',
+            water_dragon: 'Su',
+            earth_dragon: 'Toprak',
+            lightning_dragon: 'Yıldırım',
+            air_dragon: 'Hava',
+          },
         },
         en: {
           btn: 'AI Tactical Analysis',
@@ -2908,6 +3142,40 @@
           noTicketsTitle: 'Not Enough Tickets',
           noTicketsSub: 'Watch an ad in the Arena Ticket banner above to claim +1 ticket!',
           duelStarted: (name) => `4v4 duel vs ${name} started!`,
+          victoryTitle: 'VICTORY!',
+          defeatTitle: 'DEFEAT!',
+          victorySub: (name) => `${name} defeated!`,
+          defeatSub: (name) => `Fell to ${name}!`,
+          mvpDmg: 'Damage',
+          mvpHeal: 'Heal',
+          statReward: 'REWARD',
+          statConsolation: 'CONSOLATION',
+          statPoints: 'POINTS',
+          statTime: 'TIME',
+          statWins: 'WINS',
+          chooseRivalBtn: 'CHOOSE RIVAL',
+          wonBadge: 'VICTORY',
+          lostBadge: 'DEFEAT',
+          alreadyFoughtTitle: 'Already fought',
+          alreadyFoughtSub: 'Refresh rivals to challenge new opponents.',
+          refreshAdTitle: 'Speed Up Refresh by 1h',
+          refreshAdSub: 'Completing the ad cuts 1 hour from the refresh timer.',
+          refreshAdReduced: 'Refresh cooldown -1 hour!',
+          refreshAdReady: 'Refresh Rivals is ready!',
+          arenaNames: {
+            fire_dragon: 'Fire Arena',
+            water_dragon: 'Water Arena',
+            earth_dragon: 'Earth Arena',
+            lightning_dragon: 'Lightning Arena',
+            air_dragon: 'Air Arena',
+          },
+          arenaShortNames: {
+            fire_dragon: 'Fire',
+            water_dragon: 'Water',
+            earth_dragon: 'Earth',
+            lightning_dragon: 'Lightning',
+            air_dragon: 'Air',
+          },
         },
         de: {
           btn: 'KI-Taktikanalyse',
@@ -2939,6 +3207,40 @@
           noTicketsTitle: 'Zu wenig Tickets',
           noTicketsSub: 'Sieh oben im Ticket-Banner ein Video für +1 Arena-Ticket!',
           duelStarted: (name) => `4v4-Duell gegen ${name} gestartet!`,
+          victoryTitle: 'SIEG!',
+          defeatTitle: 'NIEDERLAGE!',
+          victorySub: (name) => `${name} besiegt!`,
+          defeatSub: (name) => `Gegen ${name} gefallen!`,
+          mvpDmg: 'Schaden',
+          mvpHeal: 'Heilung',
+          statReward: 'LOHN',
+          statConsolation: 'TROST',
+          statPoints: 'PUNKTE',
+          statTime: 'ZEIT',
+          statWins: 'SIEGE',
+          chooseRivalBtn: 'GEGNER WÄHLEN',
+          wonBadge: 'SIEG',
+          lostBadge: 'NIEDERLAGE',
+          alreadyFoughtTitle: 'Bereits gekämpft',
+          alreadyFoughtSub: 'Aktualisiere die Gegner für neue Duelle.',
+          refreshAdTitle: 'Timer um 1 Std. verkürzen',
+          refreshAdSub: 'Die Werbung verkürzt die Wartezeit um 1 Stunde.',
+          refreshAdReduced: 'Wartezeit -1 Stunde!',
+          refreshAdReady: 'Gegner aktualisieren bereit!',
+          arenaNames: {
+            fire_dragon: 'Feuer-Arena',
+            water_dragon: 'Wasser-Arena',
+            earth_dragon: 'Erd-Arena',
+            lightning_dragon: 'Blitz-Arena',
+            air_dragon: 'Luft-Arena',
+          },
+          arenaShortNames: {
+            fire_dragon: 'Feuer',
+            water_dragon: 'Wasser',
+            earth_dragon: 'Erde',
+            lightning_dragon: 'Blitz',
+            air_dragon: 'Luft',
+          },
         },
         fr: {
           btn: 'Analyse IA',
@@ -2970,6 +3272,40 @@
           noTicketsTitle: 'Tickets insuffisants',
           noTicketsSub: 'Regarde une pub dans la bannière ci-dessus pour +1 ticket !',
           duelStarted: (name) => `Duel 4v4 contre ${name} lancé !`,
+          victoryTitle: 'VICTOIRE !',
+          defeatTitle: 'DÉFAITE !',
+          victorySub: (name) => `${name} vaincu !`,
+          defeatSub: (name) => `Vaincu par ${name} !`,
+          mvpDmg: 'Dégâts',
+          mvpHeal: 'Soin',
+          statReward: 'PRIME',
+          statConsolation: 'CONSOL.',
+          statPoints: 'POINTS',
+          statTime: 'TEMPS',
+          statWins: 'VICTOIRES',
+          chooseRivalBtn: 'CHOISIR RIVAL',
+          wonBadge: 'VICTOIRE',
+          lostBadge: 'DÉFAITE',
+          alreadyFoughtTitle: 'Déjà affronté',
+          alreadyFoughtSub: 'Actualisez les rivaux pour de nouveaux défis.',
+          refreshAdTitle: 'Avancer de 1h',
+          refreshAdSub: 'La pub réduit le temps d’attente d’une heure.',
+          refreshAdReduced: 'Temps d’attente -1 heure !',
+          refreshAdReady: 'Actualisation prête !',
+          arenaNames: {
+            fire_dragon: 'Arène de Feu',
+            water_dragon: 'Arène d’Eau',
+            earth_dragon: 'Arène de Terre',
+            lightning_dragon: 'Arène de Foudre',
+            air_dragon: 'Arène d’Air',
+          },
+          arenaShortNames: {
+            fire_dragon: 'Feu',
+            water_dragon: 'Eau',
+            earth_dragon: 'Terre',
+            lightning_dragon: 'Foudre',
+            air_dragon: 'Air',
+          },
         },
       };
 
@@ -3364,7 +3700,7 @@
                     <span class="ticket-big">${state.adminUnlocked ? '∞' : heldTickets}</span>
                     <span class="ticket-cap">/ ${PVP_TICKET_AD_MAX}</span>
                   </div>
-                  <div class="ticket-sub">${t.pvpTicketSub}</div>
+                  <div class="ticket-sub">${(state && state.noAdsPurchased) ? (t.pvpTicketSubNoAds || t.pvpTicketSub) : t.pvpTicketSub}</div>
                 </div>
               </div>
               <div class="ap-tb-foot">
@@ -3373,7 +3709,7 @@
                   <div class="ap-points-badge">${tacT.myPoints} : <strong>${fmtNum(Number(state.arenaPoints) || 0)}</strong></div>
                   <button id="apTicketAdBtn" class="ap-ticket-ad-btn" type="button" ${adDisabled ? 'disabled' : ''}>
                     <span class="tad-top">
-                      ${adDisabled ? '' : `<svg class="tad-play-ico" width="15" height="11" viewBox="0 0 24 18" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M3.2 1H20.8C22.567 1 24 2.343 24 4V14C24 15.657 22.567 17 20.8 17H3.2C1.433 17 0 15.657 0 14V4C0 2.343 1.433 1 3.2 1ZM2.5 3V5.3H4.8V3H2.5ZM2.5 7.85V10.15H4.8V7.85H2.5ZM2.5 12.7V15H4.8V12.7H2.5ZM19.2 3V5.3H21.5V3H19.2ZM19.2 7.85V10.15H21.5V7.85H19.2ZM19.2 12.7V15H21.5V12.7H19.2ZM9.4 4.9L16.2 9L9.4 13.1V4.9Z"/></svg>`}
+                      ${(adDisabled || (state && state.noAdsPurchased)) ? '' : `<svg class="tad-play-ico" width="15" height="11" viewBox="0 0 24 18" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M3.2 1H20.8C22.567 1 24 2.343 24 4V14C24 15.657 22.567 17 20.8 17H3.2C1.433 17 0 15.657 0 14V4C0 2.343 1.433 1 3.2 1ZM2.5 3V5.3H4.8V3H2.5ZM2.5 7.85V10.15H4.8V7.85H2.5ZM2.5 12.7V15H4.8V12.7H2.5ZM19.2 3V5.3H21.5V3H19.2ZM19.2 7.85V10.15H21.5V7.85H19.2ZM19.2 12.7V15H21.5V12.7H19.2ZM9.4 4.9L16.2 9L9.4 13.1V4.9Z"/></svg>`}
                       <span>${adDisabled ? t.pvpTicketMax : t.pvpTicketAdBtn}</span>
                     </span>
                   </button>
@@ -3500,18 +3836,25 @@
           <path d="M12 6 H128 Q128 11.5 134 11.5 V30.5 Q128 30.5 128 36 H12 Q12 30.5 6 30.5 V11.5 Q12 11.5 12 6 Z" fill="none" stroke="rgba(255,244,196,0.42)" stroke-width="0.9"/>
         </svg>`;
         const swordCrestSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19L19 5M19 5H14M19 5V10M19 19L5 5M5 5H10M5 5V10" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-        const aiPlaySvg = `<svg class="ai-ico" width="14" height="10.5" viewBox="0 0 24 18" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M3.2 1H20.8C22.567 1 24 2.343 24 4V14C24 15.657 22.567 17 20.8 17H3.2C1.433 17 0 15.657 0 14V4C0 2.343 1.433 1 3.2 1ZM2.5 3V5.3H4.8V3H2.5ZM2.5 7.85V10.15H4.8V7.85H2.5ZM2.5 12.7V15H4.8V12.7H2.5ZM19.2 3V5.3H21.5V3H19.2ZM19.2 7.85V10.15H21.5V7.85H19.2ZM19.2 12.7V15H21.5V12.7H19.2ZM9.4 4.9L16.2 9L9.4 13.1V4.9Z"/></svg>`;
+        const hasNoAds = Boolean(state && state.noAdsPurchased);
+        const aiPlaySvg = hasNoAds
+          ? ''
+          : `<svg class="ai-ico" width="14" height="10.5" viewBox="0 0 24 18" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M3.2 1H20.8C22.567 1 24 2.343 24 4V14C24 15.657 22.567 17 20.8 17H3.2C1.433 17 0 15.657 0 14V4C0 2.343 1.433 1 3.2 1ZM2.5 3V5.3H4.8V3H2.5ZM2.5 7.85V10.15H4.8V7.85H2.5ZM2.5 12.7V15H4.8V12.7H2.5ZM19.2 3V5.3H21.5V3H19.2ZM19.2 7.85V10.15H21.5V7.85H19.2ZM19.2 12.7V15H21.5V12.7H19.2ZM9.4 4.9L16.2 9L9.4 13.1V4.9Z"/></svg>`;
 
+        const capStatus = getArenaDailyMatchesStatus();
         const renderKey = [
           lockStatus.unlocked ? 1 : 0,
+          hasNoAds ? 1 : 0,
           aiLeft,
+          capStatus.reached ? 1 : 0,
           myCp,
           state.lang || 'tr',
           ...lineup.map((bot) => {
             const { hLv, dLvs } = arenaGetBotLevels(bot);
             const bCp = arenaComputeBotCp(bot);
             const aiUsed = arenaAiUsedBotIds.has(bot.id) ? 1 : 0;
-            return `${bot.id}:${hLv}:${dLvs.join('-')}:${bCp}:${bot.goldWin}:${bot.pointsWin}:${aiUsed}`;
+            const res = arenaGetBotResult(bot.id) || '';
+            return `${bot.id}:${hLv}:${dLvs.join('-')}:${bCp}:${bot.goldWin}:${bot.pointsWin}:${aiUsed}:${res}`;
           })
         ].join('|');
 
@@ -3525,12 +3868,44 @@
           const bCp = arenaComputeBotCp(bot);
           const aiUsed = arenaAiUsedBotIds.has(bot.id);
           const aiDisabled = aiUsed || aiCapReached || !lockStatus.unlocked;
+          const result = arenaGetBotResult(bot.id);
+          const isWon = result === 'win';
+          const isLost = result === 'loss';
+          const isFought = isWon || isLost;
+          const stateCls = isWon ? ' is-fought is-won' : (isLost ? ' is-fought is-lost' : '');
           const cpRiskCls = bCp > myCp * 1.15 ? ' is-danger' : (bCp > myCp ? ' is-warn' : '');
           const bgSrc = tierBgAssets[bot.tier] || tierBgAssets[0];
           const unitImgs = `<div class="ap-bot-unit hero"><img src="${arenaUnitArt(bot.hero, hLv, true)}" alt="" loading="eager" decoding="async" /></div>` +
             bot.team.map((pid, idx) => `<div class="ap-bot-unit"><img src="${arenaUnitArt(pid, dLvs[idx] || 1, false)}" alt="" loading="eager" decoding="async" /></div>`).join('');
+          const rewardHtml = isLost
+            ? `<div class="ap-bot-reward is-hidden" aria-hidden="true"></div>`
+            : `<div class="ap-bot-reward" aria-label="${tacT.rewardLabel}">
+                <span class="ap-rew-gold">+${bot.goldWin} G</span>
+                <span class="ap-rew-pts">+${bot.pointsWin} P</span>
+              </div>`;
+          const fightBtnHtml = capStatus.reached
+            ? `<button class="ap-fight-btn is-cap-timer" type="button" disabled aria-disabled="true">
+                <span class="btn-line">${ARENA_CLOCK_ICON_SVG}<span class="ap-cap-timer">${arenaFormatCountdown(capStatus.remainingMs)}</span></span>
+              </button>`
+            : `<button class="ap-fight-btn" type="button" data-arena-bot="${bot.id}" ${lockStatus.unlocked ? '' : 'disabled'}>
+                <span class="ap-btn-fx" aria-hidden="true"><img src="${bgSrc}" alt="" decoding="async" /></span>
+                ${fightFrameSvg}
+                <span class="btn-line">${swordCrestSvg}<span>${tacT.fight}</span></span>
+              </button>`;
+          const actionsHtml = isFought
+            ? `<div class="ap-card-actions is-result">
+                <button class="ap-result-btn ${isWon ? 'is-win' : 'is-loss'}" type="button" disabled aria-disabled="true">
+                  <span class="arb-inner">${isWon ? tacT.wonBadge : tacT.lostBadge}</span>
+                </button>
+              </div>`
+            : `<div class="ap-card-actions">
+                ${fightBtnHtml}
+                <button class="ap-ai-btn" type="button" data-arena-ai="${bot.id}" title="${aiCapReached ? tacT.btnLimit : (aiUsed ? tacT.btnUsed : tacT.btn)}" ${aiDisabled ? 'disabled' : ''}>
+                  ${aiPlaySvg}<span>${aiShortLabel}</span><span class="ai-sep" aria-hidden="true">|</span><span class="ai-quota">${aiLeft}/${AI_TACTICS_DAILY_LIMIT}</span>
+                </button>
+              </div>`;
           return `
-            <div class="ap-bot-card tier-${bot.tier}">
+            <div class="ap-bot-card tier-${bot.tier}${stateCls}">
               <div class="ap-card-fx" aria-hidden="true">
                 <img class="ap-card-bg-img" src="${bgSrc}" alt="" decoding="async" />
                 <div class="ap-card-aura"></div>
@@ -3543,20 +3918,8 @@
                 </div>
                 <div class="ap-bot-units">${unitImgs}</div>
               </div>
-              <div class="ap-bot-reward" aria-label="${tacT.rewardLabel}">
-                <span class="ap-rew-gold">+${bot.goldWin} G</span>
-                <span class="ap-rew-pts">+${bot.pointsWin} P</span>
-              </div>
-              <div class="ap-card-actions">
-                <button class="ap-fight-btn" type="button" data-arena-bot="${bot.id}" ${lockStatus.unlocked ? '' : 'disabled'}>
-                  <span class="ap-btn-fx" aria-hidden="true"><img src="${bgSrc}" alt="" decoding="async" /></span>
-                  ${fightFrameSvg}
-                  <span class="btn-line">${swordCrestSvg}<span>${tacT.fight}</span></span>
-                </button>
-                <button class="ap-ai-btn" type="button" data-arena-ai="${bot.id}" title="${aiCapReached ? tacT.btnLimit : (aiUsed ? tacT.btnUsed : tacT.btn)}" ${aiDisabled ? 'disabled' : ''}>
-                  ${aiPlaySvg}<span>${aiShortLabel}</span><span class="ai-sep" aria-hidden="true">|</span><span class="ai-quota">${aiLeft}/${AI_TACTICS_DAILY_LIMIT}</span>
-                </button>
-              </div>
+              ${rewardHtml}
+              ${actionsHtml}
             </div>
           `;
         }).join('');
@@ -3605,21 +3968,37 @@
           showToast(tacT.lockTitle, tacT.lockToastSub(ARENA_UNLOCK_MIN_LEVEL));
           return;
         }
+        if (bot && arenaGetBotResult(bot.id)) {
+          sound.playInvalid();
+          showToast(tacT.alreadyFoughtTitle, tacT.alreadyFoughtSub);
+          return;
+        }
+        const capStatus = getArenaDailyMatchesStatus();
+        if (capStatus.reached) {
+          sound.playInvalid();
+          renderArenaPicker();
+          return;
+        }
         if (!state.adminUnlocked && (Number(state.pvpTickets) || 0) <= 0) {
           showToast(tacT.noTicketsTitle, tacT.noTicketsSub);
           return;
         }
         if (!state.adminUnlocked) {
           state.pvpTickets = Math.max(0, (Number(state.pvpTickets) || 0) - 1);
-          saveProgress();
         }
+        state.arenaMatchesDate = typeof getTodayKey === 'function' ? getTodayKey() : state.arenaMatchesDate;
+        state.arenaMatchesToday = Math.min(capStatus.limit, (Number(state.arenaMatchesToday) || 0) + 1);
+        const arenaElemId = ensureActiveArenaElement();
+        saveProgress();
+
         sound.unlock();
         sound.playPickup();
         arenaClearTimers();
         arenaVfx.stop();
 
         arenaState.bot = bot;
-        arenaState.units = arenaBuildUnits(bot);
+        arenaState.arenaElement = arenaElemId;
+        arenaState.units = arenaBuildUnits(bot, arenaElemId);
         arenaState.actorUid = null;
         arenaState.selectedTargetUid = arenaState.units.find((u) => u.side === 'b')?.uid || null;
         arenaState.actions = 0;
@@ -3637,9 +4016,18 @@
 
         document.getElementById('arenaResultModal')?.classList.remove('active');
         document.getElementById('arenaPickerView')?.classList.add('hidden');
-        document.getElementById('arenaBattleView')?.classList.add('active');
+        const bvEl = document.getElementById('arenaBattleView');
+        if (bvEl) {
+          bvEl.classList.add('active');
+          applyArenaElementCssVars(bvEl, arenaElemId);
+        }
         const eLbl = document.getElementById('abEnemyLabel');
         if (eLbl) eLbl.textContent = `vs ${bot.name}`;
+        const abArenaBadge = document.getElementById('abArenaBadge');
+        if (abArenaBadge) {
+          abArenaBadge.textContent = (tacT.arenaNames && tacT.arenaNames[arenaElemId]) || '';
+          abArenaBadge.hidden = !abArenaBadge.textContent;
+        }
 
         renderArenaBattlefield(true);
         arenaPlayVsIntro(bot, () => {
@@ -3680,18 +4068,48 @@
 
       function syncArenaRefreshBtn() {
         const btn = document.getElementById('apRefreshBtn');
+        const adBtn = document.getElementById('apRefreshAdBtn');
+        const group = document.getElementById('apRefreshGroup');
         if (!btn) return;
         const st = getArenaRefreshStatus();
-        if (st.dayRolled) {
+        const capSt = getArenaDailyMatchesStatus();
+        if (st.dayRolled || capSt.dayRolled) {
           renderArenaPicker();
           return;
+        }
+        const capTimers = document.querySelectorAll('.ap-cap-timer');
+        if (capTimers.length > 0) {
+          if (!capSt.reached) {
+            renderArenaPicker();
+            return;
+          }
+          const txt = arenaFormatCountdown(capSt.remainingMs);
+          capTimers.forEach((node) => { node.textContent = txt; });
+        }
+        const showAdSpeedup = !st.canRefresh && !st.exhausted && st.remainingMs > 0;
+        if (group) group.classList.toggle('has-ad', showAdSpeedup);
+        if (adBtn) {
+          adBtn.hidden = !showAdSpeedup;
+          const { t: tacT } = getTacticsLocale();
+          const hasNoAds = Boolean(state && state.noAdsPurchased);
+          const modeKey = hasNoAds ? 'noads' : 'ad';
+          if (adBtn.dataset.iconMode !== modeKey) {
+            adBtn.dataset.iconMode = modeKey;
+            adBtn.innerHTML = hasNoAds
+              ? `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/><path d="M12 8v4l2.5 1.8"/></svg>`
+              : `<svg viewBox="0 0 36 32" width="24" height="21" fill="none" aria-hidden="true"><rect x="2" y="4" width="26" height="20" rx="3" stroke="currentColor" stroke-width="2.3" fill="rgba(68,36,2,0.16)"/><line x1="7.5" y1="4.5" x2="7.5" y2="23.5" stroke="currentColor" stroke-width="1.6"/><line x1="22.5" y1="4.5" x2="22.5" y2="23.5" stroke="currentColor" stroke-width="1.6"/><line x1="2.5" y1="9.5" x2="7.5" y2="9.5" stroke="currentColor" stroke-width="1.6"/><line x1="2.5" y1="14" x2="7.5" y2="14" stroke="currentColor" stroke-width="1.6"/><line x1="2.5" y1="18.5" x2="7.5" y2="18.5" stroke="currentColor" stroke-width="1.6"/><line x1="22.5" y1="9.5" x2="27.5" y2="9.5" stroke="currentColor" stroke-width="1.6"/><line x1="22.5" y1="14" x2="27.5" y2="14" stroke="currentColor" stroke-width="1.6"/><line x1="22.5" y1="18.5" x2="27.5" y2="18.5" stroke="currentColor" stroke-width="1.6"/><path d="M12.5 9.8 L19.2 14 L12.5 18.2 Z" fill="currentColor"/><circle cx="26.5" cy="22.5" r="7.2" fill="#d99a1e" stroke="#4f2903" stroke-width="1.6"/><path d="M23.5 21.8 a3.4 3.4 0 0 1 5.6 -1.1 M29.5 23.2 a3.4 3.4 0 0 1 -5.6 1.1" stroke="#fff7d4" stroke-width="1.9" stroke-linecap="round"/><path d="M29.4 18.6 v2.5 h-2.5 M23.6 26.4 v-2.5 h2.5" stroke="#fff7d4" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+          }
+          adBtn.setAttribute('aria-label', tacT.refreshAdTitle);
+          adBtn.setAttribute('title', tacT.refreshAdTitle);
         }
         if (st.canRefresh) {
           const { t: tacT } = getTacticsLocale();
           btn.disabled = false;
+          btn.classList.remove('is-timer');
           btn.innerHTML = `${ARENA_REFRESH_ICON_SVG}<span>${tacT.refreshRivals}</span>`;
         } else {
           btn.disabled = true;
+          btn.classList.add('is-timer');
           btn.innerHTML = `${ARENA_CLOCK_ICON_SVG}<span class="ap-ref-timer">${arenaFormatCountdown(st.remainingMs)}</span>`;
         }
       }
@@ -3815,6 +4233,32 @@
           renderArenaPicker();
           syncArenaRefreshBtn();
         });
+        document.getElementById('apRefreshAdBtn')?.addEventListener('click', async () => {
+          const st = getArenaRefreshStatus();
+          if (st.canRefresh || st.exhausted || st.remainingMs <= 0) {
+            syncArenaRefreshBtn();
+            return;
+          }
+          const { t: tacT } = getTacticsLocale();
+          const ok = await triggerRewardedAd({
+            badge: tacT.adBadge,
+            title: tacT.refreshAdTitle,
+            sub: tacT.refreshAdSub
+          });
+          if (!ok) return;
+          const now = typeof getServerNowMs === 'function' ? getServerNowMs() : Date.now();
+          const nextAt = Math.max(0, Number(state.arenaRefreshNextAt) || 0) - (60 * 60 * 1000);
+          if (nextAt <= now) {
+            state.arenaRefreshNextAt = 0;
+            showToast(tacT.refreshRivals, tacT.refreshAdReady);
+          } else {
+            state.arenaRefreshNextAt = nextAt;
+            showToast(tacT.refreshAdReduced, arenaFormatCountdown(nextAt - now));
+          }
+          saveProgress();
+          sound.playCoin();
+          syncArenaRefreshBtn();
+        });
         document.getElementById('apEditSquadBtn')?.addEventListener('click', () => {
           closeArenaOverlay();
           if (typeof openAlbumOverlay === 'function') {
@@ -3901,6 +4345,7 @@
           document.getElementById('arenaBattleView')?.classList.remove('active');
           document.getElementById('arenaPickerView')?.classList.remove('hidden');
           renderArenaPicker();
+          startArenaRefreshTicker();
         });
         // Smooth mouse drag-to-scroll for Arena menu (native touch keeps OS momentum!)
         (function bindArenaMouseDragScroll() {

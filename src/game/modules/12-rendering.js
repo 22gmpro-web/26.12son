@@ -1,6 +1,70 @@
       // =========================================================================
       // 11. RENDERING (BACKGROUND, HUD, STAGE, BOARD, JOKERS, DOCK, MODALS)
       // =========================================================================
+      let currentElementTheme = null;
+
+      function hexToRgba(hex, alpha) {
+        if (!hex || typeof hex !== 'string') return `rgba(255, 226, 122, ${alpha})`;
+        const clean = hex.replace('#', '').trim();
+        if (clean.length === 3) {
+          const r = parseInt(clean[0] + clean[0], 16);
+          const g = parseInt(clean[1] + clean[1], 16);
+          const b = parseInt(clean[2] + clean[2], 16);
+          return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+        }
+        if (clean.length === 6) {
+          const r = parseInt(clean.slice(0, 2), 16);
+          const g = parseInt(clean.slice(2, 4), 16);
+          const b = parseInt(clean.slice(4, 6), 16);
+          return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+        }
+        return `rgba(255, 226, 122, ${alpha})`;
+      }
+
+      function getCurrentElementTheme() {
+        const pet = (state.dragonCine && state.dragonCine.pet)
+          ? state.dragonCine.pet
+          : (state.lastDragonId && PET_MAP[state.lastDragonId])
+            ? PET_MAP[state.lastDragonId]
+            : (state.selectedHero === 'ban' ? PET_MAP.lightning_dragon : PET_MAP.water_dragon);
+        if (pet) {
+          const ring = pet.ring || '#FFE27A';
+          const core = pet.core || '#FFFCE0';
+          const trim = pet.trim || core;
+          const aura = pet.aura || hexToRgba(ring, 0.5);
+          return {
+            id: pet.id,
+            pet,
+            ring,
+            accent: pet.accent || ring,
+            core,
+            trim,
+            aura,
+            bgTop: pet.bgTop || '#26305E',
+            bgMid: pet.bgMid || '#182046',
+            bgBot: pet.bgBot || '#0E142E',
+            glow: (a) => aura.replace(/[\d.]+\)$/, `${Number(a).toFixed(3)})`),
+            ringAlpha: (a) => hexToRgba(ring, a),
+            trimAlpha: (a) => hexToRgba(trim, a)
+          };
+        }
+        return {
+          id: 'astral',
+          pet: null,
+          ring: '#FFE27A',
+          accent: '#F6CC66',
+          core: '#FFFCE0',
+          trim: '#FFF4C4',
+          aura: 'rgba(246, 204, 102, 0.45)',
+          bgTop: '#26305E',
+          bgMid: '#182046',
+          bgBot: '#0E142E',
+          glow: (a) => `rgba(246, 204, 102, ${Number(a).toFixed(3)})`,
+          ringAlpha: (a) => `rgba(255, 226, 122, ${Number(a).toFixed(3)})`,
+          trimAlpha: (a) => `rgba(255, 244, 196, ${Number(a).toFixed(3)})`
+        };
+      }
+
       function drawOuterElementalVFX(themePet, w, h, burst) {
         const bx = layout.boardX;
         const by = layout.boardY;
@@ -201,12 +265,13 @@
       function drawBackground() {
         const w = layout.w;
         const h = layout.h;
-        // Entire sanctuary background shifts to the last summoned (or currently active) dragon's elemental theme!
-        const themePet = state.dragonCine ? state.dragonCine.pet : (state.lastDragonId ? PET_MAP[state.lastDragonId] : null);
+        // Entire sanctuary background shifts to the active element theme!
+        const elTheme = currentElementTheme || getCurrentElementTheme();
+        const themePet = elTheme.pet;
         const bg = ctx.createLinearGradient(0, 0, 0, h);
-        bg.addColorStop(0, themePet ? themePet.bgTop : '#1A2054');
-        bg.addColorStop(0.32, themePet ? themePet.bgMid : '#131842');
-        bg.addColorStop(0.7, themePet ? themePet.bgBot : '#0B0F28');
+        bg.addColorStop(0, elTheme.bgTop);
+        bg.addColorStop(0.32, elTheme.bgMid);
+        bg.addColorStop(0.7, elTheme.bgBot);
         bg.addColorStop(1, '#060812');
         ctx.fillStyle = bg;
         ctx.fillRect(0, 0, w, h);
@@ -230,10 +295,10 @@
           ctx.fillRect(0, 0, w, h);
         }
 
-        const aura = themePet ? themePet.aura : 'rgba(24, 227, 142, 0.42)';
+        const aura = elTheme.aura;
         const spot = ctx.createRadialGradient(layout.eggX, layout.eggY, 8, layout.eggX, layout.eggY, w * 0.62);
-        spot.addColorStop(0, hasRealBg ? aura.replace(/[\d.]+\)$/, '0.24)') : aura);
-        spot.addColorStop(0.5, themePet ? themePet.aura.replace(/[\d.]+\)$/, hasRealBg ? '0.08)' : '0.16)') : 'rgba(65, 92, 198, 0.15)');
+        spot.addColorStop(0, hasRealBg ? elTheme.glow(0.24) : aura);
+        spot.addColorStop(0.5, elTheme.glow(hasRealBg ? 0.08 : 0.16));
         spot.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.fillStyle = spot;
         ctx.fillRect(0, 0, w, h * 0.68);
@@ -244,7 +309,7 @@
           const bcx = layout.boardX + layout.boardW / 2;
           const bcy = layout.boardY + layout.boardW / 2;
           const halo = ctx.createRadialGradient(bcx, bcy, layout.boardW * 0.34, bcx, bcy, layout.boardW * (0.72 + burst * 0.18));
-          halo.addColorStop(0, themePet ? themePet.aura.replace(/[\d.]+\)$/, `${(0.32 * burst).toFixed(3)})`) : `rgba(110, 178, 255, ${(0.28 * burst).toFixed(3)})`);
+          halo.addColorStop(0, elTheme.glow(0.32 * burst));
           halo.addColorStop(1, 'rgba(0,0,0,0)');
           ctx.fillStyle = halo;
           ctx.fillRect(0, Math.max(0, layout.boardY - 120), w, layout.boardW + 240);
@@ -259,8 +324,8 @@
           // Keep motes very faint if passing directly behind board area
           const inBoard = mx > layout.boardX && mx < layout.boardX + layout.boardW && my > layout.boardY && my < layout.boardY + layout.boardW;
           const pulse = (0.55 + 0.45 * Math.sin(state.time * 2.4 + m.drift * 2)) * (inBoard ? 0.25 : 1);
-          ctx.fillStyle = themePet ? themePet.core : `rgba(218, 236, 255, ${m.alpha * pulse})`;
-          ctx.globalAlpha = themePet ? m.alpha * pulse : 1;
+          ctx.fillStyle = elTheme.core;
+          ctx.globalAlpha = m.alpha * pulse;
           ctx.beginPath();
           ctx.arc(mx, my, m.r, 0, Math.PI * 2);
           ctx.fill();
@@ -305,9 +370,8 @@
         ctx.textBaseline = 'middle';
 
         // Sculpted fantasy SCORE label & beveled silver metallic value
-        const leftmostHudBtn = (layout.restartBtn && layout.soundBtn)
-          ? (layout.restartBtn.x < layout.soundBtn.x ? layout.restartBtn : layout.soundBtn)
-          : (layout.restartBtn || layout.soundBtn);
+        const hudBtnCandidates = [layout.bagBtn, layout.restartBtn, layout.soundBtn].filter((b) => b && b.r > 0);
+        const leftmostHudBtn = hudBtnCandidates.reduce((min, b) => (!min || b.x < min.x ? b : min), null);
         const hudRightLimit = leftmostHudBtn ? (leftmostHudBtn.x - leftmostHudBtn.r - 10) : (layout.w - 100);
         const availHudW = Math.max(120, hudRightLimit - leftX);
         const isNarrowHud = layout.w <= 380 || availHudW < 195;
@@ -747,6 +811,71 @@
           ctx.closePath();
           ctx.fill();
         });
+
+        // Bag / Inventory button (left of Restart -> Settings)
+        if (layout.bagBtn && layout.bagBtn.r > 0) {
+          drawHudCircleButton(layout.bagBtn.x, layout.bagBtn.y, layout.bagBtn.r, false, () => {
+            const bx = layout.bagBtn.x;
+            const by = layout.bagBtn.y;
+            ctx.save();
+            ctx.translate(bx, by);
+            const pouchGrad = ctx.createLinearGradient(0, -8.5, 0, 8.5);
+            pouchGrad.addColorStop(0, '#FFFFFF');
+            pouchGrad.addColorStop(0.45, '#FFF2C8');
+            pouchGrad.addColorStop(1, '#E8B852');
+            // Back handle curve
+            ctx.strokeStyle = '#FFF7DC';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.arc(0, -5.2, 3.2, Math.PI, 0);
+            ctx.stroke();
+            // Rounded satchel / treasure pouch body
+            ctx.fillStyle = pouchGrad;
+            ctx.strokeStyle = '#5C3A0E';
+            ctx.lineWidth = 1.25;
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-5.8, -5.6);
+            ctx.quadraticCurveTo(0, -7.2, 5.8, -5.6);
+            ctx.bezierCurveTo(8.2, -1.8, 8.9, 2.8, 7.6, 6.2);
+            ctx.quadraticCurveTo(6.9, 7.9, 4.4, 7.9);
+            ctx.lineTo(-4.4, 7.9);
+            ctx.quadraticCurveTo(-6.9, 7.9, -7.6, 6.2);
+            ctx.bezierCurveTo(-8.9, 2.8, -8.2, -1.8, -5.8, -5.6);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            // Top flap & side straps
+            ctx.strokeStyle = '#7A4D12';
+            ctx.lineWidth = 1.2;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-6.4, -2.4);
+            ctx.quadraticCurveTo(0, 1.4, 6.4, -2.4);
+            ctx.stroke();
+            // Curved side seams
+            ctx.strokeStyle = 'rgba(110, 70, 18, 0.55)';
+            ctx.lineWidth = 0.9;
+            ctx.beginPath();
+            ctx.moveTo(-4.6, -1.0);
+            ctx.quadraticCurveTo(-6.2, 3.0, -5.0, 6.8);
+            ctx.moveTo(4.6, -1.0);
+            ctx.quadraticCurveTo(6.2, 3.0, 5.0, 6.8);
+            ctx.stroke();
+            // Center clasp buckle
+            ctx.fillStyle = '#FFE392';
+            ctx.strokeStyle = '#4A2B06';
+            ctx.lineWidth = 1.1;
+            roundRectPath(ctx, -2.0, -1.6, 4.0, 4.6, 1.1);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#4A2B06';
+            ctx.beginPath();
+            ctx.arc(0, 0.7, 0.85, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          });
+        }
 
         // Server clock (Europe/Istanbul, UTC+3) tucked cleanly under top-right Settings & Restart buttons
         if (typeof formatServerClockHHmm === 'function' && layout.soundBtn) {
@@ -1562,17 +1691,19 @@
         const hero = HEROES[heroId];
         const ringColor = cinePet ? cinePet.ring : hero.ring;
         const t = tr();
-        const themePet = cinePet || (state.lastDragonId ? PET_MAP[state.lastDragonId] : null);
-        const eggTintColor = themePet ? themePet.ring : hero.ring;
+        const elTheme = currentElementTheme || getCurrentElementTheme();
+        const explicitPet = cinePet || (state.lastDragonId ? PET_MAP[state.lastDragonId] : null);
+        const themePet = elTheme.pet;
+        const eggTintColor = elTheme.ring;
 
         // Determine whether to show the hero's default baby shoulder dragon OR swap to clean empty-shoulder + perched dragon
         const defaultShoulderId = heroId === 'ban' ? 'lightning_dragon' : 'water_dragon';
-        const lastRec = themePet ? getDragonRecord(themePet.id) : null;
+        const lastRec = explicitPet ? getDragonRecord(explicitPet.id) : null;
         const lastStage = lastRec ? getDragonFormStage(lastRec.level) : 0;
-        const swapShoulderDragon = Boolean(themePet && (themePet.id !== defaultShoulderId || lastStage > 0));
+        const swapShoulderDragon = Boolean(explicitPet && (explicitPet.id !== defaultShoulderId || lastStage > 0));
         const emptyImg = heroId === 'ban' ? heroEggImages.banEmpty : heroEggImages.helaineEmpty;
-        const perchImg = (swapShoulderDragon && themePet)
-          ? (typeof ensurePerchImg === 'function' ? ensurePerchImg(themePet.id) : dragonPerchImages[themePet.id])
+        const perchImg = (swapShoulderDragon && explicitPet)
+          ? (typeof ensurePerchImg === 'function' ? ensurePerchImg(explicitPet.id) : dragonPerchImages[explicitPet.id])
           : null;
         const perchReady = Boolean(perchImg && perchImg.complete && perchImg.naturalWidth > 0);
         const useEmptyImg = swapShoulderDragon && emptyImg && emptyImg.complete && emptyImg.naturalWidth > 0 && perchReady;
@@ -3674,7 +3805,7 @@
         const pad = layout.boardPad;
         const step = layout.cellSize + layout.cellGap;
         const cs = layout.cellSize;
-        const themePet = state.dragonCine ? state.dragonCine.pet : (state.lastDragonId ? PET_MAP[state.lastDragonId] : null);
+        const elTheme = currentElementTheme || getCurrentElementTheme();
         const burst = state.auraBurst || 0;
 
         // Grounded deep shadow beneath board stone tray
@@ -3682,17 +3813,19 @@
         roundRectPath(ctx, x - 1, y + 7, w + 2, w + 2, 20);
         ctx.fill();
 
-        // Outer elemental rim glow syncing to dragon theme & line clears
-        if (burst > 0.01 || themePet) {
-          ctx.save();
-          ctx.strokeStyle = themePet
-            ? themePet.aura.replace(/[\d.]+\)$/, `${(0.24 + burst * 0.52).toFixed(3)})`)
-            : `rgba(116, 178, 255, ${(0.22 * burst).toFixed(3)})`;
-          ctx.lineWidth = 4 + burst * 5;
-          roundRectPath(ctx, x - 1.5, y - 1.5, w + 3, w + 3, 20);
-          ctx.stroke();
-          ctx.restore();
+        // Outer elemental rim glow synced to currentElementTheme & line clears (softened 50%)
+        ctx.save();
+        if (!_IS_MOBILE_TOUCH) {
+          ctx.shadowColor = state.bombMode ? '#FF6830' : elTheme.ring;
+          ctx.shadowBlur = state.bombMode ? 7 : (5 + burst * 6);
         }
+        ctx.strokeStyle = state.bombMode
+          ? `rgba(255, 104, 48, ${(0.24 + burst * 0.22).toFixed(3)})`
+          : elTheme.glow(0.15 + burst * 0.26);
+        ctx.lineWidth = 2.2 + burst * 2.5;
+        roundRectPath(ctx, x - 1.5, y - 1.5, w + 3, w + 3, 20);
+        ctx.stroke();
+        ctx.restore();
 
         // Recessed obsidian-slate tray body with subtle bevel
         const fg = ctx.createLinearGradient(x, y, x, y + w);
@@ -3709,29 +3842,29 @@
         ctx.fillStyle = 'rgba(4, 7, 18, 0.54)';
         roundRectPath(ctx, x + innerPad, y + innerPad, w - innerPad * 2, w - innerPad * 2, 13);
         ctx.fill();
-        ctx.strokeStyle = 'rgba(182, 208, 255, 0.09)';
+        ctx.strokeStyle = elTheme.ringAlpha(0.08);
         ctx.lineWidth = 1;
         ctx.stroke();
 
-        // Ornate dual-line antique gold fantasy bezel
+        // Ornate elemental bezel synchronized to currentElementTheme (softened 50%)
         const borderGrad = ctx.createLinearGradient(x, y, x + w, y + w);
         if (state.bombMode) {
           borderGrad.addColorStop(0, '#FFD46B');
           borderGrad.addColorStop(0.5, '#FF6830');
           borderGrad.addColorStop(1, '#FFB84D');
         } else {
-          borderGrad.addColorStop(0, 'rgba(242, 210, 128, 0.72)');
-          borderGrad.addColorStop(0.32, themePet ? themePet.ring : 'rgba(148, 182, 240, 0.42)');
-          borderGrad.addColorStop(0.68, 'rgba(218, 178, 92, 0.52)');
-          borderGrad.addColorStop(1, 'rgba(255, 228, 148, 0.76)');
+          borderGrad.addColorStop(0, elTheme.ringAlpha(0.46));
+          borderGrad.addColorStop(0.32, elTheme.ringAlpha(0.54));
+          borderGrad.addColorStop(0.68, elTheme.ringAlpha(0.46));
+          borderGrad.addColorStop(1, elTheme.trimAlpha(0.44));
         }
         ctx.strokeStyle = borderGrad;
-        ctx.lineWidth = state.bombMode ? 2.6 : 1.9;
+        ctx.lineWidth = state.bombMode ? 2.2 : 1.5;
         roundRectPath(ctx, x + 1, y + 1, w - 2, w - 2, 17);
         ctx.stroke();
 
         // Crisp top specular edge catchlight along tray rim
-        ctx.strokeStyle = 'rgba(255, 248, 220, 0.24)';
+        ctx.strokeStyle = elTheme.trimAlpha(0.14);
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(x + 22, y + 2);
@@ -3745,8 +3878,8 @@
         for (let i = 0; i < clearRows.length; i++) clearRowMask |= (1 << clearRows[i]);
         let clearColMask = 0;
         for (let i = 0; i < clearCols.length; i++) clearColMask |= (1 << clearCols[i]);
-        const previewGemColor = drag && drag.valid ? GEMS[drag.piece.color].main : '#FFE46B';
-        const previewLightColor = drag && drag.valid ? GEMS[drag.piece.color].light : '#FFF3B0';
+        const previewGemColor = drag && drag.valid ? GEMS[drag.piece.color].main : elTheme.ring;
+        const previewLightColor = drag && drag.valid ? GEMS[drag.piece.color].light : elTheme.core;
 
         for (let r = 0; r < GRID_SIZE; r++) {
           for (let c = 0; c < GRID_SIZE; c++) {
@@ -3769,7 +3902,7 @@
 
             if (isGoldHint) {
               const pulse = 0.58 + 0.36 * Math.sin(state.time * 11);
-              ctx.fillStyle = `rgba(255, 214, 78, ${0.24 * pulse})`;
+              ctx.fillStyle = elTheme.glow(0.26 * pulse);
               roundRectPath(ctx, cx, cy, cs, cs, rad);
               ctx.fill();
               ctx.strokeStyle = previewLightColor;
@@ -3959,20 +4092,24 @@
           }
         }
 
-        // Crisp Block Blast snapped Ghost Preview
+        // Crisp Block Blast snapped Ghost Preview synced to active element glow
         if (drag && drag.valid) {
           const piece = drag.piece;
           const willClearAny = clearRows.length > 0 || clearCols.length > 0;
-          const frameColor = willClearAny ? '#FFE87A' : GEMS[piece.color].light;
+          const frameColor = willClearAny ? elTheme.core : elTheme.ring;
           const pulse = 0.72 + 0.28 * Math.sin(state.time * 10);
           for (const [dr, dc] of piece.cells) {
             const gx = x + pad + (drag.snapC + dc) * step;
             const gy = y + pad + (drag.snapR + dr) * step;
             drawGem(piece.color, gx, gy, cs, willClearAny ? 0.48 : 0.40);
             ctx.save();
+            if (!_IS_MOBILE_TOUCH) {
+              ctx.shadowColor = elTheme.ring;
+              ctx.shadowBlur = willClearAny ? 6 : 3.5;
+            }
             ctx.strokeStyle = frameColor;
-            ctx.globalAlpha = 0.85 * pulse;
-            ctx.lineWidth = willClearAny ? 2.5 : 1.9;
+            ctx.globalAlpha = 0.48 * pulse;
+            ctx.lineWidth = willClearAny ? 2.0 : 1.5;
             roundRectPath(ctx, gx + 1, gy + 1, cs - 2, cs - 2, Math.max(4.5, cs * 0.19));
             ctx.stroke();
             ctx.restore();
@@ -4065,17 +4202,17 @@
           ctx.save();
           ctx.translate(c.ox, c.oy);
           ctx.scale(c.sx, c.sy);
-          // Outer gold L-bracket hugging rounded bezel
-          ctx.strokeStyle = state.bombMode ? '#FFCA68' : 'rgba(244, 212, 126, 0.92)';
-          ctx.lineWidth = 2.4;
+          // Outer elemental L-bracket hugging rounded bezel (softened 50%)
+          ctx.strokeStyle = state.bombMode ? '#FFCA68' : elTheme.ringAlpha(0.48);
+          ctx.lineWidth = 1.8;
           ctx.beginPath();
           ctx.moveTo(1.5, cl + 8);
           ctx.lineTo(1.5, cr);
           ctx.arcTo(1.5, 1.5, cr, 1.5, cr);
           ctx.lineTo(cl + 8, 1.5);
           ctx.stroke();
-          // Tiny warm highlight diamond rivet at corner curve
-          ctx.fillStyle = '#FFF1B8';
+          // Highlight diamond rivet synced to active element core
+          ctx.fillStyle = state.bombMode ? '#FFF1B8' : elTheme.ringAlpha(0.56);
           ctx.beginPath();
           ctx.moveTo(6.5, 4.2);
           ctx.lineTo(8.8, 6.5);
@@ -4336,7 +4473,8 @@
 
       function drawPowerStrip() {
         const t = tr();
-        const themePet = state.dragonCine ? state.dragonCine.pet : (state.lastDragonId ? PET_MAP[state.lastDragonId] : null);
+        const elTheme = currentElementTheme || getCurrentElementTheme();
+        const themePet = elTheme.pet;
         const now = state.time;
 
         for (const btn of layout.powerBtns) {
@@ -4351,23 +4489,25 @@
 
           ctx.save();
 
-          // Outer aura glow (identical across ARENA, MARKET & SUMMON; suppressed on dimmed tutorial buttons)
-          if (!_IS_MOBILE_TOUCH && !dimForIntro) {
-            ctx.shadowColor = themePet ? themePet.ring : 'rgba(246, 204, 102, 0.72)';
-            ctx.shadowBlur = affordable ? (10 + pulse * 10) : 4;
+          // Outer aura glow (softened 50%; unified across ARENA, MARKET & SUMMON from currentElementTheme)
+          if (!dimForIntro) {
+            ctx.save();
+            ctx.strokeStyle = elTheme.glow(affordable ? (0.15 + pulse * 0.09) : 0.07);
+            ctx.lineWidth = affordable ? (2.4 + pulse * 0.8) : 1.6;
+            roundRectPath(ctx, btn.x - 0.5, btn.y - 0.5, btn.w + 1, btn.h + 1, rad + 0.5);
+            ctx.stroke();
+            ctx.restore();
+            if (!_IS_MOBILE_TOUCH) {
+              ctx.shadowColor = elTheme.ring;
+              ctx.shadowBlur = affordable ? (6 + pulse * 5) : 2.5;
+            }
           }
 
-          // Button body fill (unified dragon-themed background on ARENA, MARKET & SUMMON)
+          // Button body fill (unified currentElementTheme background on ARENA, MARKET & SUMMON)
           const bg = ctx.createLinearGradient(btn.x, btn.y, btn.x, btn.y + btn.h);
-          if (themePet) {
-            bg.addColorStop(0, themePet.bgTop);
-            bg.addColorStop(0.55, themePet.bgMid);
-            bg.addColorStop(1, themePet.bgBot);
-          } else {
-            bg.addColorStop(0, '#3B4D96');
-            bg.addColorStop(0.55, '#25326B');
-            bg.addColorStop(1, '#161F46');
-          }
+          bg.addColorStop(0, elTheme.bgTop);
+          bg.addColorStop(0.55, elTheme.bgMid);
+          bg.addColorStop(1, elTheme.bgBot);
           ctx.fillStyle = bg;
           roundRectPath(ctx, btn.x, btn.y, btn.w, btn.h, rad);
           ctx.fill();
@@ -4490,18 +4630,15 @@
           }
           ctx.restore();
 
-          // Ornate forged frame border tinted to last summoned dragon on ALL 3 buttons!
-          const borderCol = isFree
-            ? '#78FFBE'
-            : (themePet ? themePet.ring : '#FFE27A');
-          ctx.strokeStyle = borderCol;
-          ctx.lineWidth = 2.0;
+          // Ornate forged frame border synced to currentElementTheme on ALL 3 buttons (softened 50%)
+          ctx.strokeStyle = elTheme.ringAlpha(0.50);
+          ctx.lineWidth = 1.4;
           roundRectPath(ctx, btn.x + 0.5, btn.y + 0.5, btn.w - 1, btn.h - 1, rad);
           ctx.stroke();
 
-          // Subtle inner gold hairline rim
-          ctx.strokeStyle = themePet ? themePet.trim : 'rgba(255, 244, 196, 0.28)';
-          ctx.lineWidth = 0.8;
+          // Subtle inner hairline rim synced to currentElementTheme (softened 50%)
+          ctx.strokeStyle = elTheme.trimAlpha(0.45);
+          ctx.lineWidth = 0.65;
           roundRectPath(ctx, btn.x + 2.2, btn.y + 2.2, btn.w - 4.4, btn.h - 4.4, Math.max(3, rad - 2));
           ctx.stroke();
 
@@ -4562,23 +4699,17 @@
           ctx.strokeStyle = 'rgba(10, 12, 26, 0.92)';
           ctx.strokeText(label, textCx, titleY, availTextW);
           const tg = ctx.createLinearGradient(textCx, titleY - titleFontSize * 0.6, textCx, titleY + titleFontSize * 0.6);
-          if (themePet) {
-            tg.addColorStop(0, '#FFFFFF');
-            tg.addColorStop(0.52, themePet.core || '#FFF3C4');
-            tg.addColorStop(1, themePet.ring || '#E6A832');
-          } else {
-            tg.addColorStop(0, '#FFFBE0');
-            tg.addColorStop(0.5, '#F2CE6D');
-            tg.addColorStop(1, '#B88424');
-          }
+          tg.addColorStop(0, '#FFFFFF');
+          tg.addColorStop(0.52, elTheme.core);
+          tg.addColorStop(1, elTheme.ring);
           ctx.fillStyle = tg;
           ctx.fillText(label, textCx, titleY, availTextW);
 
-          // Compact clean cost indicator tucked neatly beneath SUMMON
+          // Compact clean cost / free indicator synced to currentElementTheme (no hardcoded green)
           if (isSummon) {
             const subText = isFree ? `${t.free} ×${state.freeSummons}` : `${btn.cost} G`;
             ctx.font = '800 9px -apple-system, sans-serif';
-            ctx.fillStyle = isFree ? '#A8FFCD' : '#FFE46B';
+            ctx.fillStyle = isFree ? elTheme.core : elTheme.ring;
             ctx.fillText(subText, textCx, btn.y + btn.h * 0.74, availTextW);
           }
           ctx.restore();
@@ -4587,27 +4718,27 @@
           if (isArena && typeof getArenaUnlockStatus === 'function' && !getArenaUnlockStatus().unlocked) {
             ctx.save();
             roundRectPath(ctx, btn.x + 1, btn.y + 1, btn.w - 2, btn.h - 2, Math.max(4, rad - 1));
-            ctx.fillStyle = 'rgba(6, 8, 16, 0.56)';
+            ctx.fillStyle = 'rgba(6, 8, 16, 0.36)';
             ctx.fill();
-            const lcx = btn.x + btn.w * 0.5;
-            const lcy = btn.y + btn.h * 0.5 + 1;
-            // Badge circle
+            const lcx = ix;
+            const lcy = iy;
+            // Badge circle tucked over the left emblem so the ARENA label stays unobstructed
             ctx.beginPath();
-            ctx.arc(lcx, lcy - 1, Math.min(13, btn.h * 0.34), 0, Math.PI * 2);
-            ctx.fillStyle = 'rgba(18, 14, 8, 0.92)';
+            ctx.arc(lcx, lcy, Math.min(12.5, btn.h * 0.31), 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(18, 14, 8, 0.94)';
             ctx.fill();
-            ctx.strokeStyle = 'rgba(247, 197, 72, 0.92)';
+            ctx.strokeStyle = 'rgba(247, 197, 72, 0.94)';
             ctx.lineWidth = 1.4;
             ctx.stroke();
             // Padlock shackle
             ctx.beginPath();
-            ctx.arc(lcx, lcy - 3.6, 3.6, Math.PI, 0, false);
+            ctx.arc(lcx, lcy - 2.6, 3.4, Math.PI, 0, false);
             ctx.strokeStyle = '#ffe599';
-            ctx.lineWidth = 1.7;
+            ctx.lineWidth = 1.6;
             ctx.lineCap = 'round';
             ctx.stroke();
             // Padlock body
-            roundRectPath(ctx, lcx - 5.2, lcy - 3.6, 10.4, 7.6, 1.8);
+            roundRectPath(ctx, lcx - 5.0, lcy - 2.6, 10.0, 7.2, 1.8);
             ctx.fillStyle = '#f5be48';
             ctx.fill();
             ctx.strokeStyle = '#6c4706';
@@ -4615,7 +4746,7 @@
             ctx.stroke();
             // Keyhole
             ctx.beginPath();
-            ctx.arc(lcx, lcy - 0.1, 1.25, 0, Math.PI * 2);
+            ctx.arc(lcx, lcy + 0.8, 1.2, 0, Math.PI * 2);
             ctx.fillStyle = '#2a1a04';
             ctx.fill();
             ctx.restore();
@@ -4676,6 +4807,7 @@
       }
 
       function drawDock() {
+        const elTheme = currentElementTheme || getCurrentElementTheme();
         for (let i = 0; i < 3; i++) {
           const slot = layout.slots[i];
           const piece = state.tray[i];
@@ -4706,14 +4838,14 @@
               : 'rgba(168, 128, 142, 0.22)';
             ctx.lineWidth = state.gameOverDelay > 0 ? 1.8 : 1.1;
           } else if (isHinted) {
-            ctx.strokeStyle = `rgba(255, 224, 96, ${0.55 + 0.45 * Math.sin(state.time * 6.5)})`;
-            ctx.lineWidth = 2.4;
+            ctx.strokeStyle = elTheme.ringAlpha(0.32 + 0.25 * Math.sin(state.time * 6.5));
+            ctx.lineWidth = 2.0;
           } else if (isRotatable) {
             ctx.strokeStyle = `rgba(246, 206, 94, ${0.62 + pulse * 0.34})`;
             ctx.lineWidth = needsRotate ? 2.5 : 2.1;
           } else {
-            ctx.strokeStyle = 'rgba(166, 194, 255, 0.16)';
-            ctx.lineWidth = 1.2;
+            ctx.strokeStyle = elTheme.ringAlpha(0.10);
+            ctx.lineWidth = 1.0;
           }
           ctx.stroke();
 
@@ -5432,23 +5564,35 @@
 
         const drag = state.drag;
         if (!drag) return;
+        const elTheme = currentElementTheme || getCurrentElementTheme();
         const liftedSize = layout.cellSize * drag.scale;
         const liftedGap = layout.cellGap * drag.scale;
         const lift = drag.lift || 1;
-        // Soft floating drop shadow directly underneath lifted piece (classic tactile Block Blast elevation!)
+        // Soft floating drop shadow + active element aura glow directly underneath lifted piece
         const shStep = liftedSize + liftedGap;
         const shOx = drag.lx - (drag.piece.cols * shStep - liftedGap) / 2;
         const shOy = drag.ly - (drag.piece.rows * shStep - liftedGap) / 2 + 12 * lift;
         const shRad = Math.max(4.5, liftedSize * 0.19);
         ctx.save();
-        ctx.fillStyle = `rgba(0, 0, 0, ${(0.34 * lift).toFixed(3)})`;
+        if (!_IS_MOBILE_TOUCH) {
+          ctx.shadowColor = elTheme.ring;
+          ctx.shadowBlur = Math.round(7 * lift);
+        }
+        ctx.fillStyle = `rgba(0, 0, 0, ${(0.36 * lift).toFixed(3)})`;
         for (const [dr, dc] of drag.piece.cells) {
           roundRectPath(ctx, shOx + dc * shStep + 2, shOy + dr * shStep + 2, liftedSize - 4, liftedSize - 2, shRad);
           ctx.fill();
         }
         ctx.restore();
 
+        // Subtle element glow radiating from the active dragged block (softened 50%)
+        ctx.save();
+        if (!_IS_MOBILE_TOUCH) {
+          ctx.shadowColor = elTheme.ring;
+          ctx.shadowBlur = Math.round(6 * lift);
+        }
         drawPieceAt(drag.piece, drag.lx, drag.ly, liftedSize, liftedGap, 0.98);
+        ctx.restore();
       }
 
       function drawFloatingTexts() {
@@ -5582,15 +5726,17 @@
           const isInfActive = btn.id === 'toggle_inf' && state.unlimitedGold;
           const isResetAll = btn.id === 'reset_all';
           const isResetCd = btn.id === 'reset_cooldowns';
+          const isArenaCap = btn.id === 'test_arena_cap';
+          const isResetKeep = btn.id === 'reset_keep_account';
           const isStageActive = (btn.id === 'stage_0' || btn.id === 'stage_1' || btn.id === 'stage_2') && state.adminTestStage === btn.stageVal;
           const isStyleBtn = Boolean(btn.blockStyleVal);
           const isStyleActive = isStyleBtn && activeBlockStyle === btn.blockStyleVal;
           const pet = btn.petId ? PET_MAP[btn.petId] : null;
-          ctx.fillStyle = isResetAll ? '#6E1824' : isResetCd ? '#165963' : isInfActive ? '#8C6B14' : isStageActive ? '#1C6E8F' : isStyleActive ? '#26395E' : isStyleBtn ? '#12182B' : pet ? pet.shellBot : '#1B243D';
+          ctx.fillStyle = isResetAll ? '#6E1824' : isResetKeep ? '#8A3412' : isArenaCap ? '#4E1D6E' : isResetCd ? '#165963' : isInfActive ? '#8C6B14' : isStageActive ? '#1C6E8F' : isStyleActive ? '#26395E' : isStyleBtn ? '#12182B' : pet ? pet.shellBot : '#1B243D';
           roundRectPath(ctx, btn.x, btn.y, btn.w, btn.h, 9);
           ctx.fill();
-          ctx.strokeStyle = isResetAll ? '#FF6B7B' : isResetCd ? '#5CF2E0' : isInfActive ? '#FFE878' : isStageActive ? '#7CF2FF' : isStyleActive ? '#FFE066' : pet ? pet.ring : 'rgba(170, 194, 232, 0.32)';
-          ctx.lineWidth = isInfActive || isStageActive || isResetAll || isResetCd || isStyleActive ? 2.0 : 1.1;
+          ctx.strokeStyle = isResetAll ? '#FF6B7B' : isResetKeep ? '#FFBA66' : isArenaCap ? '#C892FF' : isResetCd ? '#5CF2E0' : isInfActive ? '#FFE878' : isStageActive ? '#7CF2FF' : isStyleActive ? '#FFE066' : pet ? pet.ring : 'rgba(170, 194, 232, 0.32)';
+          ctx.lineWidth = isInfActive || isStageActive || isResetAll || isResetCd || isArenaCap || isStyleActive ? 2.0 : 1.1;
           ctx.stroke();
 
           if (isStyleBtn) {
@@ -6958,21 +7104,28 @@
               ctx.lineWidth = 0.9;
               ctx.stroke();
 
-              // Mini video play triangle icon on the left side of the pill
-              const iconCx = ubX + 10;
-              const iconCy = ubY + ubH / 2;
-              ctx.fillStyle = '#241600';
-              ctx.beginPath();
-              ctx.moveTo(iconCx - 2.6, iconCy - 3.6);
-              ctx.lineTo(iconCx - 2.6, iconCy + 3.6);
-              ctx.lineTo(iconCx + 3.8, iconCy);
-              ctx.closePath();
-              ctx.fill();
+              // Mini video play triangle icon only when ads are active
+              const hasNoAds = Boolean(state && state.noAdsPurchased);
+              if (!hasNoAds) {
+                const iconCx = ubX + 10;
+                const iconCy = ubY + ubH / 2;
+                ctx.fillStyle = '#241600';
+                ctx.beginPath();
+                ctx.moveTo(iconCx - 2.6, iconCy - 3.6);
+                ctx.lineTo(iconCx - 2.6, iconCy + 3.6);
+                ctx.lineTo(iconCx + 3.8, iconCy);
+                ctx.closePath();
+                ctx.fill();
+              }
 
               ctx.textAlign = 'center';
               ctx.font = '800 8.2px "Plus Jakarta Sans", -apple-system, sans-serif';
               ctx.fillStyle = '#241600';
-              ctx.fillText(unlockLabel, ubX + 10 + (ubW - 14) / 2, ubY + ubH / 2 + 0.5, ubW - 22);
+              if (hasNoAds) {
+                ctx.fillText(unlockLabel, ubX + ubW / 2, ubY + ubH / 2 + 0.5, ubW - 10);
+              } else {
+                ctx.fillText(unlockLabel, ubX + 10 + (ubW - 14) / 2, ubY + ubH / 2 + 0.5, ubW - 22);
+              }
               ctx.restore();
             }
           }
@@ -7209,29 +7362,35 @@
           ctx.fill();
           ctx.restore();
 
-          // Exact filmstrip video icon + Cinzel label (NO 2/2 badge)
+          // Exact filmstrip video icon (hidden when No Ads is owned) + Cinzel label
+          const hasNoAds = Boolean(state && state.noAdsPurchased);
           const labelTxt = t.watchAdAir;
           let adFontPx = 12.8;
           ctx.font = `800 ${adFontPx}px "Cinzel", Georgia, serif`;
           let tw = ctx.measureText(labelTxt).width;
-          const iconW = 19;
-          const iconGap = 9;
+          const iconW = hasNoAds ? 0 : 19;
+          const iconGap = hasNoAds ? 0 : 9;
           const maxTotalW = inner.w - 28;
           if (iconW + iconGap + tw > maxTotalW) {
             adFontPx = Math.max(9.6, adFontPx * ((maxTotalW - iconW - iconGap) / Math.max(1, tw)));
             ctx.font = `800 ${adFontPx.toFixed(1)}px "Cinzel", Georgia, serif`;
             tw = ctx.measureText(labelTxt).width;
           }
-          const totalW = iconW + iconGap + tw;
-          const startX = midX - totalW / 2;
           const vy = nextY + secH / 2;
-
-          drawFilmstripVideoIcon(startX, vy, '#182747');
-
-          ctx.textAlign = 'left';
-          ctx.font = `800 ${adFontPx.toFixed(1)}px "Cinzel", Georgia, serif`;
-          ctx.fillStyle = '#0D1C3A';
-          ctx.fillText(labelTxt, startX + iconW + iconGap, vy + 0.8);
+          if (hasNoAds) {
+            ctx.textAlign = 'center';
+            ctx.font = `800 ${adFontPx.toFixed(1)}px "Cinzel", Georgia, serif`;
+            ctx.fillStyle = '#0D1C3A';
+            ctx.fillText(labelTxt, midX, vy + 0.8);
+          } else {
+            const totalW = iconW + iconGap + tw;
+            const startX = midX - totalW / 2;
+            drawFilmstripVideoIcon(startX, vy, '#182747');
+            ctx.textAlign = 'left';
+            ctx.font = `800 ${adFontPx.toFixed(1)}px "Cinzel", Georgia, serif`;
+            ctx.fillStyle = '#0D1C3A';
+            ctx.fillText(labelTxt, startX + iconW + iconGap, vy + 0.8);
+          }
 
           nextY += secH + secGap;
         } else if (!hasReviveToken) {
@@ -7329,6 +7488,9 @@
             const mag = state.shakePower * (state.shakeTime / state.shakeDuration);
             ctx.translate((Math.random() - 0.5) * 2 * mag, (Math.random() - 0.5) * 2 * mag);
           }
+
+          // Centralized active element theme updated once per frame
+          currentElementTheme = getCurrentElementTheme();
 
           drawBackground();
           drawHeaderHUD();

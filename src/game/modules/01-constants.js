@@ -112,27 +112,28 @@
       const HERO_RESPEC_GOLD = 300;
       const DRAGON_STAT_SOFT_CAP = 25; // max 25 of 49 manual pts into any single stat
       const HERO_STAT_SOFT_CAP = 40;   // max 40 of 99 manual pts into any single stat
-      const DRAGON_PT_GAIN = { hp: 18, atk: 3, def: 2, spd: 1 };
-      const HERO_PT_GAIN   = { hp: 12, atk: 1.8, def: 1.4, spd: 0.6 };
+      const DRAGON_PT_GAIN = { hp: 105, atk: 12.5, def: 12, spd: 4.5 };
+      const HERO_PT_GAIN   = { hp: 70, atk: 7.5, def: 8.25, spd: 2.5 };
 
       const ELEMENT_BEATS = {
+        lightning_dragon: 'water_dragon',
         water_dragon: 'fire_dragon',
-        fire_dragon: 'earth_dragon',
-        earth_dragon: 'lightning_dragon',
-        lightning_dragon: 'water_dragon'
+        fire_dragon: 'air_dragon',
+        air_dragon: 'earth_dragon',
+        earth_dragon: 'lightning_dragon'
       };
 
       const DRAGON_STAT_BASE = {
-        water_dragon:     { hp: [420, 26], atk: [58, 4.2], def: [42, 2.7], spd: [48, 1.3] },
-        earth_dragon:     { hp: [480, 30], atk: [52, 3.7], def: [50, 3.2], spd: [38, 1.0] },
-        fire_dragon:      { hp: [395, 24], atk: [66, 4.8], def: [36, 2.3], spd: [50, 1.4] },
-        lightning_dragon: { hp: [405, 25], atk: [62, 4.5], def: [38, 2.4], spd: [56, 1.7] },
-        air_dragon:       { hp: [445, 27], atk: [64, 4.6], def: [44, 2.8], spd: [54, 1.6] }
+        water_dragon:     { hp: [2525, 151.5], atk: [300, 21.5], def: [220, 14],   spd: [230, 6.5] },
+        earth_dragon:     { hp: [2455, 147.5], atk: [225, 16],   def: [270, 15],   spd: [180, 5] },
+        fire_dragon:      { hp: [2220, 133],   atk: [390, 28],   def: [170, 11],   spd: [240, 6.5] },
+        lightning_dragon: { hp: [2035, 130],   atk: [325, 24.5], def: [180, 11.5], spd: [300, 8.5] },
+        air_dragon:       { hp: [2250, 135],   atk: [300, 21.5], def: [250, 16],   spd: [250, 7] }
       };
 
       const HERO_STAT_BASE = {
-        helaine: { hp: [480, 16.5], atk: [56, 2.15], def: [46, 1.75], spd: [46, 0.72] },
-        ban:     { hp: [455, 15.8], atk: [62, 2.32], def: [42, 1.62], spd: [50, 0.80] }
+        helaine: { hp: [2400, 82.5], atk: [280, 10.75], def: [230, 8.75], spd: [230, 3.6] },
+        ban:     { hp: [2275, 79],   atk: [310, 11.6],  def: [210, 8.1],  spd: [250, 4] }
       };
 
       const FOOD_AD_COOLDOWN_MS = 3 * 60 * 60 * 1000;
@@ -195,8 +196,6 @@
         const defIsDragon = Boolean(DRAGON_STAT_BASE[defId]);
         // Humans (Heroes) have no elemental advantage or weakness against dragons
         if (!atkIsDragon || !defIsDragon) return 1.00;
-        if (atkId === 'air_dragon') return 1.10;
-        if (defId === 'air_dragon') return 0.95;
         if (ELEMENT_BEATS[atkId] === defId) return 1.18;
         if (ELEMENT_BEATS[defId] === atkId) return 0.88;
         return 1.00;
@@ -204,11 +203,11 @@
 
       // Diminishing-return damage curve guarantees zero one-shots in 4v4 Arena
       function computePvpDamage(atk, def, elemMult = 1.0) {
-        return Math.max(15, Math.round(atk * (100 / (100 + Math.max(0, def))) * elemMult));
+        return Math.max(75, Math.round(atk * (500 / (500 + Math.max(0, def))) * elemMult));
       }
 
       function computeCombatPower(s) {
-        return Math.round(s.hp * 0.45 + s.atk * 3.8 + s.def * 3.2 + s.spd * 2.4);
+        return Math.round(s.hp * 0.09 + s.atk * 0.76 + s.def * 0.64 + s.spd * 0.48);
       }
 
       function computeDragonStats(petId, level, alloc) {
@@ -238,7 +237,7 @@
       }
 
       const HERO_SYNERGY = {
-        helaine: { dragons: ['water_dragon', 'earth_dragon'], stat: 'hp', pct: 0.14 },
+        helaine: { dragons: ['water_dragon', 'earth_dragon'], stat: 'hp', pct: 0.07 },
         ban:     { dragons: ['fire_dragon', 'lightning_dragon'], stat: 'atk', pct: 0.12 }
       };
 

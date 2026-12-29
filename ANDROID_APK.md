@@ -20,7 +20,8 @@ Proje **Capacitor** ile Android APK üretmeye hazır hale getirildi (`capacitor.
 ## Yöntem 2: Android Studio olmadan (GitHub ile otomatik)
 1. Kodu GitHub depona gönder (push).
 2. GitHub'da **Actions** sekmesine gir → **Build Android APK** iş akışı otomatik çalışır (veya `Run workflow` ile başlat).
-3. İşlem bitince **Artifacts** bölümünden `8x8-dragons-debug-apk` veya `8x8-dragons-release-unsigned-apk` dosyasını indir.
+3. İşlem bitince **Artifacts** bölümünden doğrudan telefona kurulabilen imzalı **`8x8-dragons-release-signed-apk`** dosyasını indir.
+   - *(Kalıcı Google Play Store imzası için **Settings → Secrets and variables → Actions → Secrets** altına `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` ve `ANDROID_KEY_PASSWORD` ekleyebilirsin; eklenmezse doğrudan test kurulumu için geçici bir release anahtarıyla otomatik imzalanır.)*
 
 ## APK İkon / İsim Değiştirme
 - Uygulama adı ve paket kimliği: `capacitor.config.json` (`appName`, `appId`)

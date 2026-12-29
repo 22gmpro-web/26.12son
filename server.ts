@@ -469,8 +469,8 @@ async function startServer() {
 
     const systemPrompt =
       `Sen 4v4 ejderha arenasının uzman taktik koçusun. Oyuncunun ve rakibin muhafız sinerjilerini ` +
-      `(Helaine: Su/Toprak savunma +14% HP, Ban: Yıldırım/Ateş saldırı +12% ATK), ejderha element üstünlüklerini ` +
-      `(Su > Ateş > Toprak > Yıldırım > Su; Hava tarafsız/efsanevi) ve SPD/ATK/DEF statlarını karşılaştır. ` +
+      `(Helaine: Su/Toprak savunma +7% HP, Ban: Yıldırım/Ateş saldırı +12% ATK), ejderha element üstünlüklerini ` +
+      `(Yıldırım > Su > Ateş > Hava > Toprak > Yıldırım; üstün %18 fazla, zayıf %12 az hasar vurur; insanlar nötrdür) ve SPD/ATK/DEF statlarını karşılaştır. ` +
       `Oyuncuya savaşı kazanması için dizilim veya hedef önceliği konusunda en fazla 3 cümlelik net bir taktik ver. ` +
       `Markdown başlık veya madde işareti kullanma. Yanıtını kesinlikle kullanıcının belirttiği şu dilde yaz: ${langLabel}.`;
 

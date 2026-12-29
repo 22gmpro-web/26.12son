@@ -191,6 +191,8 @@
                 state.arenaRefreshUsedToday = 0;
                 state.aiTacticsUsedToday = 0;
                 state.adRevivesUsed = 0;
+                state.arenaMatchesToday = 0;
+                state.activeArenaElement = '';
                 if (typeof PVP_DAILY_FREE_TICKETS === 'number') {
                   state.pvpTickets = Math.max(Number(state.pvpTickets) || 0, PVP_DAILY_FREE_TICKETS);
                 }
@@ -198,10 +200,118 @@
                   arenaAiUsedBotIds.clear();
                 }
                 if (typeof stopShopCooldownTimer === 'function') stopShopCooldownTimer();
+                if (typeof renderArenaPicker === 'function') renderArenaPicker();
                 if (typeof syncArenaRefreshBtn === 'function') syncArenaRefreshBtn();
                 saveProgress();
                 sound.playAchievement();
                 showToast('ALL COOLDOWNS RESET', 'Market · Arena · AI Tactics · Ads');
+              } else if (btn.id === 'test_arena_cap') {
+                const cap = (typeof ARENA_DAILY_MATCH_LIMIT === 'number') ? ARENA_DAILY_MATCH_LIMIT : 10;
+                state.arenaMatchesDate = (typeof getTodayKey === 'function') ? getTodayKey() : '';
+                state.arenaMatchesToday = cap;
+                saveProgress();
+                if (typeof renderArenaPicker === 'function') renderArenaPicker();
+                if (typeof syncArenaRefreshBtn === 'function') syncArenaRefreshBtn();
+                sound.playPickup();
+                showToast('ARENA 10/10', `${cap}/${cap}`);
+              } else if (btn.id === 'reset_keep_account') {
+                // Full Lv.1 & unpurchased reset WITHOUT logging out, WITHOUT exiting game, keeping admin unlocked
+                state.gold = 0;
+                state.displayGold = 0;
+                state.unlimitedGold = false;
+                state.score = 0;
+                state.displayScore = 0;
+                state.bestScore = 0;
+                state.eggCharge = 0;
+                state.eggDisplayCharge = 0;
+                state.eggTotalHatched = 0;
+                state.unlockedPets = {};
+                state.activePetId = null;
+                state.petSkillCounter = 0;
+                state.lastDragonId = null;
+                state.hasNewPet = false;
+                state.pendingDragonExp = {};
+                state.dragonBarFlash = {};
+                state.dragonBarGain = {};
+                state.heroLevel = 1;
+                state.heroExp = 0;
+                state.heroAlloc = { hp: 0, atk: 0, def: 0, spd: 0 };
+                state.heroProgress = {
+                  helaine: { level: 1, exp: 0, alloc: { hp: 0, atk: 0, def: 0, spd: 0 } },
+                  ban: { level: 1, exp: 0, alloc: { hp: 0, atk: 0, def: 0, spd: 0 } }
+                };
+                state.freeBombs = 0;
+                state.freeRefreshes = 0;
+                state.freeSummons = 0;
+                state.freeRevives = 0;
+                state.adRevivesUsed = 0;
+                state.redeemedCodes = {};
+                state.foods = { berry: 0, steak: 0, elixir: 0, heart_elixir: 0 };
+                state.foodBoughtDate = '';
+                state.foodBoughtToday = { berry: 0, steak: 0, elixir: 0 };
+                state.foodAdNextAt = 0;
+                state.welcomePackPurchased = false;
+                state.welcomePackStage = 0;
+                state.noAdsPurchased = false;
+                state.hasRoyalPass = false;
+                state.seasonXp = 0;
+                state.seasonClaimedFree = {};
+                state.seasonClaimedRoyal = {};
+                state.seasonMissions = [];
+                state.dailyDate = '';
+                state.dailyQuestSalt = 0;
+                state.dailyQuests = [];
+                state.streakDay = 1;
+                state.streakLastClaimDate = '';
+                state.streakClaimedDays = {};
+                state.claimedBadges = {};
+                state.badgeTiers = {};
+                state.maxLevelCleared = 0;
+                state.pvpTeam = [];
+                state.pvpTeamDef = [];
+                state.arenaPoints = 0;
+                if (typeof PVP_DAILY_FREE_TICKETS === 'number') {
+                  state.pvpTickets = PVP_DAILY_FREE_TICKETS;
+                  state.pvpDailyAllowance = PVP_DAILY_FREE_TICKETS;
+                }
+                state.pvpTicketDate = '';
+                state.aiTacticsUsedToday = 0;
+                state.aiTacticsDate = '';
+                state.arenaRefreshUsedToday = 0;
+                state.arenaRefreshNextAt = 0;
+                state.arenaRefreshDate = '';
+                state.arenaMatchesToday = 0;
+                state.arenaMatchesDate = '';
+                state.activeArenaElement = '';
+                state.adminTestStage = 0;
+                state.adminUnlocked = true;
+                state.stats = {
+                  totalBlocks: 0,
+                  totalLines: 0,
+                  bestCombo: 0,
+                  totalFrostBroken: 0,
+                  totalDragons: 0,
+                  totalBombs: 0,
+                  totalFeeds: 0,
+                  totalLegendCombos: 0,
+                  bestStreak: 0,
+                  arenaWins: 0,
+                  heroMaxLevels: { helaine: 1, ban: 1 }
+                };
+                try { localStorage.removeItem('blok8x8_arena_lineup_v1'); } catch (_) {}
+                if (typeof arenaAiUsedBotIds !== 'undefined' && arenaAiUsedBotIds && typeof arenaAiUsedBotIds.clear === 'function') {
+                  arenaAiUsedBotIds.clear();
+                }
+                if (typeof stopShopCooldownTimer === 'function') stopShopCooldownTimer();
+                resetGame();
+                if (typeof applyTranslations === 'function') { try { applyTranslations(); } catch (_) {} }
+                if (typeof syncHeroChangeBtnLabel === 'function') { try { syncHeroChangeBtnLabel(); } catch (_) {} }
+                if (typeof syncArenaRefreshBtn === 'function') { try { syncArenaRefreshBtn(); } catch (_) {} }
+                if (typeof updateHUD === 'function') { try { updateHUD(); } catch (_) {} }
+                saveProgress();
+                state.modal = 'ADMIN';
+                sound.playAchievement();
+                showToast('LV.1 FULL RESET', 'Account kept · All packs & stats reset');
               } else if (btn.id === 'reset_all') {
                 // Full progress reset: Gold, score, best, dragons, EXP, egg, hero & board
                 state.gold = 0;
@@ -383,6 +493,13 @@
           e.stopPropagation();
           markCanvasOverlayOpened();
           openRestartConfirmOverlay();
+          return;
+        }
+        if (layout.bagBtn && layout.bagBtn.r > 0 && Math.hypot(pt.x - layout.bagBtn.x, pt.y - layout.bagBtn.y) <= layout.bagBtn.r + 6) {
+          e.preventDefault();
+          e.stopPropagation();
+          markCanvasOverlayOpened();
+          if (typeof openBagOverlay === 'function') openBagOverlay();
           return;
         }
 

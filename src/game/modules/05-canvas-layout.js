@@ -38,6 +38,7 @@
         albumBtn: { x: 0, y: 0, r: 17 },
         soundBtn: { x: 0, y: 0, r: 17 },
         restartBtn: { x: 0, y: 0, r: 17 },
+        bagBtn: { x: 0, y: 0, r: 17 },
         promoBtn: { x: 0, y: 0, w: 58, h: 20 },
         shopBtn: { x: 0, y: 0, w: 58, h: 20 },
         adminBtn: { x: 0, y: 0, w: 58, h: 20 },
@@ -1200,11 +1201,11 @@
           state.introPhase !== 'NONE' &&
           state.introPhase !== 'SUMMON_CINE'
         );
-        const introBarH = isIntroBarActive ? 42 : 0;
+        const introBarH = isIntroBarActive ? 62 : 0;
         layout.headerTop = safeTop;
         layout.headerRowH = headerRowH;
         layout.headerCenterY = safeTop + headerRowH * 0.5;
-        layout.introBarTop = safeTop + headerRowH + 2;
+        layout.introBarTop = safeTop + headerRowH + 22;
         layout.introBarH = introBarH;
         layout.headerH = safeTop + headerRowH + introBarH;
 
@@ -1237,6 +1238,7 @@
         const gap = 7;
         layout.soundBtn = { x: cw - 12 - safeRight - btnR, y: layout.headerCenterY, r: btnR }; // Settings Gear (far right)
         layout.restartBtn = { x: layout.soundBtn.x - btnR * 2 - gap, y: layout.headerCenterY, r: btnR }; // Restart (left of Settings)
+        layout.bagBtn = { x: layout.restartBtn.x - btnR * 2 - gap, y: layout.headerCenterY, r: btnR }; // Bag (left of Restart)
         layout.albumBtn = { x: -999, y: -999, r: 0 };
 
         // Bottom regions: 3-Joker Power Strip + 3-Piece Dock (keep safeBottom clear for gesture bar)
@@ -1630,7 +1632,9 @@
           { id: 'reset_levels', label: 'Reset Lv.1', x: amx + abPad, y: amy + 207, w: thirdW, h: 25 },
           { id: 'watch_ad_test', label: 'Test Ad Air', x: amx + abPad + thirdW + abGap, y: amy + 207, w: thirdW, h: 25 },
           { id: 'reset_all', label: 'RESET ALL', x: amx + abPad + (thirdW + abGap) * 2, y: amy + 207, w: thirdW, h: 25 },
-          { id: 'reset_cooldowns', label: 'RESET ALL COOLDOWNS', x: amx + abPad, y: amy + 238, w: fullW, h: 26 }
+          { id: 'reset_cooldowns', label: 'RESET CD', x: amx + abPad, y: amy + 238, w: thirdW, h: 26 },
+          { id: 'test_arena_cap', label: 'ARENA 10/10', x: amx + abPad + thirdW + abGap, y: amy + 238, w: thirdW, h: 26 },
+          { id: 'reset_keep_account', label: 'RESET LV.1', x: amx + abPad + (thirdW + abGap) * 2, y: amy + 238, w: thirdW, h: 26 }
         ];
         BLOCK_STYLES.forEach((st, idx) => {
           const col = idx % styleCols;

@@ -38,6 +38,7 @@
       const PVP_DAILY_FREE_TICKETS = 5;
       const PVP_TICKET_AD_MAX = 10;
       const PVP_TICKET_BONUS_CAP = 99;
+      const ARENA_DAILY_MATCH_LIMIT = 10;
       const STREAK_CALENDAR = [
         { day: 1, gold: 20,  foodId: 'berry',  foodQty: 1, summons: 0 },
         { day: 2, gold: 30,  foodId: 'berry',  foodQty: 1, summons: 0 },
