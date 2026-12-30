@@ -115,6 +115,9 @@
           if (btn) {
             btn.setAttribute('aria-label', LABELS[lang]);
             btn.setAttribute('data-play-label', LABELS[lang]);
+            btn.addEventListener('click', () => {
+              if (!window.__titlePlayReady) window.__pendingTitlePlay = true;
+            }, { passive: true });
           }
           if (signInLabel) signInLabel.textContent = SIGNIN[lang];
           if (signInBtn) signInBtn.setAttribute('aria-label', SIGNIN[lang]);
@@ -243,7 +246,7 @@
 
         <div id="authSelectedSummary" class="auth-selected-summary" style="display:none;">
           <img id="authHeroThumb" src="./assets/game/helaine_holding_egg.webp" alt="" loading="lazy" referrerpolicy="no-referrer" />
-          <span id="authHeroLabel">Helaine · Lv. 1</span>
+          <span id="authHeroLabel" lang="en">Helaine · Lv. 1</span>
         </div>
 
         <div class="auth-tabs" role="tablist">
@@ -323,7 +326,7 @@
         <div class="nick-avatar-ring">
           <img id="nickHeroAvatar" src="./assets/aistudio/image_7b53d465_799dc321.jpg" alt="Guardian" loading="lazy" referrerpolicy="no-referrer" />
         </div>
-        <div id="nickSpeaker" class="nick-speaker">HELAINE</div>
+        <div id="nickSpeaker" class="nick-speaker" lang="en">HELAINE</div>
         <p id="nickDialogue" class="nick-dialogue">"Come, warrior! Let us choose a name and begin our journey!"</p>
 
         <div class="nick-input-wrap">
@@ -398,7 +401,7 @@
           </svg>
           <div class="album-title-row">
             <span class="album-title-wing"></span>
-            <h2 class="hero-modal-title" id="heroModalTitle">HERO</h2>
+            <h2 class="hero-modal-title" id="heroModalTitle" lang="en">HERO</h2>
             <span class="album-title-wing right"></span>
           </div>
           <button id="heroCloseBtn" class="panel-close" type="button" aria-label="Close">×</button>
@@ -434,7 +437,7 @@
             <div class="hero-switch-row">
               <img id="settingsHeroThumb" class="hero-mini-thumb" src="./assets/game/helaine_holding_egg.webp" alt="Active Hero" loading="lazy" referrerpolicy="no-referrer" />
               <div>
-                <div class="setting-label" id="settingsHeroName">Helaine</div>
+                <div class="setting-label" id="settingsHeroName" lang="en">Helaine</div>
                 <div class="setting-sub" id="settingsHeroBuff">Water &amp; Earth +10%</div>
               </div>
             </div>
@@ -542,7 +545,7 @@
         </div>
         <div class="promo-crest-wrap" aria-hidden="true">
           <div class="promo-crest">
-            <img src="./assets/game/dragon_coin.webp?v=3" alt="" referrerpolicy="no-referrer" />
+            <img src="./assets/aistudio/image_78345340_7023af3c.jpg" alt="" referrerpolicy="no-referrer" />
           </div>
         </div>
         <div class="settings-group" style="gap: 10px;">
@@ -570,7 +573,7 @@
             </div>
             <div class="market-meta-row">
               <div class="market-gold-readout" aria-label="Gold">
-                <img src="./assets/game/dragon_coin.webp?v=3" alt="" referrerpolicy="no-referrer" />
+                <img src="./assets/aistudio/image_78345340_7023af3c.jpg" alt="" referrerpolicy="no-referrer" />
                 <span id="shopGoldBalance">0</span>
               </div>
             </div>
@@ -754,24 +757,45 @@
         <linearGradient id="qfReviveG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#9effd8"/><stop offset="100%" stop-color="#0f8c62"/></linearGradient>
         <linearGradient id="qfCrownG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff7c4"/><stop offset="55%" stop-color="#f5be2c"/><stop offset="100%" stop-color="#a86204"/></linearGradient>
       </defs></svg>
-      <div class="fantasy-panel">
+      <div class="qo-shell">
+        <span class="qo-corner tl" aria-hidden="true"><img src="./assets/game/ui/qo_corner.png" alt="" draggable="false" /></span>
+        <span class="qo-corner tr" aria-hidden="true"><img src="./assets/game/ui/qo_corner.png" alt="" draggable="false" /></span>
+        <span class="qo-corner bl" aria-hidden="true"><img src="./assets/game/ui/qo_corner.png" alt="" draggable="false" /></span>
+        <span class="qo-corner br" aria-hidden="true"><img src="./assets/game/ui/qo_corner.png" alt="" draggable="false" /></span>
+        <button id="questsCloseBtn" class="panel-close qo-close-btn" type="button" aria-label="Close"><img src="./assets/game/ui/qo_close_btn.png" alt="" draggable="false" /></button>
+        <div class="fantasy-panel">
+          <div class="panel-head">
+            <div class="qo-title-row">
+              <span class="qo-title-ornament left" aria-hidden="true"><img src="./assets/game/ui/qo_title_wing.png" alt="" draggable="false" /></span>
+              <div class="panel-title" id="questsTitle">QUESTS</div>
+              <span class="qo-title-ornament right" aria-hidden="true"><img src="./assets/game/ui/qo_title_wing.png" alt="" draggable="false" /></span>
+            </div>
+            <span class="qo-head-gem" aria-hidden="true"></span>
+          </div>
+          <div class="sanctum-tabs">
+            <button id="qTabSeasonBtn" class="sanctum-tab-btn active" type="button">ROYAL PASS</button>
+            <button id="qTabDailyBtn" class="sanctum-tab-btn" type="button">DAILY LOGIN</button>
+          </div>
+          <div id="qSeasonPane"></div>
+          <div id="qDailyPane" style="display:none;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 9b. Standalone Badges Overlay (opened from HUD badge button beside Bag) -->
+    <div id="badgesOverlay" class="ui-overlay fantasy-backdrop" role="dialog" aria-modal="true" aria-labelledby="badgesTitle">
+      <div class="fantasy-panel badges-theme">
         <div class="panel-head">
-          <div class="panel-title" id="questsTitle">QUESTS</div>
-          <button id="questsCloseBtn" class="panel-close" type="button" aria-label="Close">×</button>
+          <div class="panel-title" id="badgesTitle">BADGES</div>
+          <button id="badgesCloseBtn" class="panel-close" type="button" aria-label="Close">×</button>
         </div>
-        <div class="sanctum-tabs">
-          <button id="qTabDailyBtn" class="sanctum-tab-btn active" type="button">DAILY</button>
-          <button id="qTabSeasonBtn" class="sanctum-tab-btn" type="button">SEASON</button>
-          <button id="qTabBadgesBtn" class="sanctum-tab-btn" type="button">BADGES</button>
-        </div>
-        <div id="qDailyPane"></div>
-        <div id="qSeasonPane" style="display:none;"></div>
-        <div id="qBadgesPane" style="display:none;"></div>
+        <div id="qBadgesPane"></div>
       </div>
     </div>
 
     <!-- 10. Cinematic Multi-Stage Daily Login Reward Reveal -->
     <div id="rewardRevealOverlay" role="dialog" aria-modal="true" aria-label="Reward">
+      <div class="rr-rays" aria-hidden="true"></div>
       <div class="rr-card">
         <button id="rrCloseBtn" class="rr-close-btn" type="button" aria-label="Close">×</button>
         <div class="rr-glow"></div>
@@ -779,6 +803,8 @@
         <div id="rrDayKicker" class="rr-day-kicker"></div>
         <div id="rrArtFrame" class="rr-art-frame">
           <img id="rrArtImg" src="" alt="" referrerpolicy="no-referrer" />
+          <div id="rrNameplate" class="rr-nameplate" aria-hidden="true"><span></span></div>
+          <div class="rr-holo-foil" aria-hidden="true"></div>
           <svg class="rr-egg-cracks" viewBox="0 0 180 180" fill="none" aria-hidden="true">
             <path class="ck1" d="M88 32 L78 58 L95 76 L81 102 L94 128" stroke="#fff6be" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
             <path class="ck2" d="M44 68 L58 84 L48 106 L64 122" stroke="#9df4ff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
@@ -786,6 +812,7 @@
           </svg>
           <div class="rr-hatch-flash"></div>
         </div>
+        <div id="rrCostumeBanner" class="rr-costume-banner" hidden></div>
         <div id="rrValue" class="rr-value"></div>
         <div id="rrSub" class="rr-sub"></div>
         <div id="rrDots" class="rr-dots"></div>
@@ -1166,7 +1193,7 @@
           <div class="ar-stats-grid">
             <div class="ar-stat-box">
               <span class="ar-stat-ico coin" aria-hidden="true">
-                <img src="./assets/game/dragon_coin.webp?v=3" alt="" referrerpolicy="no-referrer" />
+                <img src="./assets/aistudio/image_78345340_7023af3c.jpg" alt="" referrerpolicy="no-referrer" />
               </span>
               <b id="arStatGold">+0G</b>
               <span id="arStatGoldLbl" class="ar-stat-lbl">ÖDÜL</span>

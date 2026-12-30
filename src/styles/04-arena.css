@@ -1114,6 +1114,13 @@
       border: 1.6px solid #f0c45c;
       box-shadow: 0 0 0 2px rgba(240, 196, 92, 0.18), 0 0 12px rgba(245, 207, 110, 0.34);
     }
+    .ap-sq-slot.is-hero img {
+      object-position: center 10%;
+    }
+    .ap-sq-slot.is-hero.is-costumed {
+      border-color: #fde047;
+      box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.24), 0 0 14px rgba(110, 231, 183, 0.44);
+    }
     .ap-sq-slot img {
       width: 100%;
       height: 100%;
@@ -1720,6 +1727,11 @@
     .ap-bot-unit.hero {
       border-color: #6cdbff;
       box-shadow: 0 0 8px rgba(92, 212, 255, 0.36), 0 2px 8px rgba(0, 0, 0, 0.7);
+    }
+    .ap-bot-unit.hero img { object-position: center 10%; }
+    .ap-bot-unit.hero.is-costumed {
+      border-color: #fde047;
+      box-shadow: 0 0 10px rgba(253, 224, 71, 0.42), 0 2px 8px rgba(0, 0, 0, 0.72);
     }
     .ap-bot-unit img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
@@ -3652,9 +3664,11 @@
       z-index: 2;
     }
     .ar-stat-ico img {
-      width: 20px;
-      height: 20px;
+      width: 22px;
+      height: 22px;
       object-fit: contain;
+      mix-blend-mode: screen;
+      background: transparent;
     }
     .ar-stat-ico svg {
       width: 16px;

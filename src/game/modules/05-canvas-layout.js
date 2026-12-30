@@ -39,6 +39,7 @@
         soundBtn: { x: 0, y: 0, r: 17 },
         restartBtn: { x: 0, y: 0, r: 17 },
         bagBtn: { x: 0, y: 0, r: 17 },
+        badgesBtn: { x: 0, y: 0, r: 17 },
         promoBtn: { x: 0, y: 0, w: 58, h: 20 },
         shopBtn: { x: 0, y: 0, w: 58, h: 20 },
         adminBtn: { x: 0, y: 0, w: 58, h: 20 },
@@ -901,22 +902,48 @@
       HUD_FRAME_STYLES.forEach((s) => {
         const im = new Image();
         im.decoding = 'async';
-        im.src = `./assets/game/frames/${s.id}.webp?v=${s.id === 'elemental' ? 1 : 3}`;
+        const baseSrc = `./assets/game/frames/${s.id}.webp?v=${s.id === 'elemental' ? 2 : 3}`;
+        let retries = 0;
+        im.onerror = () => {
+          if (retries < 3) {
+            retries += 1;
+            setTimeout(() => {
+              im.src = `${baseSrc}&retry=${retries}_${Date.now()}`;
+            }, 350 * retries);
+          }
+        };
+        im.src = baseSrc;
         hudFrameImgs[s.id] = im;
       });
       const hudElementalArcsImg = new Image();
       hudElementalArcsImg.decoding = 'async';
-      hudElementalArcsImg.src = './assets/game/frames/elemental_arcs.webp?v=1';
+      {
+        const baseArcsSrc = './assets/game/frames/elemental_arcs.webp?v=2';
+        let arcRetries = 0;
+        hudElementalArcsImg.onerror = () => {
+          if (arcRetries < 3) {
+            arcRetries += 1;
+            setTimeout(() => {
+              hudElementalArcsImg.src = `${baseArcsSrc}&retry=${arcRetries}_${Date.now()}`;
+            }, 350 * arcRetries);
+          }
+        };
+        hudElementalArcsImg.src = baseArcsSrc;
+      }
 
       // Neutral luminance crystal dragon-emblem egg + hero foreground finger masks (for crisp multi-element egg tinting)
       const crystalEggImg = new Image();
       crystalEggImg.src = './assets/game/crystal_dragon_egg.webp?v=1';
       const heroHandsFgImgs = {
         helaine: new Image(),
-        ban: new Image()
+        ban: new Image(),
+        helaine_forest: new Image(),
+        ban_prince: new Image()
       };
       heroHandsFgImgs.helaine.src = './assets/game/helaine_hands_fg.webp?v=1';
       heroHandsFgImgs.ban.src = './assets/game/ban_hands_fg.webp?v=1';
+      heroHandsFgImgs.helaine_forest.src = './assets/game/costumes/helaine_forest_hands_fg.webp?v=1';
+      heroHandsFgImgs.ban_prince.src = './assets/game/costumes/ban_prince_hands_fg.webp?v=1';
 
       // Realistic 9:16 AAA elemental game backdrops (all 5 dragons)
       const REALISTIC_BG_ASSETS = {
@@ -1233,12 +1260,13 @@
         layout.barX = (cw - layout.barW) / 2;
         layout.barY = layout.stageH - layout.barH - Math.max(2, usableH * 0.004);
 
-        // Top-right HUD buttons (Settings far right, Restart just to its left)
+        // Top-right HUD buttons (Settings far right, Restart, Bag, Badges)
         const btnR = Math.max(15, Math.min(18, cw * 0.043));
-        const gap = 7;
+        const gap = cw <= 380 ? 5 : 7;
         layout.soundBtn = { x: cw - 12 - safeRight - btnR, y: layout.headerCenterY, r: btnR }; // Settings Gear (far right)
         layout.restartBtn = { x: layout.soundBtn.x - btnR * 2 - gap, y: layout.headerCenterY, r: btnR }; // Restart (left of Settings)
         layout.bagBtn = { x: layout.restartBtn.x - btnR * 2 - gap, y: layout.headerCenterY, r: btnR }; // Bag (left of Restart)
+        layout.badgesBtn = { x: layout.bagBtn.x - btnR * 2 - gap, y: layout.headerCenterY, r: btnR }; // Badges (left of Bag)
         layout.albumBtn = { x: -999, y: -999, r: 0 };
 
         // Bottom regions: 3-Joker Power Strip + 3-Piece Dock (keep safeBottom clear for gesture bar)
@@ -1605,7 +1633,7 @@
 
         // Admin Panel modal layout (Gold, Board, Reset All, EXP/Level controls, Stage picker, 8 Block Styles 4x2 grid, 5 Dragon instant casts)
         const amw = Math.min(cw - 20, 360);
-        const amh = 594;
+        const amh = 678;
         const amx = (cw - amw) / 2;
         const amy = Math.max(8, (ch - amh) / 2);
         const abPad = 14;
@@ -1661,6 +1689,13 @@
             h: 30
           });
         });
+        adminBtns.push(
+          { id: 'unlock_costumes', label: 'UNLOCK SKINS', x: amx + abPad, y: amy + 600, w: thirdW, h: 28 },
+          { id: 'lock_costumes', label: 'LOCK SKINS', x: amx + abPad + thirdW + abGap, y: amy + 600, w: thirdW, h: 28 },
+          { id: 'toggle_equip_costumes', label: 'WEAR SKINS', x: amx + abPad + (thirdW + abGap) * 2, y: amy + 600, w: thirdW, h: 28 },
+          { id: 'reset_pass_rewards', label: 'RESET PASS REW', x: amx + abPad, y: amy + 635, w: halfW, h: 28 },
+          { id: 'toggle_royal_pass', label: 'ROYAL PASS', x: amx + abPad + halfW + abGap, y: amy + 635, w: halfW, h: 28 }
+        );
         layout.adminModal = {
           x: amx,
           y: amy,

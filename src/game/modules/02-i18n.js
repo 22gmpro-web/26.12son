@@ -27,6 +27,120 @@
         }
       };
 
+      const HERO_COSTUMES = {
+        helaine: [
+          {
+            id: 'default',
+            heroId: 'helaine',
+            isDefault: true,
+            rarity: 'classic',
+            eggImg: './assets/game/helaine_holding_egg.webp',
+            cardImg: './assets/aistudio/image_7b53d465_799dc321.jpg',
+            showcaseImg: './assets/aistudio/image_7b53d465_799dc321.jpg',
+            avatarImg: './assets/game/helaine_holding_egg.webp',
+            atkPct: 0,
+            defPct: 0,
+            handsFgKey: 'helaine',
+            eggBox: { ew: 136.8, eh: 166.1, topY: 283, handsX: 175, handsY: 270, handsW: 162, handsH: 175 }
+          },
+          {
+            id: 'forest_guardian',
+            heroId: 'helaine',
+            isDefault: false,
+            rarity: 'royal',
+            unlockSource: 'royal_pass_15',
+            eggImg: './assets/game/costumes/helaine_forest_egg.webp',
+            cardImg: './assets/game/costumes/helaine_forest_card.webp?v=3',
+            showcaseImg: './assets/game/costumes/helaine_forest_full.webp?v=5',
+            avatarImg: './assets/game/costumes/helaine_forest_avatar.webp?v=3',
+            atkPct: 0.05,
+            defPct: 0.05,
+            handsFgKey: 'helaine_forest',
+            eggBox: { ew: 138, eh: 162, topY: 279, handsX: 175, handsY: 270, handsW: 162, handsH: 175 }
+          }
+        ],
+        ban: [
+          {
+            id: 'default',
+            heroId: 'ban',
+            isDefault: true,
+            rarity: 'classic',
+            eggImg: './assets/game/ban_holding_egg.webp',
+            cardImg: './assets/aistudio/image_76bca4_42b6dc27.jpg',
+            showcaseImg: './assets/aistudio/image_76bca4_42b6dc27.jpg',
+            avatarImg: './assets/game/ban_holding_egg.webp',
+            atkPct: 0,
+            defPct: 0,
+            handsFgKey: 'ban',
+            eggBox: { ew: 136.8, eh: 154.6, topY: 287, handsX: 175, handsY: 270, handsW: 162, handsH: 175 }
+          },
+          {
+            id: 'prince',
+            heroId: 'ban',
+            isDefault: false,
+            rarity: 'royal',
+            unlockSource: 'royal_pass_30',
+            eggImg: './assets/game/costumes/ban_prince_egg.webp',
+            cardImg: './assets/game/costumes/ban_prince_card.webp?v=3',
+            showcaseImg: './assets/game/costumes/ban_prince_full.webp?v=4',
+            avatarImg: './assets/game/costumes/ban_prince_avatar.webp?v=3',
+            atkPct: 0.05,
+            defPct: 0.05,
+            handsFgKey: 'ban_prince',
+            eggBox: { ew: 136, eh: 150, topY: 325, handsX: 175, handsY: 312, handsW: 162, handsH: 175 }
+          }
+        ]
+      };
+
+      function getHeroCostumeList(heroId) {
+        return HERO_COSTUMES[heroId === 'ban' ? 'ban' : 'helaine'] || HERO_COSTUMES.helaine;
+      }
+
+      function isHeroCostumeOwned(heroId, costumeId) {
+        if (!costumeId || costumeId === 'default') return true;
+        const h = heroId === 'ban' ? 'ban' : 'helaine';
+        if (typeof state === 'undefined' || !state || !state.ownedCostumes) return false;
+        const bucket = state.ownedCostumes[h];
+        return Boolean(bucket && bucket[costumeId]);
+      }
+
+      function getEquippedCostumeId(heroId) {
+        const h = heroId === 'ban' ? 'ban' : 'helaine';
+        if (typeof state === 'undefined' || !state || !state.equippedCostumes) return 'default';
+        const eq = state.equippedCostumes[h];
+        if (!eq || eq === 'default') return 'default';
+        return isHeroCostumeOwned(h, eq) ? eq : 'default';
+      }
+
+      function getActiveHeroCostume(heroId) {
+        const h = heroId === 'ban' ? 'ban' : 'helaine';
+        const list = getHeroCostumeList(h);
+        const eqId = getEquippedCostumeId(h);
+        return list.find((c) => c.id === eqId) || list[0];
+      }
+
+      function getHeroDisplayImg(heroId) {
+        const h = heroId === 'ban' ? 'ban' : 'helaine';
+        const cos = getActiveHeroCostume(h);
+        return (cos && cos.eggImg) ? cos.eggImg : HEROES[h].eggImg;
+      }
+
+      function getHeroCardDisplayImg(heroId) {
+        const h = heroId === 'ban' ? 'ban' : 'helaine';
+        const cos = getActiveHeroCostume(h);
+        return (cos && cos.cardImg) ? cos.cardImg : HEROES[h].cardImg;
+      }
+
+      function getActiveCostumeBonus(heroId) {
+        const cos = getActiveHeroCostume(heroId);
+        return {
+          costumeId: cos ? cos.id : 'default',
+          atkPct: cos && cos.atkPct > 0 ? cos.atkPct : 0,
+          defPct: cos && cos.defPct > 0 ? cos.defPct : 0
+        };
+      }
+
+
       const I18N = {
         en: {
           score: 'SCORE',
@@ -317,24 +431,24 @@
           },
           skills: {
             water_dragon: [
-              'Baby (Lv.1–14): Clears 2 random columns. Helaine: +1 diagonal.',
-              'Young (Lv.15–34): Clears 3 random columns. Helaine: +2 diagonals.',
-              'Adult (Lv.35–49) / Legend (Lv.50): Clears 4 random columns. Helaine: +3 diagonals.'
+              'Baby (Lv.1–14): Clears 2 fullest columns. Helaine: +1 diagonal.',
+              'Young (Lv.15–34): Clears 2 columns + 2 rows. Helaine: +2 diagonals.',
+              'Adult (Lv.35–49) / Legend (Lv.50): Clears 3 columns + 3 rows. Helaine: +3 diagonals.'
             ],
             earth_dragon: [
-              'Baby (Lv.1–14): Completes 1 line OR shakes down 1 column. Helaine: +1 free Bomb.',
-              'Young (Lv.15–34): Completes 2 lines & shatters 2 rows. Helaine: +1 Bomb, +2 Refresh.',
-              'Adult (Lv.35–49) / Legend (Lv.50): Forces 2 full line clears OR 4×4 crater. Helaine: MAX Combo!'
+              'Baby (Lv.1–14): Completes & clears 1 fullest incomplete line. Helaine: +1 line.',
+              'Young (Lv.15–34): Completes & clears 2 fullest incomplete lines. Helaine: +1 line.',
+              'Adult (Lv.35–49) / Legend (Lv.50): Completes & clears 3 fullest incomplete lines. Helaine: +1 line.'
             ],
             fire_dragon: [
-              'Baby (Lv.1–14): Burns 3 random blocks. Ban: 6 blocks.',
-              'Young (Lv.15–34): Burns 6 random blocks. Ban: 12 blocks.',
-              'Adult (Lv.35–49) / Legend (Lv.50): Obliterates a 6×6 area + 1 free Refresh. Ban: +1 extra.'
+              'Baby (Lv.1–14): Burns the fullest 3×3 area.',
+              'Young (Lv.15–34): Burns two non-overlapping fullest 3×3 areas.',
+              'Adult (Lv.35–49) / Legend (Lv.50): Burns the fullest 5×5 area + 1 free Refresh. Ban: Clears the entire board!'
             ],
             lightning_dragon: [
-              'Baby (Lv.1–14): Strikes 4 blocks. Ban: 6 blocks.',
-              'Young (Lv.15–34): Strikes 8 blocks. Ban: 12 blocks.',
-              'Adult (Lv.35–49) / Legend (Lv.50): Strikes 4× (2×2) zones. Ban: 4× (3×3) zones.'
+              'Baby (Lv.1–14): Strikes 7 filled blocks. Ban: +5 blocks (12).',
+              'Young (Lv.15–34): Strikes 13 filled blocks. Ban: +5 blocks (18).',
+              'Adult (Lv.35–49) / Legend (Lv.50): Strikes 24 filled blocks. Ban: +5 blocks (29).'
             ],
             air_dragon: [
               'Ad-only: never hatches in Baby form.',
@@ -446,7 +560,7 @@
           rankCloseBtn: 'CLOSE',
           rankRetryBtn: 'RETRY',
           rankMeLabel: 'YOU',
-          rankArenaInfo: 'Win +100 pts · Loss +20 pts · Attacks only · First 10 attacks/day count',
+          rankArenaInfo: 'Match points awarded · Attacks only · First 10 attacks/day count',
           rankArenaCap: (c) => `Today: ${c}/10 ranked`,
           rankRewardsTitle: 'TIER REWARDS',
           rankRewardsSoon: 'Soon',
@@ -456,8 +570,8 @@
           rankArenaEarned: (pts, c) => `+${pts} RANK PTS (${c}/10)`,
           rankArenaCapHit: 'Daily 10/10 ranked cap reached',
           questsTitle: 'QUESTS',
-          questTabs: { daily: 'DAILY', season: 'ROYAL PASS', badges: 'BADGES' },
-          loginStreakTitle: '7-DAY LOGIN REWARDS',
+          questTabs: { daily: 'DAILY LOGIN', season: 'ROYAL PASS', badges: 'BADGES' },
+          loginStreakTitle: 'DAILY LOGIN',
           loginDayLabel: (d) => `DAY ${d}`,
           loginClaimBtn: 'CLAIM REWARD',
           rrTapNext: 'TAP TO CONTINUE',
@@ -501,13 +615,45 @@
           seasonUpgradeBtn: 'ROYAL PASS · 149.99 TL',
           seasonUpgradeSoon: 'SOON',
           seasonUpgradeNote: 'Google Play Store billing is not connected yet. Free track is fully active!',
-          seasonRoyalActive: 'ROYAL PASS ACTIVE',
+          seasonRoyalActive: 'PASS ACTIVE',
+          seasonRoyalActiveShort: 'PASS ACTIVE',
           seasonMissionsTitle: 'SEASON MISSIONS',
           seasonBonusTag: 'BONUS',
           seasonPassRewardClaimed: (lvl, royal) => `${royal ? 'ROYAL' : 'FREE'} TIER ${lvl}`,
           seasonMilestone10: '100G · Summon',
           seasonMilestone20: '180G · Elixir',
-          seasonMilestone30: '300G · Elixir',
+          seasonMilestone30: '2 Skins · 300G',
+          seasonActivateBtn: 'ACTIVATE PASS',
+          seasonClaimAllBtn: 'CLAIM ALL',
+          seasonClaimBtn: 'CLAIM',
+          seasonLevelWord: 'LEVEL',
+          seasonGoldWord: 'GOLD',
+          seasonSummonWord: 'SUMMON',
+          seasonWord: 'SEASON',
+          seasonBuyBtn: 'BUY PASS',
+          seasonTimeLeft: (d) => `Time Left: ${d}d`,
+          costumeBadgeWord: 'SKIN',
+          costumeSectionTitle: 'COSTUMES',
+          costumeNonStackNote: 'Only the equipped costume bonus is active (non-stacking).',
+          costumeClassicTag: 'CLASSIC',
+          costumeRoyalTag: 'ROYAL PASS',
+          costumeEquipBtn: 'EQUIP',
+          costumeEquippedBtn: 'EQUIPPED',
+          costumeLockedBtn: 'TIER 30 LOCKED',
+          costumeLockedBtn15: 'ROYAL PASS LEVEL 15',
+          costumeStatBadge: (a, d) => `+${a}% ATK · +${d}% DEF`,
+          costumeNoBonus: 'Base Look',
+          costumeLockedToast: 'Claim Guardian Helaine at Tier 15 & Prince Ban at Tier 30!',
+          costumeEquippedToast: (n) => `${n} equipped!`,
+          costumeRevealKicker: 'ROYAL PASS · TIER 30',
+          costumeRevealTitle: 'SIGNATURE COSTUMES UNLOCKED!',
+          costumeRevealSub: 'Guardian Helaine & Prince Ban (+5% ATK · +5% DEF)',
+          costumeBundleTag: '2 SKINS',
+          costumeAdminUnlock: 'UNLOCK SKINS',
+          costumeNames: {
+            helaine: { default: 'Helaine', forest_guardian: 'Guardian Helaine' },
+            ban: { default: 'Ban', prince: 'Prince Ban' }
+          },
           seasonMissionLabel: (m, t) => {
             if (m.type === 'blocks') return `Place ${fmtNum(m.target)} Blocks`;
             if (m.type === 'lines') return `Clear ${fmtNum(m.target)} Lines`;
@@ -858,24 +1004,24 @@
           },
           skills: {
             water_dragon: [
-              'Bebek (Sv.1–14): 2 rastgele sütun temizler. Helaine: +1 çapraz.',
-              'Genç (Sv.15–34): 3 rastgele sütun temizler. Helaine: +2 çapraz.',
-              'Yetişkin (Sv.35–49) / Efsane (Sv.50): 4 rastgele sütun temizler. Helaine: +3 çapraz.'
+              'Bebek (Sv.1–14): En dolu 2 sütunu temizler. Helaine: +1 çapraz.',
+              'Genç (Sv.15–34): 2 sütun + 2 satır temizler. Helaine: +2 çapraz.',
+              'Yetişkin (Sv.35–49) / Efsane (Sv.50): 3 sütun + 3 satır temizler. Helaine: +3 çapraz.'
             ],
             earth_dragon: [
-              'Bebek (Sv.1–14): 1 satırı tamamlar VEYA 1 sütunu yıkar. Helaine: +1 Bomba.',
-              'Genç (Sv.15–34): 2 satır tamamlar ve 2 satır yıkar. Helaine: +1 Bomba, +2 Yenile.',
-              'Yetişkin (Sv.35–49) / Efsane (Sv.50): 2 satırı zorla patlatır VEYA 4×4 deprem. Helaine: MAKS Kombo!'
+              'Bebek (Sv.1–14): En dolu 1 eksik hattı tamamlayıp patlatır. Helaine: +1 hat.',
+              'Genç (Sv.15–34): En dolu 2 eksik hattı tamamlayıp patlatır. Helaine: +1 hat.',
+              'Yetişkin (Sv.35–49) / Efsane (Sv.50): En dolu 3 eksik hattı tamamlayıp patlatır. Helaine: +1 hat.'
             ],
             fire_dragon: [
-              'Bebek (Sv.1–14): 3 rastgele blok yakar. Ban: 6 blok.',
-              'Genç (Sv.15–34): 6 rastgele blok yakar. Ban: 12 blok.',
-              'Yetişkin (Sv.35–49) / Efsane (Sv.50): 6×6 alanı yakar + 1 Yenile. Ban: +1 ekstra.'
+              'Bebek (Sv.1–14): En dolu 3×3 alanı yakar.',
+              'Genç (Sv.15–34): Çakışmayan en dolu iki 3×3 alanı yakar.',
+              'Yetişkin (Sv.35–49) / Efsane (Sv.50): En dolu 5×5 alanı yakar + 1 ücretsiz Yenile. Ban: Tüm tahtayı temizler!'
             ],
             lightning_dragon: [
-              'Bebek (Sv.1–14): 4 bloğa yıldırım. Ban: 6 blok.',
-              'Genç (Sv.15–34): 8 bloğa yıldırım. Ban: 12 blok.',
-              'Yetişkin (Sv.35–49) / Efsane (Sv.50): 4× (2×2) alan temizler. Ban: 4× (3×3) alan.'
+              'Bebek (Sv.1–14): 7 dolu kareye yıldırım indirir. Ban: +5 kare (12).',
+              'Genç (Sv.15–34): 13 dolu kareye yıldırım indirir. Ban: +5 kare (18).',
+              'Yetişkin (Sv.35–49) / Efsane (Sv.50): 24 dolu kareye yıldırım indirir. Ban: +5 kare (29).'
             ],
             air_dragon: [
               'Sadece reklamla gelir: Bebek formunda çıkmaz.',
@@ -987,7 +1133,7 @@
           rankCloseBtn: 'KAPAT',
           rankRetryBtn: 'YENİLE',
           rankMeLabel: 'SEN',
-          rankArenaInfo: 'Galibiyet +100 · Yenilgi +20 · Sadece saldırı · Günlük ilk 10 saldırı sayılır',
+          rankArenaInfo: 'Maçta belirtilen puan verilir · Sadece saldırı · Günlük ilk 10 saldırı sayılır',
           rankArenaCap: (c) => `Bugün: ${c}/10 puanlı`,
           rankRewardsTitle: 'DERECE ÖDÜLLERİ',
           rankRewardsSoon: 'Yakında',
@@ -997,8 +1143,8 @@
           rankArenaEarned: (pts, c) => `+${pts} SIRALAMA PUANI (${c}/10)`,
           rankArenaCapHit: 'Günlük 10/10 puanlı saldırı limitine ulaşıldı',
           questsTitle: 'GÖREVLER',
-          questTabs: { daily: 'GÜNLÜK', season: 'ROYAL PASS', badges: 'ROZETLER' },
-          loginStreakTitle: '7 GÜNLÜK GİRİŞ TAKVİMİ',
+          questTabs: { daily: 'GÜNLÜK GİRİŞ', season: 'SEZON BİLETİ', badges: 'ROZETLER' },
+          loginStreakTitle: 'GÜNLÜK GİRİŞ',
           loginDayLabel: (d) => `${d}. GÜN`,
           loginClaimBtn: 'ÖDÜLÜ AL',
           rrTapNext: 'DEVAM ETMEK İÇİN DOKUN',
@@ -1038,17 +1184,49 @@
           seasonDaysLeft: (d) => `${d} GÜN KALDI`,
           seasonTierLabel: (lvl) => `SVY ${lvl}`,
           seasonFreeCol: 'ÜCRETSİZ',
-          seasonRoyalCol: 'ROYAL PASS',
-          seasonUpgradeBtn: 'ROYAL PASS · 149,99 ₺',
+          seasonRoyalCol: 'SEZON BİLETİ',
+          seasonUpgradeBtn: 'SEZON BİLETİ · 149,99 ₺',
           seasonUpgradeSoon: 'YAKINDA',
           seasonUpgradeNote: 'Google Play Store ödemesi henüz bağlı değil. Ücretsiz sürüm tamamen aktif!',
-          seasonRoyalActive: 'ROYAL PASS AKTİF',
+          seasonRoyalActive: 'BİLET AKTİF',
+          seasonRoyalActiveShort: 'BİLET AKTİF',
           seasonMissionsTitle: 'SEZON GÖREVLERİ',
           seasonBonusTag: 'BONUS',
-          seasonPassRewardClaimed: (lvl, royal) => `${royal ? 'ROYAL' : 'ÜCRETSİZ'} SVY ${lvl}`,
+          seasonPassRewardClaimed: (lvl, royal) => `${royal ? 'BİLET' : 'ÜCRETSİZ'} SVY ${lvl}`,
           seasonMilestone10: '100G · Çağrı',
           seasonMilestone20: '180G · İksir',
-          seasonMilestone30: '300G · İksir',
+          seasonMilestone30: '2 Kostüm · 300G',
+          seasonActivateBtn: 'BİLETİ AKTİF ET',
+          seasonClaimAllBtn: 'ÖDÜLLERİ TOPLA',
+          seasonClaimBtn: 'AL',
+          seasonLevelWord: 'SEVİYE',
+          seasonGoldWord: 'ALTIN',
+          seasonSummonWord: 'ÇAĞRI',
+          seasonWord: 'SEZON',
+          seasonBuyBtn: 'BİLET AL',
+          seasonTimeLeft: (d) => `Kalan Süre: ${d} Gün`,
+          costumeBadgeWord: 'KOSTÜM',
+          costumeSectionTitle: 'KOSTÜMLER',
+          costumeNonStackNote: 'Sadece o an giyili kostümün bonusu aktiftir (birikmez).',
+          costumeClassicTag: 'KLASİK',
+          costumeRoyalTag: 'SEZON BİLETİ',
+          costumeEquipBtn: 'KUŞAN',
+          costumeEquippedBtn: 'KUŞANILDI',
+          costumeLockedBtn: 'SVY 30 KİLİTLİ',
+          costumeLockedBtn15: 'SEZON BİLETİ 15. SEVİYE',
+          costumeStatBadge: (a, d) => `+%${a} ATK · +%${d} DEF`,
+          costumeNoBonus: 'Temel Görünüm',
+          costumeLockedToast: 'Sezon Bileti’nde Seviye 15 (Helaine) ve Seviye 30 (Prens Ban) ödüllerinden açılır!',
+          costumeEquippedToast: (n) => `${n} kuşanıldı!`,
+          costumeRevealKicker: 'SEZON BİLETİ · SEVİYE 30',
+          costumeRevealTitle: 'İMZA KOSTÜMLER AÇILDI!',
+          costumeRevealSub: 'Muhafız Helaine ve Prens Ban (+%5 ATK · +%5 DEF)',
+          costumeBundleTag: '2 KOSTÜM',
+          costumeAdminUnlock: 'KOSTÜM AÇ',
+          costumeNames: {
+            helaine: { default: 'Helaine', forest_guardian: 'Muhafız Helaine' },
+            ban: { default: 'Ban', prince: 'Prens Ban' }
+          },
           seasonMissionLabel: (m, t) => {
             if (m.type === 'blocks') return `${fmtNum(m.target)} Blok Yerleştir`;
             if (m.type === 'lines') return `${fmtNum(m.target)} Satır Temizle`;
@@ -1399,24 +1577,24 @@
           },
           skills: {
             water_dragon: [
-              'Baby (Lv.1–14): 2 zufällige Spalten. Helaine: +1 Diagonale.',
-              'Jung (Lv.15–34): 3 zufällige Spalten. Helaine: +2 Diagonalen.',
-              'Erwachsen (Lv.35–49) / Legende (Lv.50): 4 zufällige Spalten. Helaine: +3 Diagonalen.'
+              'Baby (Lv.1–14): 2 vollste Spalten. Helaine: +1 Diagonale.',
+              'Jung (Lv.15–34): 2 Spalten + 2 Reihen. Helaine: +2 Diagonalen.',
+              'Erwachsen (Lv.35–49) / Legende (Lv.50): 3 Spalten + 3 Reihen. Helaine: +3 Diagonalen.'
             ],
             earth_dragon: [
-              'Baby (Lv.1–14): 1 Reihe füllen ODER 1 Spalte zerstören. Helaine: +1 Bombe.',
-              'Jung (Lv.15–34): 2 Reihen füllen & 2 Reihen brechen. Helaine: +1 Bombe, +2 Neu.',
-              'Erwachsen (Lv.35–49) / Legende (Lv.50): 2 volle Reihen ODER 4×4 Krater. Helaine: MAX Kombo!'
+              'Baby (Lv.1–14): Vervollständigt & sprengt 1 vollste Linie. Helaine: +1 Linie.',
+              'Jung (Lv.15–34): Vervollständigt & sprengt 2 vollste Linien. Helaine: +1 Linie.',
+              'Erwachsen (Lv.35–49) / Legende (Lv.50): Vervollständigt & sprengt 3 vollste Linien. Helaine: +1 Linie.'
             ],
             fire_dragon: [
-              'Baby (Lv.1–14): Verbrennt 3 Felder. Ban: 6 Felder.',
-              'Jung (Lv.15–34): Verbrennt 6 Felder. Ban: 12 Felder.',
-              'Erwachsen (Lv.35–49) / Legende (Lv.50): 6×6 Gebiet + 1 Neu. Ban: +1 extra Neu.'
+              'Baby (Lv.1–14): Verbrennt die vollste 3×3-Zone.',
+              'Jung (Lv.15–34): Verbrennt zwei nicht überlappende vollste 3×3-Zonen.',
+              'Erwachsen (Lv.35–49) / Legende (Lv.50): Vollste 5×5-Zone + 1 Gratis-Neu. Ban: Räumt das gesamte Brett!'
             ],
             lightning_dragon: [
-              'Baby (Lv.1–14): Trifft 4 Felder. Ban: 6 Felder.',
-              'Jung (Lv.15–34): Trifft 8 Felder. Ban: 12 Felder.',
-              'Erwachsen (Lv.35–49) / Legende (Lv.50): 4× (2×2) Zonen. Ban: 4× (3×3) Zonen.'
+              'Baby (Lv.1–14): Trifft 7 belegte Felder. Ban: +5 Felder (12).',
+              'Jung (Lv.15–34): Trifft 13 belegte Felder. Ban: +5 Felder (18).',
+              'Erwachsen (Lv.35–49) / Legende (Lv.50): Trifft 24 belegte Felder. Ban: +5 Felder (29).'
             ],
             air_dragon: [
               'Nur per Werbung: erscheint nie als Baby.',
@@ -1528,7 +1706,7 @@
           rankCloseBtn: 'SCHLIESSEN',
           rankRetryBtn: 'NEU LADEN',
           rankMeLabel: 'DU',
-          rankArenaInfo: 'Sieg +100 · Niederlage +20 · Nur Angriff · Max. 10 gewertete Kämpfe/Tag',
+          rankArenaInfo: 'Nur Match-Punkte · Nur Angriff · Max. 10 gewertete Kämpfe/Tag',
           rankArenaCap: (c) => `Heute: ${c}/10 gewertet`,
           rankRewardsTitle: 'RANG-BELOHNUNGEN',
           rankRewardsSoon: 'Bald',
@@ -1538,8 +1716,8 @@
           rankArenaEarned: (pts, c) => `+${pts} RANG-PKT (${c}/10)`,
           rankArenaCapHit: 'Tageslimit 10/10 erreicht',
           questsTitle: 'AUFGABEN',
-          questTabs: { daily: 'TÄGLICH', season: 'ROYAL PASS', badges: 'ORDEN' },
-          loginStreakTitle: '7-TAGE-LOGIN',
+          questTabs: { daily: 'TÄGLICHER LOGIN', season: 'SAISONPASS', badges: 'ORDEN' },
+          loginStreakTitle: 'TÄGLICHER LOGIN',
           loginDayLabel: (d) => `TAG ${d}`,
           loginClaimBtn: 'ABHOLEN',
           rrTapNext: 'ZUM FORTFAHREN TIPPEN',
@@ -1579,17 +1757,49 @@
           seasonDaysLeft: (d) => `${d}T ÜBRIG`,
           seasonTierLabel: (lvl) => `STUFE ${lvl}`,
           seasonFreeCol: 'GRATIS',
-          seasonRoyalCol: 'ROYAL PASS',
-          seasonUpgradeBtn: 'ROYAL PASS · 149,99 TL',
+          seasonRoyalCol: 'SAISONPASS',
+          seasonUpgradeBtn: 'SAISONPASS · 149,99 TL',
           seasonUpgradeSoon: 'BALD',
           seasonUpgradeNote: 'Google Play-Zahlung noch nicht verbunden. Gratis-Pfad ist aktiv!',
-          seasonRoyalActive: 'ROYAL PASS AKTIV',
+          seasonRoyalActive: 'PASS AKTIV',
+          seasonRoyalActiveShort: 'PASS AKTIV',
           seasonMissionsTitle: 'SAISON-MISSIONEN',
           seasonBonusTag: 'BONUS',
-          seasonPassRewardClaimed: (lvl, royal) => `${royal ? 'ROYAL' : 'GRATIS'} STUFE ${lvl}`,
+          seasonPassRewardClaimed: (lvl, royal) => `${royal ? 'PASS' : 'GRATIS'} STUFE ${lvl}`,
           seasonMilestone10: '100G · Ruf',
           seasonMilestone20: '180G · Elixier',
-          seasonMilestone30: '300G · Elixier',
+          seasonMilestone30: '2 Skins · 300G',
+          seasonActivateBtn: 'PASS AKTIVIEREN',
+          seasonClaimAllBtn: 'ALLE ABHOLEN',
+          seasonClaimBtn: 'HOLEN',
+          seasonLevelWord: 'STUFE',
+          seasonGoldWord: 'GOLD',
+          seasonSummonWord: 'RUF',
+          seasonWord: 'SAISON',
+          seasonBuyBtn: 'PASS KAUFEN',
+          seasonTimeLeft: (d) => `Verbleibend: ${d} Tg.`,
+          costumeBadgeWord: 'SKIN',
+          costumeSectionTitle: 'KOSTÜME',
+          costumeNonStackNote: 'Nur der ausgerüstete Kostüm-Bonus ist aktiv (nicht stapelbar).',
+          costumeClassicTag: 'KLASSISCH',
+          costumeRoyalTag: 'SAISONPASS',
+          costumeEquipBtn: 'AUSRÜSTEN',
+          costumeEquippedBtn: 'AKTIV',
+          costumeLockedBtn: 'STUFE 30',
+          costumeLockedBtn15: 'SAISONPASS STUFE 15',
+          costumeStatBadge: (a, d) => `+${a}% ATK · +${d}% DEF`,
+          costumeNoBonus: 'Standard-Look',
+          costumeLockedToast: 'Im Saisonpass auf Stufe 15 (Helaine) & Stufe 30 (Prinz Ban) abholbar!',
+          costumeEquippedToast: (n) => `${n} ausgerüstet!`,
+          costumeRevealKicker: 'SAISONPASS · STUFE 30',
+          costumeRevealTitle: 'SIGNATUR-KOSTÜME FREIGESCHALTET!',
+          costumeRevealSub: 'Wächterin Helaine & Prinz Ban (+5% ATK · +5% DEF)',
+          costumeBundleTag: '2 SKINS',
+          costumeAdminUnlock: 'SKINS FREI',
+          costumeNames: {
+            helaine: { default: 'Helaine', forest_guardian: 'Wächterin Helaine' },
+            ban: { default: 'Ban', prince: 'Prinz Ban' }
+          },
           seasonMissionLabel: (m, t) => {
             if (m.type === 'blocks') return `${fmtNum(m.target)} Blöcke setzen`;
             if (m.type === 'lines') return `${fmtNum(m.target)} Reihen räumen`;
@@ -1940,24 +2150,24 @@
           },
           skills: {
             water_dragon: [
-              'Bébé (Niv.1–14) : 2 colonnes. Helaine : +1 diagonale.',
-              'Jeune (Niv.15–34) : 3 colonnes. Helaine : +2 diagonales.',
-              'Adulte (Niv.35–49) / Légende (Niv.50) : 4 colonnes. Helaine : +3 diagonales.'
+              'Bébé (Niv.1–14) : 2 colonnes les plus pleines. Helaine : +1 diagonale.',
+              'Jeune (Niv.15–34) : 2 colonnes + 2 lignes. Helaine : +2 diagonales.',
+              'Adulte (Niv.35–49) / Légende (Niv.50) : 3 colonnes + 3 lignes. Helaine : +3 diagonales.'
             ],
             earth_dragon: [
-              'Bébé (Niv.1–14) : Complète 1 ligne OU détruit 1 colonne. Helaine : +1 Bombe.',
-              'Jeune (Niv.15–34) : Complète 2 lignes & détruit 2 lignes. Helaine : +1 Bombe, +2 Relances.',
-              'Adulte (Niv.35–49) / Légende (Niv.50) : Force 2 lignes OU cratère 4×4. Helaine : Combo MAX !'
+              'Bébé (Niv.1–14) : Complète & détruit 1 ligne presque pleine. Helaine : +1 ligne.',
+              'Jeune (Niv.15–34) : Complète & détruit 2 lignes presque pleines. Helaine : +1 ligne.',
+              'Adulte (Niv.35–49) / Légende (Niv.50) : Complète & détruit 3 lignes presque pleines. Helaine : +1 ligne.'
             ],
             fire_dragon: [
-              'Bébé (Niv.1–14) : Brûle 3 cases. Ban : 6 cases.',
-              'Jeune (Niv.15–34) : Brûle 6 cases. Ban : 12 cases.',
-              'Adulte (Niv.35–49) / Légende (Niv.50) : Zone 6×6 + 1 Relance. Ban : +1 extra.'
+              'Bébé (Niv.1–14) : Brûle la zone 3×3 la plus pleine.',
+              'Jeune (Niv.15–34) : Brûle deux zones 3×3 sans chevauchement.',
+              'Adulte (Niv.35–49) / Légende (Niv.50) : Zone 5×5 + 1 Relance gratuite. Ban : Vide tout le plateau !'
             ],
             lightning_dragon: [
-              'Bébé (Niv.1–14) : Foudroie 4 cases. Ban : 6 cases.',
-              'Jeune (Niv.15–34) : Foudroie 8 cases. Ban : 12 cases.',
-              'Adulte (Niv.35–49) / Légende (Niv.50) : 4× (2×2) zones. Ban : 4× (3×3) zones.'
+              'Bébé (Niv.1–14) : Foudroie 7 cases pleines. Ban : +5 cases (12).',
+              'Jeune (Niv.15–34) : Foudroie 13 cases pleines. Ban : +5 cases (18).',
+              'Adulte (Niv.35–49) / Légende (Niv.50) : Foudroie 24 cases pleines. Ban : +5 cases (29).'
             ],
             air_dragon: [
               'Pub uniquement : n’apparaît jamais en Bébé.',
@@ -2069,7 +2279,7 @@
           rankCloseBtn: 'FERMER',
           rankRetryBtn: 'ACTUALISER',
           rankMeLabel: 'TOI',
-          rankArenaInfo: 'Victoire +100 · Défaite +20 · Attaque seule · 10 attaques classées/jour',
+          rankArenaInfo: 'Points du match uniquement · Attaque seule · 10 attaques classées/jour',
           rankArenaCap: (c) => `Aujourd’hui : ${c}/10`,
           rankRewardsTitle: 'RÉCOMPENSES',
           rankRewardsSoon: 'Bientôt',
@@ -2079,8 +2289,8 @@
           rankArenaEarned: (pts, c) => `+${pts} PTS CLASSEMENT (${c}/10)`,
           rankArenaCapHit: 'Limite 10/10 attaques classées atteinte',
           questsTitle: 'QUÊTES',
-          questTabs: { daily: 'JOUR', season: 'ROYAL PASS', badges: 'BADGES' },
-          loginStreakTitle: 'CONNEXION 7 JOURS',
+          questTabs: { daily: 'CONNEXION', season: 'PASS SAISON', badges: 'BADGES' },
+          loginStreakTitle: 'CONNEXION QUOTIDIENNE',
           loginDayLabel: (d) => `JOUR ${d}`,
           loginClaimBtn: 'RÉCUPÉRER',
           rrTapNext: 'TOUCHER POUR CONTINUER',
@@ -2120,17 +2330,49 @@
           seasonDaysLeft: (d) => `${d}J RESTANTS`,
           seasonTierLabel: (lvl) => `PALIER ${lvl}`,
           seasonFreeCol: 'GRATUIT',
-          seasonRoyalCol: 'ROYAL PASS',
-          seasonUpgradeBtn: 'ROYAL PASS · 149,99 TL',
+          seasonRoyalCol: 'PASS SAISON',
+          seasonUpgradeBtn: 'PASS SAISON · 149,99 TL',
           seasonUpgradeSoon: 'BIENTÔT',
           seasonUpgradeNote: 'Facturation Google Play non connectée. La voie gratuite est active !',
-          seasonRoyalActive: 'ROYAL PASS ACTIF',
-          seasonMissionsTitle: 'MISSIONS DE SAISON',
+          seasonRoyalActive: 'PASS ACTIF',
+          seasonRoyalActiveShort: 'PASS ACTIF',
+          seasonMissionsTitle: 'MISSIONS SAISON',
           seasonBonusTag: 'BONUS',
-          seasonPassRewardClaimed: (lvl, royal) => `${royal ? 'ROYAL' : 'GRATUIT'} PALIER ${lvl}`,
+          seasonPassRewardClaimed: (lvl, royal) => `${royal ? 'PASS' : 'GRATUIT'} PALIER ${lvl}`,
           seasonMilestone10: '100G · Invocation',
           seasonMilestone20: '180G · Élixir',
-          seasonMilestone30: '300G · Élixir',
+          seasonMilestone30: '2 Skins · 300G',
+          seasonActivateBtn: 'ACTIVER LE PASS',
+          seasonClaimAllBtn: 'TOUT RÉCUPÉRER',
+          seasonClaimBtn: 'PRENDRE',
+          seasonLevelWord: 'NIVEAU',
+          seasonGoldWord: 'OR',
+          seasonSummonWord: 'INVOCATION',
+          seasonWord: 'SAISON',
+          seasonBuyBtn: 'ACHETER PASS',
+          seasonTimeLeft: (d) => `Restant : ${d} j`,
+          costumeBadgeWord: 'TENUE',
+          costumeSectionTitle: 'COSTUMES',
+          costumeNonStackNote: 'Seul le bonus du costume équipé est actif (non cumulable).',
+          costumeClassicTag: 'CLASSIQUE',
+          costumeRoyalTag: 'PASS SAISON',
+          costumeEquipBtn: 'ÉQUIPER',
+          costumeEquippedBtn: 'ÉQUIPÉ',
+          costumeLockedBtn: 'PALIER 30',
+          costumeLockedBtn15: 'PASS SAISON PALIER 15',
+          costumeStatBadge: (a, d) => `+${a}% ATK · +${d}% DEF`,
+          costumeNoBonus: 'Apparence de base',
+          costumeLockedToast: 'À récupérer au palier 15 (Helaine) et 30 (Prince Ban) du Pass Saison !',
+          costumeEquippedToast: (n) => `${n} équipé !`,
+          costumeRevealKicker: 'PASS SAISON · PALIER 30',
+          costumeRevealTitle: 'COSTUMES SIGNATURE DÉBLOQUÉS !',
+          costumeRevealSub: 'Helaine Gardienne & Prince Ban (+5% ATK · +5% DEF)',
+          costumeBundleTag: '2 SKINS',
+          costumeAdminUnlock: 'DÉBLOQUER',
+          costumeNames: {
+            helaine: { default: 'Helaine', forest_guardian: 'Helaine Gardienne' },
+            ban: { default: 'Ban', prince: 'Prince Ban' }
+          },
           seasonMissionLabel: (m, t) => {
             if (m.type === 'blocks') return `Placer ${fmtNum(m.target)} blocs`;
             if (m.type === 'lines') return `Effacer ${fmtNum(m.target)} lignes`;
@@ -2367,7 +2609,9 @@
         helaine: new Image(),
         ban: new Image(),
         helaineEmpty: new Image(),
-        banEmpty: new Image()
+        banEmpty: new Image(),
+        helaine_forest: new Image(),
+        ban_prince: new Image()
       };
 
       // Preloaded dragon card images for shoulder companion swap across Baby/Young/Adult
@@ -2466,6 +2710,8 @@
         heroEggImages.ban.src = HEROES.ban.eggImg;
         heroEggImages.helaineEmpty.src = './assets/game/helaine_empty_shoulder.webp';
         heroEggImages.banEmpty.src = './assets/game/ban_empty_shoulder.webp';
+        heroEggImages.helaine_forest.src = './assets/game/costumes/helaine_forest_egg.webp';
+        heroEggImages.ban_prince.src = './assets/game/costumes/ban_prince_egg.webp';
         Object.keys(dragonPerchMeta).forEach((id) => ensurePerchImg(id));
 
         PETS.forEach((p) => {
@@ -2509,6 +2755,8 @@
         addIfReady(heroEggImages.ban, HEROES.ban.eggImg);
         addIfReady(heroEggImages.helaineEmpty, './assets/game/helaine_empty_shoulder.webp');
         addIfReady(heroEggImages.banEmpty, './assets/game/ban_empty_shoulder.webp');
+        addIfReady(heroEggImages.helaine_forest, './assets/game/costumes/helaine_forest_egg.webp');
+        addIfReady(heroEggImages.ban_prince, './assets/game/costumes/ban_prince_egg.webp');
 
         Object.keys(dragonPerchMeta).forEach((id) => {
           const im = ensurePerchImg(id);

@@ -427,6 +427,7 @@
 
     .detail-stats {
       flex: 1;
+      min-width: 0;
       display: flex;
       flex-direction: column;
       gap: 5px;
@@ -747,20 +748,146 @@
     #heroOverlay .hero-modal-body::-webkit-scrollbar { width: 4px; }
     #heroOverlay .hero-modal-body::-webkit-scrollbar-track { background: rgba(8, 12, 20, 0.25); }
 
+    #heroOverlay .detail-top {
+      align-items: flex-start;
+    }
+
+    #heroOverlay .detail-name {
+      white-space: normal;
+      overflow-wrap: break-word;
+      font-size: clamp(12.5px, 3.7vw, 17px) !important;
+      letter-spacing: 0.02em;
+      line-height: 1.15;
+    }
+
     #heroOverlay .hero-art-frame {
       width: 104px;
       flex-shrink: 0;
       border-radius: 14px;
       overflow: hidden;
       background: #080b18;
-      aspect-ratio: 3 / 4;
+      aspect-ratio: 1 / 1;
+      cursor: zoom-in;
+      transition: transform 0.14s ease;
+    }
+
+    #heroOverlay .hero-art-frame:active {
+      transform: scale(0.96);
     }
 
     #heroOverlay .hero-art-frame img {
       width: 100%;
       height: 100%;
       object-fit: cover;
+      object-position: top center;
       display: block;
+    }
+
+    .hero-portrait-lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(4, 7, 16, 0.94);
+      backdrop-filter: blur(8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      cursor: zoom-out;
+    }
+
+    .hero-portrait-lightbox[data-cos-theme="forest_guardian"] {
+      background: radial-gradient(circle at 50% 48%, rgba(16, 68, 52, 0.72) 0%, rgba(5, 16, 16, 0.95) 68%, rgba(3, 8, 10, 0.97) 100%);
+    }
+
+    .hero-portrait-lightbox[data-cos-theme="prince"] {
+      background: radial-gradient(circle at 50% 48%, rgba(84, 22, 24, 0.72) 0%, rgba(18, 7, 10, 0.95) 68%, rgba(8, 4, 7, 0.97) 100%);
+    }
+
+    .hero-portrait-lightbox.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .hero-lightbox-stage {
+      position: relative;
+      container-type: inline-size;
+      width: min(calc(100vw - 36px), calc((100vh - 36px) * 0.74667), 460px);
+      aspect-ratio: 896 / 1200;
+      max-height: calc(100vh - 36px);
+      border-radius: 16px;
+      transform: scale(0.96);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .hero-portrait-lightbox.active .hero-lightbox-stage {
+      transform: scale(1);
+    }
+
+    .hero-lightbox-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      border-radius: 16px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78), 0 0 0 1.5px rgba(255, 224, 130, 0.35);
+    }
+
+    .hero-portrait-lightbox[data-cos-theme="forest_guardian"] .hero-lightbox-img {
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.82), 0 0 42px rgba(42, 214, 128, 0.26), 0 0 0 1.5px rgba(132, 238, 174, 0.44);
+    }
+
+    .hero-portrait-lightbox[data-cos-theme="prince"] .hero-lightbox-img {
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.82), 0 0 42px rgba(242, 72, 58, 0.28), 0 0 0 1.5px rgba(255, 168, 108, 0.44);
+    }
+
+    .hero-lightbox-nameplate {
+      display: none;
+      position: absolute;
+      left: 25.4%;
+      right: 25.4%;
+      top: 87.3%;
+      height: 6.2%;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      user-select: none;
+      z-index: 2;
+    }
+
+    .hero-lightbox-stage.has-nameplate .hero-lightbox-nameplate {
+      display: flex;
+    }
+
+    .hero-lightbox-nameplate > span {
+      font-family: "Cinzel", Georgia, serif;
+      font-size: clamp(9.5px, var(--np-cqw, 3.6cqw), 26px);
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      padding: 0 2px;
+      background: linear-gradient(180deg, #fff6c9 0%, #f7d56e 48%, #c98f2e 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 1px 0 rgba(52, 24, 2, 0.96)) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.92));
+    }
+    .hero-lightbox-nameplate > span span[lang="en"] {
+      display: inline;
+      font: inherit;
+      letter-spacing: inherit;
+      line-height: inherit;
+      padding: 0;
+      margin: 0;
+      background: none;
+      -webkit-background-clip: initial;
+      background-clip: initial;
+      -webkit-text-fill-color: inherit;
+      filter: none;
     }
 
     .album-team-mark {
@@ -1383,10 +1510,11 @@
       text-shadow: 0 2px 6px rgba(0, 0, 0, 0.96);
     }
     .market-gold-readout img {
-      width: 22px;
-      height: 22px;
+      width: 24px;
+      height: 24px;
       object-fit: contain;
-      filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.75));
+      mix-blend-mode: screen;
+      background: transparent;
     }
     .market-scroll-body {
       flex: 1;
@@ -1645,10 +1773,11 @@
       cursor: not-allowed;
     }
     .shop-food-card .sfp-coin {
-      width: 15px;
-      height: 15px;
+      width: 17px;
+      height: 17px;
       object-fit: contain;
-      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.65));
+      mix-blend-mode: screen;
+      background: transparent;
     }
     .shop-food-card.ad .sfp {
       width: auto;
@@ -1707,6 +1836,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 10px;
       padding: 10px 12px;
       border-radius: 12px;
       background: rgba(255, 255, 255, 0.05);
@@ -1785,18 +1915,27 @@
       display: flex;
       align-items: center;
       gap: 10px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .hero-switch-row > div {
+      min-width: 0;
     }
 
     .hero-mini-thumb {
       width: 42px;
       height: 42px;
+      flex-shrink: 0;
       border-radius: 10px;
       object-fit: cover;
       border: 1.5px solid #ffe066;
     }
 
     .change-hero-btn {
-      padding: 8px 12px;
+      flex-shrink: 0;
+      white-space: nowrap;
+      padding: 8px 11px;
       border-radius: 10px;
       border: 1px solid rgba(255, 224, 120, 0.55);
       background: linear-gradient(180deg, #324385 0%, #1a234d 100%);
@@ -1906,10 +2045,11 @@
     }
 
     .promo-crest img {
-      width: 44px;
-      height: 44px;
+      width: 46px;
+      height: 46px;
       object-fit: contain;
-      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.65));
+      mix-blend-mode: screen;
+      background: transparent;
     }
 
     .promo-sub-copy {

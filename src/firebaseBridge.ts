@@ -892,7 +892,7 @@ async function submitWeeklyScore(rawScore: number, rawHero?: string): Promise<bo
   }
 }
 
-async function recordWeeklyArenaResult(win: boolean, rawHero?: string): Promise<WeeklyArenaSubmitResult> {
+async function recordWeeklyArenaResult(win: boolean, rawHero?: string, rawPoints?: number): Promise<WeeklyArenaSubmitResult> {
   const weekId = getCurrentWeekId();
   const dayKey = getCurrentDayKey();
   const user = auth.currentUser;
@@ -906,7 +906,7 @@ async function recordWeeklyArenaResult(win: boolean, rawHero?: string): Promise<
 
   const hero: 'helaine' | 'ban' = rawHero === 'ban' ? 'ban' : 'helaine';
   const entryRef = doc(db, 'weeklyLeaderboards', weekId, 'arena', user.uid);
-  const deltaPoints = win ? 100 : 20;
+  const deltaPoints = win ? clampInt(rawPoints, 0, 500, 10) : 0;
 
   try {
     await ensureUserProfile(user);

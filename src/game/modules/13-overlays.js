@@ -94,9 +94,11 @@
         questsCloseBtn: document.getElementById('questsCloseBtn'),
         qTabDailyBtn: document.getElementById('qTabDailyBtn'),
         qTabSeasonBtn: document.getElementById('qTabSeasonBtn'),
-        qTabBadgesBtn: document.getElementById('qTabBadgesBtn'),
         qDailyPane: document.getElementById('qDailyPane'),
         qSeasonPane: document.getElementById('qSeasonPane'),
+        badgesOverlay: document.getElementById('badgesOverlay'),
+        badgesTitle: document.getElementById('badgesTitle'),
+        badgesCloseBtn: document.getElementById('badgesCloseBtn'),
         qBadgesPane: document.getElementById('qBadgesPane'),
         rankingOverlay: document.getElementById('rankingOverlay'),
         rankTitle: document.getElementById('rankTitle'),
@@ -209,12 +211,25 @@
       let suppressClickAfterCanvasOpen = false;
       let suppressClickUntil = 0;
       let clearSuppressTimer = null;
+      let suppressSafetyTimer = null;
+
+      function clearGhostClickShield() {
+        suppressClickAfterCanvasOpen = false;
+        suppressClickUntil = 0;
+        if (clearSuppressTimer) { clearTimeout(clearSuppressTimer); clearSuppressTimer = null; }
+        if (suppressSafetyTimer) { clearTimeout(suppressSafetyTimer); suppressSafetyTimer = null; }
+      }
 
       function markCanvasOverlayOpened() {
         overlayOpenedAt = performance.now();
         suppressClickAfterCanvasOpen = true;
         suppressClickUntil = overlayOpenedAt + 380;
         if (clearSuppressTimer) { clearTimeout(clearSuppressTimer); clearSuppressTimer = null; }
+        if (suppressSafetyTimer) clearTimeout(suppressSafetyTimer);
+        suppressSafetyTimer = setTimeout(() => {
+          suppressClickAfterCanvasOpen = false;
+          suppressSafetyTimer = null;
+        }, 700);
       }
 
       function markOverlayOpened() {
@@ -243,6 +258,10 @@
 
       document.addEventListener('click', (e) => {
         if (suppressClickAfterCanvasOpen || performance.now() < suppressClickUntil) {
+          const tgt = e.target;
+          if (tgt && typeof tgt.closest === 'function' && tgt.closest('#heroEnterBtn, #pickHelaineBtn, #pickBanBtn, #heroSelectScreen .hero-enter-btn')) {
+            return;
+          }
           e.preventDefault();
           e.stopPropagation();
           e.stopImmediatePropagation();
@@ -344,7 +363,7 @@
         if (dom.questsTitle) dom.questsTitle.textContent = t.questsTitle;
         if (dom.qTabDailyBtn) dom.qTabDailyBtn.textContent = t.questTabs.daily;
         if (dom.qTabSeasonBtn) dom.qTabSeasonBtn.textContent = t.questTabs.season;
-        if (dom.qTabBadgesBtn) dom.qTabBadgesBtn.textContent = t.questTabs.badges;
+        if (dom.badgesTitle) dom.badgesTitle.textContent = t.badgesTitle;
         if (dom.heroBackBtn) dom.heroBackBtn.textContent = `← ${t.backBtn}`;
         if (dom.heroEnterHint) dom.heroEnterHint.textContent = t.enterGameHint;
         if (dom.switchAccountBtn) dom.switchAccountBtn.textContent = t.switchAccount;
@@ -423,6 +442,7 @@
       function setScreen(screenName) {
         const nextScreen = VALID_SCREENS.has(screenName) ? screenName : 'TITLE';
         state.screen = nextScreen;
+        clearGhostClickShield();
         dom.titleScreen.classList.toggle('active', nextScreen === 'TITLE');
         if (nextScreen === 'TITLE' && typeof layoutTitlePlayHotspot === 'function') layoutTitlePlayHotspot();
         if (nextScreen === 'TITLE' && dom.titleSignInBtn) {
@@ -599,7 +619,7 @@
             <span class="hero-role-kicker">${role}</span>
           </div>
           <div class="hero-name-row">
-            <span class="hero-card-name">${hero.name.toUpperCase()}</span>
+            <span class="hero-card-name" lang="en">${hero.name.toLocaleUpperCase('en-US')}</span>
             <span class="hero-card-lv">Lv. ${lv}</span>
           </div>
           <div class="hero-card-xp"><div class="hero-card-xp-fill" style="width:${xpPct}%"></div></div>
@@ -629,16 +649,19 @@
       }
 
       function renderHeroSelectCards() {
-        if (dom.helaineCardMeta) dom.helaineCardMeta.innerHTML = buildHeroCardDossierHtml('helaine');
-        if (dom.banCardMeta) dom.banCardMeta.innerHTML = buildHeroCardDossierHtml('ban');
         const activeDraft = state.heroDraftId;
         if (dom.pickHelaineBtn) dom.pickHelaineBtn.classList.toggle('selected', activeDraft === 'helaine');
         if (dom.pickBanBtn) dom.pickBanBtn.classList.toggle('selected', activeDraft === 'ban');
         const cardsWrap = dom.pickHelaineBtn && dom.pickHelaineBtn.parentElement;
         if (cardsWrap) cardsWrap.classList.toggle('has-selection', Boolean(activeDraft));
-        if (dom.heroEnterBtn) dom.heroEnterBtn.disabled = !activeDraft;
+        if (dom.heroEnterBtn) {
+          dom.heroEnterBtn.disabled = !activeDraft;
+          if (activeDraft) dom.heroEnterBtn.removeAttribute('disabled');
+        }
         if (dom.heroEnterHint) dom.heroEnterHint.style.display = activeDraft ? 'none' : 'block';
         if (dom.heroBackBtn) dom.heroBackBtn.classList.toggle('show', state.heroSelectOrigin !== 'POST_INTRO');
+        if (dom.helaineCardMeta) dom.helaineCardMeta.innerHTML = buildHeroCardDossierHtml('helaine');
+        if (dom.banCardMeta) dom.banCardMeta.innerHTML = buildHeroCardDossierHtml('ban');
       }
 
       function syncAuthScreenUI() {
@@ -681,7 +704,7 @@
             const hero = HEROES[state.selectedHero];
             const info = getHeroEntryForSelect(state.selectedHero);
             dom.authSelectedSummary.style.display = 'flex';
-            if (dom.authHeroThumb) dom.authHeroThumb.src = hero.eggImg;
+            if (dom.authHeroThumb) dom.authHeroThumb.src = (typeof getHeroDisplayImg === 'function' ? getHeroDisplayImg(state.selectedHero) : hero.eggImg);
             if (dom.authHeroLabel) dom.authHeroLabel.textContent = `${hero.name} · Lv. ${info.lv} · CP ${info.stats.cp}`;
           } else {
             dom.authSelectedSummary.style.display = 'none';
@@ -801,7 +824,7 @@
         }
         if (dom.nickHeroBg) dom.nickHeroBg.src = hero.cardImg;
         if (dom.nickHeroAvatar) dom.nickHeroAvatar.src = hero.cardImg;
-        if (dom.nickSpeaker) dom.nickSpeaker.textContent = hero.name.toUpperCase();
+        if (dom.nickSpeaker) dom.nickSpeaker.textContent = hero.name.toLocaleUpperCase('en-US');
         if (dom.nickDialogue) dom.nickDialogue.textContent = `"${getCurrentNickDialogueText(isBan, nickDialogueIdx)}"`;
         if (dom.nickInput) dom.nickInput.placeholder = t.nickPlaceholder;
         if (dom.nickRandomBtn) {
@@ -894,6 +917,7 @@
           state.heroExp = Math.max(0, Math.floor(Number(targetEntry.exp) || 0));
           state.heroAlloc = normalizeAlloc(targetEntry.alloc, HERO_STAT_SOFT_CAP);
         }
+        if (!state.stats || typeof state.stats !== 'object') state.stats = {};
         if (!state.stats.heroMaxLevels) state.stats.heroMaxLevels = { helaine: 1, ban: 1 };
         state.stats.heroMaxLevels[chosen] = Math.max(Number(state.stats.heroMaxLevels[chosen]) || 1, state.heroLevel);
         state.heroConfirmedV6 = true;
@@ -1233,19 +1257,66 @@
 
       function renderHeroTab() {
         const t = tr();
+        if (typeof syncOwnedCostumesFromRoyalPass === 'function') syncOwnedCostumesFromRoyalPass();
         const heroId = state.selectedHero === 'ban' ? 'ban' : 'helaine';
         const hero = HEROES[heroId];
+        const activeCos = (typeof getActiveHeroCostume === 'function') ? getActiveHeroCostume(heroId) : null;
+        const heroImgSrc = (activeCos && !activeCos.isDefault && activeCos.cardImg)
+          ? activeCos.cardImg
+          : ((typeof getHeroDisplayImg === 'function') ? getHeroDisplayImg(heroId) : hero.eggImg);
+        const cosList = (typeof getHeroCostumeList === 'function') ? getHeroCostumeList(heroId) : [];
         const hStats = computeHeroStats(heroId, state.heroLevel, state.heroAlloc);
         const availPts = getHeroAvailablePoints();
         const spentPts = getSpentPoints(hStats.alloc);
         const nextExp = state.heroLevel >= 100 ? 0 : getHeroExpToNext(state.heroLevel);
         const pct = state.heroLevel >= 100 ? 100 : Math.min(100, Math.round((state.heroExp / Math.max(1, nextExp)) * 100));
+        const activeCosName = (activeCos && !activeCos.isDefault && t.costumeNames && t.costumeNames[heroId] && t.costumeNames[heroId][activeCos.id])
+          ? t.costumeNames[heroId][activeCos.id]
+          : hero.name;
+
+        // Eagerly warm active hero's costume images in memory to eliminate any blank frame on switch
+        cosList.forEach((c) => {
+          [c.cardImg, c.showcaseImg, c.avatarImg].forEach((u) => {
+            if (!u) return;
+            const im = new Image();
+            im.decoding = 'sync';
+            im.src = u;
+          });
+        });
+
+        const costumeCardsHtml = cosList.map((cos) => {
+          const owned = typeof isHeroCostumeOwned === 'function' ? isHeroCostumeOwned(heroId, cos.id) : cos.isDefault;
+          const equipped = activeCos ? activeCos.id === cos.id : cos.isDefault;
+          const cName = (t.costumeNames && t.costumeNames[heroId] && t.costumeNames[heroId][cos.id]) || hero.name;
+          const statLine = (cos.atkPct > 0 || cos.defPct > 0)
+            ? t.costumeStatBadge(Math.round(cos.atkPct * 100), Math.round(cos.defPct * 100))
+            : t.costumeNoBonus;
+          const tagTxt = cos.isDefault ? t.costumeClassicTag : t.costumeRoyalTag;
+          const btnTxt = equipped ? t.costumeEquippedBtn : owned ? t.costumeEquipBtn : (cos.unlockSource === 'royal_pass_15' ? (t.costumeLockedBtn15 || t.costumeLockedBtn) : t.costumeLockedBtn);
+          const thumbSrc = cos.showcaseImg || cos.cardImg || cos.eggImg;
+          return `
+            <div class="cos-card ${equipped ? 'is-equipped' : ''} ${!owned ? 'is-locked' : ''} ${cos.isDefault ? 'is-classic' : 'is-royal'}">
+              <img class="cos-full-art" src="${thumbSrc}" alt="${cName}" loading="eager" decoding="sync" referrerpolicy="no-referrer" />
+              <div class="cos-scrim" aria-hidden="true"></div>
+              <span class="cos-rarity-tag ${cos.isDefault ? 'classic' : 'royal'}">${tagTxt}</span>
+              ${!owned ? `<span class="cos-lock-pill">${qfSvg('lock', 12)}</span>` : ''}
+              ${equipped ? `<span class="cos-eq-check">${qfSvg('check', 12)}</span>` : ''}
+              <div class="cos-meta">
+                <div class="cos-name">${wrapHeroNameLang(cName)}</div>
+                <div class="cos-stat ${cos.atkPct > 0 ? 'has-bonus' : ''}">${statLine}</div>
+                <button class="cos-btn ${equipped ? 'equipped' : owned ? 'equip' : 'locked'}" type="button" data-cos-id="${cos.id}">
+                  ${btnTxt}
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
 
         if (dom.heroModalPanel) {
           dom.heroModalPanel.classList.toggle('hero-theme-ban', heroId === 'ban');
           dom.heroModalPanel.classList.toggle('hero-theme-helaine', heroId !== 'ban');
         }
-        if (dom.heroModalTitle) dom.heroModalTitle.textContent = hero.name.toUpperCase();
+        if (dom.heroModalTitle) dom.heroModalTitle.textContent = hero.name.toLocaleUpperCase('en-US');
         if (dom.heroCrestGem) {
           dom.heroCrestGem.setAttribute('fill', heroId === 'ban' ? '#FFE14D' : '#58F0D8');
           dom.heroCrestGem.setAttribute('stroke', heroId === 'ban' ? '#FF6A33' : '#3CE6FF');
@@ -1256,15 +1327,23 @@
         target.innerHTML = `
           <div class="detail-top">
             <div class="hero-art-frame">
-              <img src="${hero.eggImg}" alt="${hero.name}" referrerpolicy="no-referrer" />
+              <img src="${heroImgSrc}" alt="${activeCosName}" loading="eager" decoding="sync" referrerpolicy="no-referrer" />
             </div>
             <div class="detail-stats">
-              <div class="detail-name" style="font-family:'Cinzel',Georgia,serif;font-size:19px;letter-spacing:0.06em;">${hero.name.toUpperCase()}</div>
+              <div class="detail-name" style="font-family:'Cinzel',Georgia,serif;">${wrapHeroNameLang(activeCosName.toLocaleUpperCase('en-US'))}</div>
               <div class="detail-sub hero-sub-accent" style="font-family:'Cinzel',Georgia,serif;font-weight:800;">LV.${state.heroLevel} / 100</div>
               <div class="detail-buff hero-role-accent">${t.heroRole[heroId]}</div>
               <div class="album-exp-bar" style="height:8px;margin-top:4px;"><div class="album-exp-fill" style="width:${pct}%"></div></div>
               <div class="setting-sub" style="margin-top:2px;">${state.heroLevel >= 100 ? t.heroMaxLevel : `${Math.floor(state.heroExp)} / ${nextExp} EXP`}</div>
             </div>
+          </div>
+
+          <div class="rpg-card hero-rpg-card cos-section-card">
+            <div class="rpg-card-head">
+              <span class="rpg-sec-title" style="font-family:'Cinzel',Georgia,serif;">${qfSvg('crown', 14)} ${t.costumeSectionTitle}</span>
+              ${state.adminUnlocked ? `<button id="heroAdminUnlockCosBtn" class="mini-act-btn gold" type="button" style="flex:0 0 auto;padding:3px 8px;">${t.costumeAdminUnlock}</button>` : ''}
+            </div>
+            <div class="cos-grid">${costumeCardsHtml}</div>
           </div>
 
           <div class="rpg-card hero-rpg-card">
@@ -1311,6 +1390,125 @@
             ` : ''}
           </div>
         `;
+
+        const heroFrame = target.querySelector('.hero-art-frame');
+        if (heroFrame) {
+          heroFrame.setAttribute('role', 'button');
+          heroFrame.setAttribute('tabindex', '0');
+          heroFrame.setAttribute('aria-label', activeCosName);
+          const openLightbox = () => {
+            const fullSrc = (activeCos && activeCos.showcaseImg) ? activeCos.showcaseImg : heroImgSrc;
+            const cosTheme = (activeCos && !activeCos.isDefault) ? activeCos.id : '';
+            const labelText = cosTheme ? activeCosName.toLocaleUpperCase('en-US') : '';
+            let lb = document.getElementById('heroPortraitLightbox');
+            if (!lb) {
+              lb = document.createElement('div');
+              lb.id = 'heroPortraitLightbox';
+              lb.className = 'hero-portrait-lightbox';
+              lb.setAttribute('role', 'dialog');
+              lb.setAttribute('aria-modal', 'true');
+              lb.innerHTML = '<div class="hero-lightbox-stage"><img class="hero-lightbox-img" alt="" decoding="sync" loading="eager" referrerpolicy="no-referrer" /><div class="hero-lightbox-nameplate" aria-hidden="true"><span></span></div></div>';
+              const closeLb = () => {
+                lb.classList.remove('active');
+                document.removeEventListener('keydown', onKey);
+              };
+              const onKey = (ev) => {
+                if (ev.key === 'Escape') closeLb();
+              };
+              lb.addEventListener('click', closeLb);
+              lb._onKey = onKey;
+              document.body.appendChild(lb);
+            }
+            const stageEl = lb.querySelector('.hero-lightbox-stage');
+            const imgEl = lb.querySelector('img');
+            const npSpan = lb.querySelector('.hero-lightbox-nameplate span');
+            if (cosTheme) {
+              lb.setAttribute('data-cos-theme', cosTheme);
+            } else {
+              lb.removeAttribute('data-cos-theme');
+            }
+            if (stageEl) {
+              stageEl.classList.toggle('has-nameplate', Boolean(labelText));
+              if (labelText) {
+                const len = labelText.length;
+                const npCqw = len <= 10 ? 4.75 : len <= 13 ? 4.0 : len <= 15 ? 3.45 : len <= 17 ? 3.15 : 2.85;
+                stageEl.style.setProperty('--np-cqw', npCqw + 'cqw');
+              } else {
+                stageEl.style.removeProperty('--np-cqw');
+              }
+            }
+            if (imgEl) {
+              imgEl.src = fullSrc;
+              imgEl.alt = activeCosName;
+            }
+            if (npSpan) {
+              npSpan.innerHTML = wrapHeroNameLang(labelText);
+            }
+            requestAnimationFrame(() => lb.classList.add('active'));
+            if (lb._onKey) document.addEventListener('keydown', lb._onKey);
+            sound.playPickup();
+          };
+          heroFrame.addEventListener('click', openLightbox);
+          heroFrame.addEventListener('keydown', (ev) => {
+            if (ev.key === 'Enter' || ev.key === ' ') {
+              ev.preventDefault();
+              openLightbox();
+            }
+          });
+        }
+
+        target.querySelectorAll('[data-cos-id]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const cosId = btn.getAttribute('data-cos-id');
+            if (!cosId) return;
+            const owned = isHeroCostumeOwned(heroId, cosId);
+            if (!owned) {
+              sound.playInvalid();
+              showToast(t.costumeRoyalTag, t.costumeLockedToast);
+              return;
+            }
+            if (!state.equippedCostumes || typeof state.equippedCostumes !== 'object') {
+              state.equippedCostumes = { helaine: 'default', ban: 'default' };
+            }
+            if (state.equippedCostumes[heroId] === cosId) return;
+            state.equippedCostumes[heroId] = cosId;
+            saveProgress();
+            sound.playCoin();
+            haptic([16, 10, 22]);
+            const cName = (t.costumeNames && t.costumeNames[heroId] && t.costumeNames[heroId][cosId]) || hero.name;
+            showToast(t.costumeSectionTitle, t.costumeEquippedToast(cName));
+            if (typeof syncSettingsUI === 'function') syncSettingsUI();
+            if (dom.qSeasonPane) {
+              if (typeof getRoyalPassThemeKey === 'function') {
+                const nextRpTheme = getRoyalPassThemeKey();
+                const liveRpShell = dom.qSeasonPane.querySelector('.rp-shell');
+                if (liveRpShell) liveRpShell.setAttribute('data-rp-theme', nextRpTheme);
+                const liveRpMissions = dom.qSeasonPane.querySelector('.rp-missions-wrap');
+                if (liveRpMissions) liveRpMissions.setAttribute('data-rp-theme', nextRpTheme);
+              }
+              if (dom.questsOverlay && dom.questsOverlay.classList.contains('active')) {
+                try { renderQuestsOverlay(); } catch (_) {}
+              }
+            }
+            renderHeroTab();
+          });
+        });
+
+        const admCosBtn = document.getElementById('heroAdminUnlockCosBtn');
+        if (admCosBtn) {
+          admCosBtn.addEventListener('click', () => {
+            if (!state.ownedCostumes || typeof state.ownedCostumes !== 'object') {
+              state.ownedCostumes = { helaine: { default: true }, ban: { default: true } };
+            }
+            state.ownedCostumes.helaine.forest_guardian = true;
+            state.ownedCostumes.ban.prince = true;
+            saveProgress();
+            sound.playCoin();
+            haptic([20, 12, 26]);
+            renderHeroTab();
+            openCostumeRewardReveal(0);
+          });
+        }
 
         target.querySelectorAll('[data-hstat-stat]').forEach((btn) => {
           btn.addEventListener('click', () => {
@@ -1405,9 +1603,9 @@
               <span class="cp-badge">${t.teamTotalCp(fmtNum(totalCp))}</span>
             </div>
             <div class="team-hero-banner ${isDef ? 'def' : 'atk'}">
-              <img src="${hero.eggImg}" alt="${hero.name}" referrerpolicy="no-referrer" />
+              <img src="${(typeof getHeroDisplayImg === 'function' ? getHeroDisplayImg(heroId) : hero.eggImg)}" alt="${hero.name}" referrerpolicy="no-referrer" />
               <div style="flex:1;min-width:0;">
-                <div style="font-family:'Cinzel',Georgia,serif;font-size:13px;font-weight:900;color:${isDef ? '#b8f0ff' : '#ffe68c'};">${hero.name.toUpperCase()} · LV.${state.heroLevel}</div>
+                <div style="font-family:'Cinzel',Georgia,serif;font-size:13px;font-weight:900;color:${isDef ? '#b8f0ff' : '#ffe68c'};">${hero.name.toLocaleUpperCase('en-US')} · LV.${state.heroLevel}</div>
                 <div style="font-size:9.5px;color:#b8d6ff;font-weight:700;">${t.heroRole[heroId]}</div>
                 <div style="font-size:9px;color:#eef4ff;font-weight:800;margin-top:2px;">
                   <span style="${hStats.synergyActive && hStats.synergyStat === 'hp' ? 'color:#7ef5b4;' : ''}">${t.statNames.hp} ${hStats.hp}</span> ·
@@ -1504,7 +1702,7 @@
         const t = tr();
         const hId = state.selectedHero === 'ban' ? 'ban' : 'helaine';
         const hero = HEROES[hId];
-        dom.settingsHeroThumb.src = hero.eggImg;
+        dom.settingsHeroThumb.src = (typeof getHeroDisplayImg === 'function' ? getHeroDisplayImg(hId) : hero.eggImg);
         dom.settingsHeroName.textContent = hero.name;
         dom.settingsHeroBuff.textContent = `${hId === 'ban' ? t.banBuff : t.helaineBuff} (+10% EXP)`;
 
@@ -1953,7 +2151,7 @@
           bg: './assets/game/packs/bg_welcome.jpg',
           cardArt: './assets/game/packs/pack_welcome.jpg',
           contents: [
-            { img: './assets/game/dragon_coin.webp?v=3', qty: 1000, isGold: true, labelKey: 'packGoldGift', subKey: 'packGoldGiftDesc' },
+            { img: './assets/aistudio/image_78345340_7023af3c.jpg', qty: 1000, isGold: true, labelKey: 'packGoldGift', subKey: 'packGoldGiftDesc' },
             { img: './assets/game/rewards/quest_summon_egg.webp', qty: 10, labelKey: 'packSummonUnit', subKey: 'packSummonUnitDesc' },
             { img: REWARD_ART.heart_elixir, qty: 3, foodId: 'heart_elixir' },
             { img: REWARD_ART.elixir, qty: 5, foodId: 'elixir' },
@@ -2381,7 +2579,7 @@
               <span class="sfx">+${f.exp} EXP</span>
               <span class="sf-owned">${t.foodOwned(state.foods[f.id] || 0)}</span>
               <span class="sfl ${rem <= 0 ? 'empty' : ''}">${t.foodLeftToday(rem, f.dailyLimit)}</span>
-              <button class="sfp" type="button" ${rem <= 0 ? 'disabled' : ''}><img class="sfp-coin" src="./assets/game/dragon_coin.webp?v=3" alt="" referrerpolicy="no-referrer" />${f.cost}</button>
+              <button class="sfp" type="button" ${rem <= 0 ? 'disabled' : ''}><img class="sfp-coin" src="./assets/aistudio/image_78345340_7023af3c.jpg" alt="" referrerpolicy="no-referrer" />${f.cost}</button>
             `;
             const buyBtn = card.querySelector('.sfp');
             if (buyBtn) {
@@ -2778,7 +2976,7 @@
           showRewardRevealStep(rrIdx);
         } else {
           const ov = document.getElementById('rewardRevealOverlay');
-          if (ov) ov.classList.remove('active', 'is-ready');
+          if (ov) ov.classList.remove('active', 'is-ready', 'is-costume-showcase');
           rrQueue = [];
           rrIdx = 0;
           renderQuestsOverlay();
@@ -2822,12 +3020,54 @@
           card.style.animation = '';
         }
         const artFrame = document.getElementById('rrArtFrame');
+        const nameplateEl = document.getElementById('rrNameplate');
+        const nameplateSpan = nameplateEl ? nameplateEl.querySelector('span') : null;
+        const costumeBanner = document.getElementById('rrCostumeBanner');
+        const isCostumeStep = step.kind === 'costume';
+        ov.classList.toggle('is-costume-showcase', isCostumeStep);
+        ov.setAttribute('data-rr-kind', isCostumeStep ? 'costume' : (step.isGold ? 'gold' : (step.kind || 'gold')));
+        if (isCostumeStep && step.cosTheme) {
+          ov.setAttribute('data-cos-theme', step.cosTheme);
+        } else {
+          ov.removeAttribute('data-cos-theme');
+        }
         if (artFrame) {
           artFrame.className = 'rr-art-frame';
           void artFrame.offsetWidth;
-          if (step.kind === 'food') artFrame.classList.add('is-food');
-          else if (step.kind === 'elixir') artFrame.classList.add('is-elixir');
-          else if (step.kind === 'summon') artFrame.classList.add('is-summon');
+          if (isCostumeStep) {
+            artFrame.classList.add('is-costume');
+            const npText = (step.label || '').trim();
+            if (npText) {
+              artFrame.classList.add('has-nameplate');
+              const len = npText.length;
+              const npCqw = len <= 10 ? 4.75 : len <= 13 ? 4.0 : len <= 15 ? 3.45 : len <= 17 ? 3.15 : 2.85;
+              artFrame.style.setProperty('--np-cqw', npCqw + 'cqw');
+              if (nameplateSpan) nameplateSpan.innerHTML = wrapHeroNameLang(npText);
+            } else {
+              artFrame.style.removeProperty('--np-cqw');
+              if (nameplateSpan) nameplateSpan.textContent = '';
+            }
+          } else {
+            artFrame.style.removeProperty('--np-cqw');
+            if (nameplateSpan) nameplateSpan.textContent = '';
+            if (step.isGold) artFrame.classList.add('is-gold');
+            else if (step.kind === 'food') artFrame.classList.add('is-food');
+            else if (step.kind === 'elixir') artFrame.classList.add('is-elixir');
+            else if (step.kind === 'summon') artFrame.classList.add('is-summon');
+          }
+        }
+        if (costumeBanner) {
+          if (isCostumeStep) {
+            const lang = (typeof state !== 'undefined' && state && state.lang) ? state.lang : 'tr';
+            costumeBanner.textContent = lang === 'en' ? 'NEW COSTUME UNLOCKED!'
+              : lang === 'de' ? 'NEUES KOSTÜM FREIGESCHALTET!'
+                : lang === 'fr' ? 'NOUVEAU COSTUME DÉBLOQUÉ !'
+                  : 'YENİ KOSTÜM KAZANILDI!';
+            costumeBanner.hidden = false;
+          } else {
+            costumeBanner.hidden = true;
+            costumeBanner.textContent = '';
+          }
         }
         if (kicker) kicker.textContent = step.kicker || '';
         img.src = step.img;
@@ -2889,12 +3129,12 @@
           rrCountRaf = requestAnimationFrame(tick);
         } else {
           valEl.className = 'rr-value';
-          valEl.textContent = step.label;
-          if (step.kind === 'summon') sound.playEggHatchReveal();
+          valEl.innerHTML = wrapHeroNameLang(step.label);
+          if (step.kind === 'summon' || step.kind === 'costume') sound.playEggHatchReveal();
           else if (step.kind === 'elixir') sound.playElixirReward();
           else if (step.kind === 'food') sound.playFoodReward();
           else sound.playCoin();
-          const readyDelay = step.kind === 'summon' ? 1550 : 340;
+          const readyDelay = step.kind === 'summon' ? 1450 : step.kind === 'costume' ? 520 : 320;
           rrReadyTimer = setTimeout(() => {
             rrReadyTimer = 0;
             setRewardRevealReady(true, isLast);
@@ -2919,7 +3159,7 @@
           const f = FOOD_MAP[entry.foodId];
           queue.push({
             kicker,
-            kind: entry.foodId === 'elixir' ? 'elixir' : 'food',
+            kind: (entry.foodId === 'elixir' || entry.foodId === 'heart_elixir') ? 'elixir' : 'food',
             img: f.img,
             label: `×${entry.foodQty} ${t.foodNames[entry.foodId]}`,
             sub: `+${f.exp * entry.foodQty} EXP`
@@ -2951,13 +3191,20 @@
         showRewardRevealStep(0);
       }
 
-      function grantStreakDayReward(entry, isRetroactive = false) {
+      const SERVER_TIME_ERR_COPY = {
+        tr: { title: 'SUNUCU SAATİ DOĞRULANAMADI', sub: 'Yeni gün ödülü için internet bağlantını kontrol et.' },
+        en: { title: 'SERVER TIME UNVERIFIED', sub: 'Check your connection to claim daily rewards.' },
+        de: { title: 'SERVERZEIT NICHT VERIFIZIERT', sub: 'Prüfe deine Verbindung für tägliche Belohnungen.' },
+        fr: { title: 'HEURE SERVEUR NON VÉRIFIÉE', sub: 'Vérifiez votre connexion pour récupérer la récompense.' }
+      };
+
+      function applyStreakDayReward(entry, isRetroactive = false) {
         if (!entry) return;
         if (!state.streakClaimedDays || typeof state.streakClaimedDays !== 'object') {
           state.streakClaimedDays = {};
         }
         if (state.streakClaimedDays[entry.day]) return;
-        addGold(entry.gold);
+        if (entry.gold > 0) addGold(entry.gold);
         if (entry.foodId && entry.foodQty > 0) {
           state.foods[entry.foodId] = (state.foods[entry.foodId] || 0) + entry.foodQty;
         }
@@ -2973,6 +3220,41 @@
         haptic([20, 16, 28]);
         renderQuestsOverlay();
         openLoginRewardReveal(entry);
+      }
+
+      let streakClaimVerifying = false;
+      function grantStreakDayReward(entry, isRetroactive = false) {
+        if (!entry) return;
+        if (isRetroactive) {
+          applyStreakDayReward(entry, true);
+          return;
+        }
+        if (streakClaimVerifying) return;
+        streakClaimVerifying = true;
+        const claimBtns = document.querySelectorAll('#qDailyPane button[data-sday-today]');
+        claimBtns.forEach((b) => { b.disabled = true; });
+        const verifyPromise = typeof syncServerClock === 'function' ? syncServerClock() : Promise.resolve(false);
+        verifyPromise.then((verified) => {
+          streakClaimVerifying = false;
+          if (!verified) {
+            const msg = SERVER_TIME_ERR_COPY[state.lang] || SERVER_TIME_ERR_COPY.en;
+            showToast(msg.title, msg.sub);
+            renderQuestsOverlay();
+            return;
+          }
+          ensureDailyMeta();
+          const today = getTodayKey();
+          if (state.streakLastClaimDate === today) {
+            renderQuestsOverlay();
+            return;
+          }
+          const activeEntry = STREAK_CALENDAR[Math.max(0, Math.min(6, state.streakDay - 1))];
+          if (!activeEntry || (state.streakClaimedDays && state.streakClaimedDays[activeEntry.day])) {
+            renderQuestsOverlay();
+            return;
+          }
+          applyStreakDayReward(activeEntry, false);
+        });
       }
 
       let missedCatchupInFlight = false;
@@ -2992,36 +3274,6 @@
             });
           }, 220);
         });
-      }
-
-      function claimDailyQuest(idx) {
-        ensureDailyMeta();
-        const q = state.dailyQuests[idx];
-        if (!q || q.claimed || q.progress < q.target) return;
-        const t = tr();
-        q.claimed = true;
-        const parts = [];
-        if (q.rewardGold > 0) {
-          addGold(q.rewardGold);
-          parts.push(`+${q.rewardGold} G`);
-        }
-        if (q.rewardFood && q.rewardFood.id && q.rewardFood.qty > 0) {
-          state.foods[q.rewardFood.id] = (state.foods[q.rewardFood.id] || 0) + q.rewardFood.qty;
-          parts.push(`+${q.rewardFood.qty}× ${t.foodNames[q.rewardFood.id]}`);
-        }
-        if (q.rewardTickets > 0) {
-          state.pvpTickets = Math.min(PVP_TICKET_BONUS_CAP, (state.pvpTickets || 0) + q.rewardTickets);
-          parts.push(`+${q.rewardTickets} Ticket`);
-        }
-        if (q.rewardPassXp > 0) {
-          addSeasonXp(q.rewardPassXp);
-          parts.push(`+${q.rewardPassXp} PASS XP`);
-        }
-        saveProgress();
-        sound.playCoin();
-        haptic([18, 12, 24]);
-        showToast(t.questClaimedBtn + '!', parts.join(' · '));
-        renderQuestsOverlay();
       }
 
       function claimSeasonMission(idx) {
@@ -3044,7 +3296,8 @@
           if (name === 'revive') {
             return `<span class="qf-art-clip" style="width:${size}px;height:${size}px;" aria-hidden="true"><img src="${REWARD_ART[name]}" alt="" referrerpolicy="no-referrer" /></span>`;
           }
-          return `<img class="qf-art" src="${REWARD_ART[name]}" alt="" width="${size}" height="${size}" style="width:${size}px;height:${size}px;" referrerpolicy="no-referrer" />`;
+          const extraCls = name === 'gold' ? ' is-gold-pouch' : '';
+          return `<img class="qf-art${extraCls}" src="${REWARD_ART[name]}" alt="" width="${size}" height="${size}" style="width:${size}px;height:${size}px;" referrerpolicy="no-referrer" />`;
         }
         const s = `class="qf-svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" aria-hidden="true"`;
         switch (name) {
@@ -3072,10 +3325,223 @@
         }
       }
 
+      function openCostumeRewardReveal(goldBonus = 0, singleCostumeId = null) {
+        const t = tr();
+        const tierLabel = singleCostumeId === 'helaine_forest' ? '15' : '30';
+        const kicker = `ROYAL PASS · ${t.seasonLevelWord || 'LVL'} ${tierLabel}`;
+        const statSub = t.costumeStatBadge(5, 5);
+        const queue = [];
+        if (!singleCostumeId || singleCostumeId === 'helaine_forest') {
+          queue.push({
+            kicker,
+            kind: 'costume',
+            cosTheme: 'helaine_forest',
+            img: './assets/game/costumes/helaine_forest_full.webp?v=5',
+            label: (t.costumeNames && t.costumeNames.helaine && t.costumeNames.helaine.forest_guardian) || 'Guardian Helaine',
+            sub: statSub
+          });
+        }
+        if (!singleCostumeId || singleCostumeId === 'ban_prince') {
+          queue.push({
+            kicker,
+            kind: 'costume',
+            cosTheme: 'ban_prince',
+            img: './assets/game/costumes/ban_prince_full.webp?v=4',
+            label: (t.costumeNames && t.costumeNames.ban && t.costumeNames.ban.prince) || 'Prince Ban',
+            sub: statSub
+          });
+        }
+        if (goldBonus > 0) {
+          queue.push({
+            kicker,
+            kind: 'gold',
+            img: REWARD_ART.gold,
+            isGold: true,
+            amount: goldBonus,
+            label: `${fmtNum(goldBonus)} ${t.seasonGoldWord || 'GOLD'}`,
+            sub: ''
+          });
+        }
+        rrQueue = queue;
+        rrIdx = 0;
+        showRewardRevealStep(0);
+      }
+
+      function openPassRewardsReveal(bundles, kicker) {
+        if (!Array.isArray(bundles) || bundles.length === 0) return;
+        const t = tr();
+        const statSub = t.costumeStatBadge(5, 5);
+        let totalGold = 0;
+        let totalSummons = 0;
+        let totalTickets = 0;
+        let totalBombs = 0;
+        let totalRevives = 0;
+        const foodTotals = {};
+        const costumes = [];
+        for (const rew of bundles) {
+          if (!rew) continue;
+          if (rew.costumeId === 'helaine_forest' || rew.costumeId === 'ban_prince') {
+            if (!costumes.includes(rew.costumeId)) costumes.push(rew.costumeId);
+          }
+          if (rew.costumeBundle) {
+            if (!costumes.includes('helaine_forest')) costumes.push('helaine_forest');
+            if (!costumes.includes('ban_prince')) costumes.push('ban_prince');
+          }
+          if (rew.gold) totalGold += rew.gold;
+          if (rew.summons) totalSummons += rew.summons;
+          if (rew.tickets) totalTickets += rew.tickets;
+          if (rew.bombs) totalBombs += rew.bombs;
+          if (rew.revives) totalRevives += rew.revives;
+          if (rew.foodId && rew.qty) {
+            foodTotals[rew.foodId] = (foodTotals[rew.foodId] || 0) + rew.qty;
+          }
+        }
+        const queue = [];
+        for (const cid of costumes) {
+          const isHel = cid === 'helaine_forest';
+          queue.push({
+            kicker: `ROYAL PASS · ${t.seasonLevelWord || 'LVL'} ${isHel ? '15' : '30'}`,
+            kind: 'costume',
+            cosTheme: isHel ? 'helaine_forest' : 'ban_prince',
+            img: isHel ? './assets/game/costumes/helaine_forest_full.webp?v=5' : './assets/game/costumes/ban_prince_full.webp?v=4',
+            label: isHel
+              ? ((t.costumeNames && t.costumeNames.helaine && t.costumeNames.helaine.forest_guardian) || 'Guardian Helaine')
+              : ((t.costumeNames && t.costumeNames.ban && t.costumeNames.ban.prince) || 'Prince Ban'),
+            sub: statSub
+          });
+        }
+        if (totalGold > 0) {
+          queue.push({
+            kicker,
+            kind: 'gold',
+            img: REWARD_ART.gold,
+            isGold: true,
+            amount: totalGold,
+            label: `${fmtNum(totalGold)} ${t.seasonGoldWord || 'GOLD'}`,
+            sub: ''
+          });
+        }
+        if (totalSummons > 0) {
+          queue.push({
+            kicker,
+            kind: 'summon',
+            img: REWARD_ART.summon,
+            label: `${totalSummons}x ${t.seasonSummonWord || 'SUMMON'}`,
+            sub: ''
+          });
+        }
+        for (const fid of Object.keys(foodTotals)) {
+          const qty = foodTotals[fid];
+          if (qty <= 0) continue;
+          queue.push({
+            kicker,
+            kind: (fid === 'elixir' || fid === 'heart_elixir') ? 'elixir' : 'food',
+            img: REWARD_ART[fid] || REWARD_ART.berry,
+            label: `${qty}x ${(t.foodNames && t.foodNames[fid]) || fid}`,
+            sub: ''
+          });
+        }
+        if (totalTickets > 0) {
+          queue.push({ kicker, kind: 'food', img: REWARD_ART.ticket, label: `${totalTickets}x ARENA`, sub: '' });
+        }
+        if (totalBombs > 0) {
+          queue.push({ kicker, kind: 'elixir', img: REWARD_ART.bomb, label: `${totalBombs}x BOMB`, sub: '' });
+        }
+        if (totalRevives > 0) {
+          queue.push({ kicker, kind: 'elixir', img: REWARD_ART.revive, label: `${totalRevives}x REVIVE`, sub: '' });
+        }
+        if (queue.length === 0) return;
+        rrQueue = queue;
+        rrIdx = 0;
+        showRewardRevealStep(0);
+      }
+
+      function getRoyalPassThemeKey() {
+        const heroId = state.selectedHero === 'ban' ? 'ban' : 'helaine';
+        const cosId = getEquippedCostumeId(heroId);
+        if (heroId === 'helaine') return cosId === 'forest_guardian' ? 'helaine-forest' : 'helaine-classic';
+        return cosId === 'prince' ? 'ban-prince' : 'ban-classic';
+      }
+
+      function wrapHeroNameLang(str) {
+        const esc = String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+        return esc.replace(/(helaine)/gi, '<span lang="en">$1</span>');
+      }
+
+      function resolveEffectiveRoyalPassReward(entry, isRoyal) {
+        if (!entry) return { reward: null, isFallback: false };
+        const raw = isRoyal ? entry.royal : entry.free;
+        return { reward: raw, isFallback: false };
+      }
+
+      function getRoyalPassRewardVisual(rew, t) {
+        if (!rew) return { img: REWARD_ART.gold, qty: '', label: '', shortLabel: '', isCostume: false, isGold: false };
+        const lang = (typeof state !== 'undefined' && state && state.lang) ? state.lang : 'en';
+        if (rew.costumeId === 'helaine_forest') {
+          const name = (t.costumeNames && t.costumeNames.helaine && t.costumeNames.helaine.forest_guardian) || 'Orman Muhafızı Helaine';
+          return { img: './assets/game/costumes/helaine_forest_full.webp?v=5', qty: '', label: name, shortLabel: 'Helaine', isCostume: true, isGold: false };
+        }
+        if (rew.costumeId === 'ban_prince') {
+          const name = (t.costumeNames && t.costumeNames.ban && t.costumeNames.ban.prince) || 'Prince Ban';
+          return { img: './assets/game/costumes/ban_prince_full.webp?v=4', qty: '', label: name, shortLabel: name, isCostume: true, isGold: false };
+        }
+        if (rew.foodId && rew.qty) {
+          const art = REWARD_ART[rew.foodId] || REWARD_ART.berry;
+          const name = (t.foodNames && t.foodNames[rew.foodId]) || rew.foodId;
+          const shortMap = {
+            berry: lang === 'tr' ? 'Güveç' : lang === 'de' ? 'Eintopf' : lang === 'fr' ? 'Ragoût' : 'Stew',
+            steak: lang === 'tr' ? 'Kuyruk' : lang === 'de' ? 'Schwanz' : lang === 'fr' ? 'Queue' : 'Tail',
+            elixir: lang === 'tr' ? 'İksir' : lang === 'de' ? 'Elixier' : lang === 'fr' ? 'Élixir' : 'Elixir',
+            heart_elixir: lang === 'tr' ? 'Kalp' : lang === 'de' ? 'Herz' : lang === 'fr' ? 'Cœur' : 'Heart'
+          };
+          const shortWord = shortMap[rew.foodId] || name;
+          return { img: art, qty: `${rew.qty}x`, label: name, shortLabel: `${rew.qty}x ${shortWord}`, isCostume: false, isGold: false };
+        }
+        if (rew.summons) {
+          const sWord = lang === 'tr' ? 'Çağrı' : lang === 'de' ? 'Ruf' : lang === 'fr' ? 'Invoc.' : 'Summon';
+          return { img: REWARD_ART.summon, qty: `${rew.summons}x`, label: t.seasonSummonWord || 'SUMMON', shortLabel: `${rew.summons}x ${sWord}`, isCostume: false, isGold: false };
+        }
+        if (rew.gold) {
+          return { img: REWARD_ART.gold, qty: '', label: `${fmtNum(rew.gold)} ${t.seasonGoldWord || 'GOLD'}`, shortLabel: `${rew.gold}G`, isCostume: false, isGold: true };
+        }
+        if (rew.tickets) {
+          return { img: REWARD_ART.ticket, qty: `${rew.tickets}x`, label: 'ARENA', shortLabel: `${rew.tickets}x Arena`, isCostume: false, isGold: false };
+        }
+        if (rew.bombs) {
+          return { img: REWARD_ART.bomb, qty: `${rew.bombs}x`, label: 'BOMB', shortLabel: `${rew.bombs}x Bomb`, isCostume: false, isGold: false };
+        }
+        if (rew.revives) {
+          return { img: REWARD_ART.revive, qty: `${rew.revives}x`, label: 'REVIVE', shortLabel: `${rew.revives}x Revive`, isCostume: false, isGold: false };
+        }
+        return { img: REWARD_ART.gold, qty: '', label: '', shortLabel: '', isCostume: false, isGold: false };
+      }
+
       function formatPassRewardHtml(rew, iconSize = 18) {
         if (!rew) return '';
+        const t = tr();
         const items = [];
-        if (rew.gold) items.push(`<span class="pr-item">${qfSvg('gold', iconSize)}<span>${rew.gold}G</span></span>`);
+        if (rew.costumeId === 'helaine_forest' || rew.costumeId === 'ban_prince') {
+          const isHel = rew.costumeId === 'helaine_forest';
+          const lbl = isHel
+            ? ((t.costumeNames && t.costumeNames.helaine && t.costumeNames.helaine.forest_guardian) || 'Guardian Helaine')
+            : ((t.costumeNames && t.costumeNames.ban && t.costumeNames.ban.prince) || 'Prince Ban');
+          items.push(`<span class="pr-item">${lbl}</span>`);
+        }
+        if (rew.costumeBundle) {
+          items.push(`
+            <span class="pr-item pr-costume-bundle">
+              <span class="pr-cos-pair">
+                <img src="./assets/game/costumes/helaine_forest_avatar.webp" alt="Helaine" referrerpolicy="no-referrer" />
+                <img src="./assets/game/costumes/ban_prince_avatar.webp" alt="Ban" referrerpolicy="no-referrer" />
+              </span>
+              <span class="pr-cos-lbl">${t.costumeBundleTag || '2 SKINS'}</span>
+            </span>
+          `);
+        }
+        if (rew.gold) items.push(`<span class="pr-item">${qfSvg('gold', iconSize)}<span>${fmtNum(rew.gold)}G</span></span>`);
         if (rew.foodId && rew.qty) items.push(`<span class="pr-item">${qfSvg(rew.foodId, iconSize)}<span>×${rew.qty}</span></span>`);
         if (rew.tickets) items.push(`<span class="pr-item">${qfSvg('ticket', iconSize)}<span>×${rew.tickets}</span></span>`);
         if (rew.bombs) items.push(`<span class="pr-item">${qfSvg('bomb', iconSize)}<span>×${rew.bombs}</span></span>`);
@@ -3087,7 +3553,30 @@
       function grantPassBundle(rew) {
         const t = tr();
         const parts = [];
-        if (rew.gold) { addGold(rew.gold); parts.push(`+${rew.gold}G`); }
+        if (rew.costumeId === 'helaine_forest') {
+          if (!state.ownedCostumes || typeof state.ownedCostumes !== 'object') {
+            state.ownedCostumes = { helaine: { default: true }, ban: { default: true } };
+          }
+          if (!state.ownedCostumes.helaine) state.ownedCostumes.helaine = { default: true };
+          state.ownedCostumes.helaine.forest_guardian = true;
+          parts.push((t.costumeNames && t.costumeNames.helaine && t.costumeNames.helaine.forest_guardian) || 'Orman Muhafızı Helaine');
+        } else if (rew.costumeId === 'ban_prince') {
+          if (!state.ownedCostumes || typeof state.ownedCostumes !== 'object') {
+            state.ownedCostumes = { helaine: { default: true }, ban: { default: true } };
+          }
+          if (!state.ownedCostumes.ban) state.ownedCostumes.ban = { default: true };
+          state.ownedCostumes.ban.prince = true;
+          parts.push((t.costumeNames && t.costumeNames.ban && t.costumeNames.ban.prince) || 'Prince Ban');
+        }
+        if (rew.costumeBundle) {
+          if (!state.ownedCostumes || typeof state.ownedCostumes !== 'object') {
+            state.ownedCostumes = { helaine: { default: true }, ban: { default: true } };
+          }
+          state.ownedCostumes.helaine.forest_guardian = true;
+          state.ownedCostumes.ban.prince = true;
+          parts.push(t.costumeBundleTag || '2 SKINS');
+        }
+        if (rew.gold) { addGold(rew.gold); parts.push(`+${fmtNum(rew.gold)}G`); }
         if (rew.foodId && rew.qty) {
           state.foods[rew.foodId] = (state.foods[rew.foodId] || 0) + rew.qty;
           parts.push(`+${rew.qty}× ${t.foodNames[rew.foodId]}`);
@@ -3102,6 +3591,72 @@
         return parts;
       }
 
+      function syncOwnedCostumesFromRoyalPass() {
+        if (!state || !state.hasRoyalPass) return false;
+        let changed = false;
+        const ensureBucket = () => {
+          if (!state.ownedCostumes || typeof state.ownedCostumes !== 'object') {
+            state.ownedCostumes = { helaine: { default: true }, ban: { default: true } };
+          }
+          if (!state.ownedCostumes.helaine || typeof state.ownedCostumes.helaine !== 'object') {
+            state.ownedCostumes.helaine = { default: true };
+          }
+          if (!state.ownedCostumes.ban || typeof state.ownedCostumes.ban !== 'object') {
+            state.ownedCostumes.ban = { default: true };
+          }
+        };
+        if (state.seasonClaimedRoyal && state.seasonClaimedRoyal[15] && !(state.seasonRoyalFallback && state.seasonRoyalFallback[15])) {
+          ensureBucket();
+          if (!state.ownedCostumes.helaine.forest_guardian) {
+            state.ownedCostumes.helaine.forest_guardian = true;
+            changed = true;
+          }
+        }
+        if (state.seasonClaimedRoyal && state.seasonClaimedRoyal[30] && !(state.seasonRoyalFallback && state.seasonRoyalFallback[30])) {
+          ensureBucket();
+          if (!state.ownedCostumes.ban.prince) {
+            state.ownedCostumes.ban.prince = true;
+            changed = true;
+          }
+        }
+        if (changed) saveProgress();
+        return changed;
+      }
+
+      function resetRoyalPassRewardsForAdmin() {
+        state.seasonClaimedFree = {};
+        state.seasonClaimedRoyal = {};
+        state.seasonRoyalFallback = {};
+        if (!state.ownedCostumes || typeof state.ownedCostumes !== 'object') {
+          state.ownedCostumes = { helaine: { default: true }, ban: { default: true } };
+        }
+        state.ownedCostumes.helaine = {
+          ...(state.ownedCostumes.helaine && typeof state.ownedCostumes.helaine === 'object' ? state.ownedCostumes.helaine : {}),
+          default: true,
+          forest_guardian: false
+        };
+        state.ownedCostumes.ban = {
+          ...(state.ownedCostumes.ban && typeof state.ownedCostumes.ban === 'object' ? state.ownedCostumes.ban : {}),
+          default: true,
+          prince: false
+        };
+        if (state.equippedCostumes && typeof state.equippedCostumes === 'object') {
+          if (state.equippedCostumes.helaine === 'forest_guardian') state.equippedCostumes.helaine = 'default';
+          if (state.equippedCostumes.ban === 'prince') state.equippedCostumes.ban = 'default';
+        } else {
+          state.equippedCostumes = { helaine: 'default', ban: 'default' };
+        }
+        saveProgress();
+        sound.playPickup();
+        haptic([18, 12, 24]);
+        if (typeof renderHeroTab === 'function') { try { renderHeroTab(); } catch (_) {} }
+        if (typeof renderArenaPicker === 'function') { try { renderArenaPicker(); } catch (_) {} }
+        if (dom.questsOverlay && dom.questsOverlay.classList.contains('active')) {
+          try { renderQuestsOverlay(); } catch (_) {}
+        }
+        showToast(tr().seasonRoyalCol || 'ROYAL PASS', 'Ödüller ve kostümler sıfırlandı — tekrar alabilirsin!');
+      }
+
       function claimPassTierReward(tier, isRoyal) {
         ensureDailyMeta();
         const entry = ROYAL_PASS_TIERS.find((x) => x.tier === tier);
@@ -3109,17 +3664,67 @@
         if (getSeasonTier() < tier) return;
         if (isRoyal) {
           if (!state.hasRoyalPass || state.seasonClaimedRoyal[tier]) return;
-          state.seasonClaimedRoyal[tier] = true;
         } else {
           if (state.seasonClaimedFree[tier]) return;
+        }
+        const resolved = resolveEffectiveRoyalPassReward(entry, isRoyal);
+        const bundle = resolved.reward;
+        if (isRoyal) {
+          state.seasonClaimedRoyal[tier] = true;
+          if (resolved.isFallback) {
+            if (!state.seasonRoyalFallback || typeof state.seasonRoyalFallback !== 'object') {
+              state.seasonRoyalFallback = {};
+            }
+            state.seasonRoyalFallback[tier] = true;
+          }
+        } else {
           state.seasonClaimedFree[tier] = true;
         }
-        const parts = grantPassBundle(isRoyal ? entry.royal : entry.free);
+        grantPassBundle(bundle);
         saveProgress();
-        sound.playCoin();
         haptic([22, 14, 30]);
-        showToast(tr().seasonPassRewardClaimed(tier, isRoyal), parts.join(' · '));
+        if (typeof renderHeroTab === 'function') { try { renderHeroTab(); } catch (_) {} }
+        if (typeof renderArenaPicker === 'function') { try { renderArenaPicker(); } catch (_) {} }
         renderQuestsOverlay();
+        const t = tr();
+        openPassRewardsReveal([bundle], `${t.seasonRoyalCol || 'ROYAL PASS'} · ${t.seasonLevelWord || 'LVL'} ${tier}`);
+      }
+
+      function claimAllPassRewards() {
+        ensureDailyMeta();
+        const curTier = getSeasonTier();
+        const claimedBundles = [];
+        for (const entry of ROYAL_PASS_TIERS) {
+          if (entry.tier > curTier) break;
+          if (!state.seasonClaimedFree[entry.tier]) {
+            state.seasonClaimedFree[entry.tier] = true;
+            grantPassBundle(entry.free);
+            claimedBundles.push(entry.free);
+          }
+          if (state.hasRoyalPass && !state.seasonClaimedRoyal[entry.tier]) {
+            const resolved = resolveEffectiveRoyalPassReward(entry, true);
+            const bundle = resolved.reward;
+            state.seasonClaimedRoyal[entry.tier] = true;
+            if (resolved.isFallback) {
+              if (!state.seasonRoyalFallback || typeof state.seasonRoyalFallback !== 'object') {
+                state.seasonRoyalFallback = {};
+              }
+              state.seasonRoyalFallback[entry.tier] = true;
+            }
+            grantPassBundle(bundle);
+            claimedBundles.push(bundle);
+          }
+        }
+        if (claimedBundles.length <= 0) {
+          sound.playInvalid();
+          return;
+        }
+        saveProgress();
+        haptic([24, 14, 34]);
+        if (typeof renderHeroTab === 'function') { try { renderHeroTab(); } catch (_) {} }
+        if (typeof renderArenaPicker === 'function') { try { renderArenaPicker(); } catch (_) {} }
+        renderQuestsOverlay();
+        openPassRewardsReveal(claimedBundles, tr().seasonRoyalCol || 'ROYAL PASS');
       }
 
       const _badgeClaimLocks = {};
@@ -3236,7 +3841,7 @@
         const tierLabel = (t.badgeTierLabels && t.badgeTierLabels[curTier]) || '';
         showToast(`${title} · ${tierLabel}`, `+${reward} G`);
         if (!updateBadgeCardInPlace(catId)) {
-          renderQuestsOverlay();
+          renderBadgesOverlay();
         }
       }
 
@@ -3275,149 +3880,133 @@
         const t = tr();
         const today = getTodayKey();
         if (dom.questsTitle) dom.questsTitle.textContent = t.questsTitle;
-        const curTab = state.questsTab === 'BADGES' ? 'BADGES' : state.questsTab === 'SEASON' ? 'SEASON' : 'DAILY';
+        const curTab = state.questsTab === 'DAILY' ? 'DAILY' : 'SEASON';
+        const canClaimStreakTab = state.streakLastClaimDate !== today;
+        const seasonReadyTab = (Array.isArray(state.seasonMissions) && state.seasonMissions.some((m) => !m.claimed && m.progress >= m.target))
+          || (typeof getSeasonTier === 'function' && ROYAL_PASS_TIERS.some((e) => {
+            const unlocked = getSeasonTier() >= e.tier;
+            if (!unlocked) return false;
+            if (!state.seasonClaimedFree[e.tier]) return true;
+            if (state.hasRoyalPass && !state.seasonClaimedRoyal[e.tier]) return true;
+            return false;
+          }));
         if (dom.qTabDailyBtn) {
           dom.qTabDailyBtn.textContent = t.questTabs.daily;
           dom.qTabDailyBtn.classList.toggle('active', curTab === 'DAILY');
+          dom.qTabDailyBtn.classList.toggle('has-dot', canClaimStreakTab);
         }
         if (dom.qTabSeasonBtn) {
           dom.qTabSeasonBtn.textContent = t.questTabs.season;
           dom.qTabSeasonBtn.classList.toggle('active', curTab === 'SEASON');
-        }
-        if (dom.qTabBadgesBtn) {
-          dom.qTabBadgesBtn.textContent = t.questTabs.badges;
-          dom.qTabBadgesBtn.classList.toggle('active', curTab === 'BADGES');
+          dom.qTabSeasonBtn.classList.toggle('has-dot', seasonReadyTab);
         }
 
-        if (dom.qDailyPane) dom.qDailyPane.style.display = curTab === 'DAILY' ? 'block' : 'none';
-        if (dom.qSeasonPane) dom.qSeasonPane.style.display = curTab === 'SEASON' ? 'block' : 'none';
-        if (dom.qBadgesPane) dom.qBadgesPane.style.display = curTab === 'BADGES' ? 'block' : 'none';
+        if (dom.qDailyPane) dom.qDailyPane.style.display = curTab === 'DAILY' ? 'flex' : 'none';
+        if (dom.qSeasonPane) dom.qSeasonPane.style.display = curTab === 'SEASON' ? 'flex' : 'none';
+        if (dom.questsOverlay) {
+          dom.questsOverlay.classList.toggle('is-calendar-view', curTab === 'DAILY');
+        }
         const qPanelEl = dom.questsOverlay ? dom.questsOverlay.querySelector('.fantasy-panel') : null;
-        if (qPanelEl) qPanelEl.classList.toggle('badges-theme', curTab === 'BADGES');
+        if (qPanelEl) {
+          qPanelEl.classList.remove('badges-theme');
+          qPanelEl.classList.toggle('season-theme', curTab === 'SEASON');
+          qPanelEl.classList.toggle('calendar-theme', curTab === 'DAILY');
+        }
         const isOverlayActive = Boolean(dom.questsOverlay && dom.questsOverlay.classList.contains('active'));
         const sameTab = isOverlayActive && renderQuestsOverlay._lastTab === curTab;
-        const savedPanelScroll = (sameTab && qPanelEl) ? qPanelEl.scrollTop : 0;
-        const prevPassListEl = (sameTab && dom.qSeasonPane) ? dom.qSeasonPane.querySelector('.pass-tier-list') : null;
-        const savedPassListScroll = prevPassListEl ? prevPassListEl.scrollTop : 0;
+        const savedPanelScroll = (sameTab && dom.qSeasonPane && curTab === 'SEASON') ? dom.qSeasonPane.scrollTop : ((sameTab && qPanelEl) ? qPanelEl.scrollTop : 0);
+        const prevPassRailEl = (sameTab && dom.qSeasonPane) ? dom.qSeasonPane.querySelector('.rp-rail-scroll') : null;
+        const savedPassRailLeft = prevPassRailEl ? prevPassRailEl.scrollLeft : -1;
         renderQuestsOverlay._lastTab = curTab;
 
         if (curTab === 'DAILY' && dom.qDailyPane) {
-          const canClaimStreak = state.streakLastClaimDate !== today;
-
+          const canClaimStreak = canClaimStreakTab;
           const claimedMap = (state.streakClaimedDays && typeof state.streakClaimedDays === 'object') ? state.streakClaimedDays : {};
-          const daysHtml = STREAK_CALENDAR.map((entry) => {
+          const lcalCutArt = {
+            berry: './assets/game/rewards/cut/berry.webp',
+            steak: './assets/game/rewards/cut/steak.webp',
+            elixir: './assets/game/rewards/cut/elixir.webp',
+            heart_elixir: './assets/game/rewards/cut/heart_elixir.webp',
+            summon: './assets/game/rewards/cut/summon.webp',
+            gold: './assets/game/rewards/cut/gold_pouch.webp'
+          };
+          const lcalCheckSvg = `<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.4 8.4l3 3 6.2-6.4" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+          const buildRewardItemsHtml = (entry) => {
+            const items = [];
+            if (entry.foodId && entry.foodQty > 0 && lcalCutArt[entry.foodId]) {
+              const altName = (t.foodNames && t.foodNames[entry.foodId]) || entry.foodId;
+              items.push(`
+                <div class="lcal-rew-item">
+                  <img class="lcal-rew-img" src="${lcalCutArt[entry.foodId]}" alt="${altName}" draggable="false" />
+                  <span class="lcal-rew-qty">x${entry.foodQty}</span>
+                </div>
+              `);
+            }
+            if (entry.gold > 0) {
+              items.push(`
+                <div class="lcal-rew-item">
+                  <img class="lcal-rew-img" src="${lcalCutArt.gold}" alt="${t.seasonGoldWord || 'GOLD'}" draggable="false" />
+                  <span class="lcal-rew-qty is-gold">${entry.gold}G</span>
+                </div>
+              `);
+            }
+            if (entry.summons > 0) {
+              items.push(`
+                <div class="lcal-rew-item">
+                  <img class="lcal-rew-img" src="${lcalCutArt.summon}" alt="Summon" draggable="false" />
+                  <span class="lcal-rew-qty">x${entry.summons}</span>
+                </div>
+              `);
+            }
+            return items.join('');
+          };
+
+          const buildCardHtml = (entry) => {
             const isClaimed = Boolean(claimedMap[entry.day]);
             const isToday = entry.day === state.streakDay && canClaimStreak && !isClaimed;
             const isMissed = entry.day < state.streakDay && !isClaimed;
-            const cls = `streak-day ${entry.day === 7 ? 'day-7' : ''} ${isClaimed ? 'claimed' : ''} ${isToday ? 'today' : ''} ${isMissed ? 'missed' : ''}`;
+            const isDay7 = entry.day === 7;
+            const cls = `lcal-card ${isDay7 ? 'is-day7' : ''} ${isClaimed ? 'is-claimed' : ''} ${isToday ? 'is-today' : ''} ${isMissed ? 'is-missed' : ''}`;
             const tag = (isToday || isMissed) ? 'button' : 'div';
             const attrs = isToday
-              ? `type="button" data-sday-today="${entry.day}"`
+              ? `type="button" data-sday-today="${entry.day}" aria-label="${t.loginDayLabel(entry.day)}"`
               : isMissed
-                ? `type="button" data-sday-missed="${entry.day}"`
-                : '';
-            const heroArt = getStreakHeroArt(entry);
-            if (entry.day === 7) {
-              return `
-                <${tag} class="${cls}" ${attrs}>
-                  <span class="sd-lbl">${t.loginDayLabel(entry.day)}</span>
-                  <div class="sd-d7-body">
-                    <span class="sd-ico"><img src="${heroArt}" alt="" referrerpolicy="no-referrer" /></span>
-                    <div class="sd-rew">${formatShortRewardHtml(entry)}</div>
-                  </div>
-                </${tag}>
-              `;
-            }
+                ? `type="button" data-sday-missed="${entry.day}" aria-label="${t.loginDayLabel(entry.day)}"`
+                : `aria-label="${t.loginDayLabel(entry.day)}"`;
             return `
               <${tag} class="${cls}" ${attrs}>
-                <span class="sd-lbl">${t.loginDayLabel(entry.day)}</span>
-                <span class="sd-ico"><img src="${heroArt}" alt="" referrerpolicy="no-referrer" /></span>
-                <div class="sd-rew">${formatShortRewardHtml(entry)}</div>
+                <span class="lcal-card-ribbon">${t.loginDayLabel(entry.day)}</span>
+                ${isClaimed ? `<span class="lcal-check-badge">${lcalCheckSvg}</span>` : ''}
+                ${isToday ? `<span class="lcal-tap-glow" aria-hidden="true"></span>` : ''}
+                <div class="lcal-rew-row">${buildRewardItemsHtml(entry)}</div>
               </${tag}>
             `;
-          }).join('');
-
-          const tierCrestMap = {
-            bronze: REWARD_ART.questBronze,
-            silver: REWARD_ART.questSilver,
-            gold: REWARD_ART.questGold
           };
-          const questsHtml = state.dailyQuests.map((q, idx) => {
-            const done = q.progress >= q.target;
-            const pct = Math.max(0, Math.min(100, Math.round((q.progress / Math.max(1, q.target)) * 100)));
-            const tierKey = q.tier || (idx === 0 ? 'bronze' : idx === 1 ? 'silver' : 'gold');
-            const rowCls = `quest-row tier-${tierKey} ${q.claimed ? 'claimed' : done ? 'ready' : ''}`;
-            const nameFn = t.questNames && t.questNames[q.type];
-            const title = typeof nameFn === 'function' ? nameFn(q.target) : q.type;
-            const chips = [];
-            if (q.rewardGold > 0) chips.push(`<span class="quest-rew-chip">${qfSvg('gold', 13)} ${q.rewardGold}G</span>`);
-            if (q.rewardFood && q.rewardFood.id) chips.push(`<span class="quest-rew-chip">${qfSvg(q.rewardFood.id, 13)} ×${q.rewardFood.qty}</span>`);
-            if (q.rewardTickets > 0) chips.push(`<span class="quest-rew-chip">${qfSvg('ticket', 13)} ×${q.rewardTickets}</span>`);
-            if (q.rewardPassXp > 0) chips.push(`<span class="quest-rew-chip" style="color:#ffe47a;">+${q.rewardPassXp} XP</span>`);
-            const btnLabel = q.claimed ? t.questClaimedBtn : done ? t.questClaimBtn : t.questGoBtn;
-            const btnCls = `quest-btn ${q.claimed ? 'claimed' : done ? 'ready' : ''}`;
-            return `
-              <div class="${rowCls}">
-                <div class="quest-ico"><img src="${tierCrestMap[tierKey] || REWARD_ART.questBronze}" alt="" referrerpolicy="no-referrer" /></div>
-                <div class="quest-body">
-                  <div class="quest-name">${title}</div>
-                  <div class="quest-rew-line">${chips.join('')}</div>
-                  <div class="quest-prog-wrap">
-                    <div class="quest-prog-track"><div class="quest-prog-fill" style="width:${pct}%"></div></div>
-                    <span class="quest-prog-txt">${q.progress}/${q.target}</span>
-                  </div>
-                </div>
-                <button class="${btnCls}" type="button" data-qidx="${idx}" ${done && !q.claimed ? '' : 'disabled'}>${btnLabel}</button>
-              </div>
-            `;
-          }).join('');
 
-          const activeEntry = STREAK_CALENDAR[Math.max(0, Math.min(6, state.streakDay - 1))];
+          const gridEntries = STREAK_CALENDAR.filter((e) => e.day < 7);
+          const day7Entry = STREAK_CALENDAR.find((e) => e.day === 7);
+
           dom.qDailyPane.innerHTML = `
-            <div class="q-section q-section-calendar">
-              <img class="cal-bg-img" src="${REWARD_ART.calendarBg}" alt="" referrerpolicy="no-referrer" />
-              <div class="cal-bg-scrim" aria-hidden="true"></div>
-              <div class="q-sec-head">
-                <span class="q-sec-title">${qfSvg('calendar', 16)} ${t.loginStreakTitle}</span>
-                <span class="q-sec-pill">${t.loginDayLabel(state.streakDay)}</span>
+            <div class="lcal-wrap">
+              <div class="lcal-frame">
+                <div class="lcal-header" aria-hidden="true">
+                  <img class="lcal-motif-img" src="./assets/game/ui/qo_ruby_crest.png" alt="" draggable="false" />
+                </div>
+                <div class="lcal-grid">
+                  ${gridEntries.map(buildCardHtml).join('')}
+                </div>
+                ${day7Entry ? `<div class="lcal-day7-wrap">${buildCardHtml(day7Entry)}</div>` : ''}
               </div>
-              <div class="streak-grid">${daysHtml}</div>
-              <button id="qStreakClaimBtn" class="streak-claim-btn" type="button" ${canClaimStreak ? '' : 'disabled'}>
-                ${canClaimStreak ? `${qfSvg('gold', 17)} ${t.loginClaimBtn}` : `${qfSvg('check', 14)} ${t.loginClaimedBtn}`}
-              </button>
               ${state.adminUnlocked ? `
-                <div class="admin-quest-bar" style="position:relative;z-index:2;">
+                <div class="admin-quest-bar" style="margin-top:8px;">
                   <span class="aq-tag">ADMIN</span>
                   <button id="admNextDayBtn" type="button">GÜN +1</button>
-                  <button id="admFillQuestsBtn" type="button">GÖREV %100</button>
-                  <button id="admRerollQuestsBtn" type="button">YENİ HAVUZ</button>
                   <button id="admResetCalBtn" type="button">SIFIRLA</button>
                 </div>
               ` : ''}
             </div>
-
-            <div class="q-section q-section-daily">
-              <div class="dq-elem-bg" aria-hidden="true">
-                <div class="dq-aurora"></div>
-                <div class="dq-orb dq-orb-water"></div>
-                <div class="dq-orb dq-orb-earth"></div>
-                <div class="dq-orb dq-orb-fire"></div>
-                <div class="dq-orb dq-orb-lightning"></div>
-                <div class="dq-orb dq-orb-air"></div>
-                <div class="dq-sheen"></div>
-                <div class="dq-scrim"></div>
-              </div>
-              <div class="q-sec-head">
-                <span class="q-sec-title"><img class="q-sec-crest" src="${REWARD_ART.questHeader}" alt="" referrerpolicy="no-referrer" /> ${t.dailyQuestsTitle}</span>
-              </div>
-              <div class="quest-list">${questsHtml}</div>
-            </div>
           `;
-
-          const claimStreakBtn = document.getElementById('qStreakClaimBtn');
-          if (claimStreakBtn && canClaimStreak) {
-            claimStreakBtn.addEventListener('click', () => grantStreakDayReward(activeEntry, false));
-          }
 
           dom.qDailyPane.querySelectorAll('button[data-sday-today]').forEach((btn) => {
             btn.addEventListener('click', () => {
@@ -3435,12 +4024,6 @@
             });
           });
 
-          dom.qDailyPane.querySelectorAll('button[data-qidx]').forEach((btn) => {
-            btn.addEventListener('click', () => {
-              claimDailyQuest(Number(btn.getAttribute('data-qidx')));
-            });
-          });
-
           if (state.adminUnlocked) {
             const admNextDayBtn = document.getElementById('admNextDayBtn');
             if (admNextDayBtn) admNextDayBtn.addEventListener('click', () => {
@@ -3451,21 +4034,6 @@
                 state.streakDay += 1;
               }
               state.streakLastClaimDate = '';
-              saveProgress();
-              sound.playPickup();
-              renderQuestsOverlay();
-            });
-            const admFillQuestsBtn = document.getElementById('admFillQuestsBtn');
-            if (admFillQuestsBtn) admFillQuestsBtn.addEventListener('click', () => {
-              state.dailyQuests.forEach((q) => { q.progress = q.target; });
-              saveProgress();
-              sound.playAchievement();
-              renderQuestsOverlay();
-            });
-            const admRerollQuestsBtn = document.getElementById('admRerollQuestsBtn');
-            if (admRerollQuestsBtn) admRerollQuestsBtn.addEventListener('click', () => {
-              state.dailyQuestSalt = (Number(state.dailyQuestSalt) || 0) + 1;
-              state.dailyQuests = generateDailyQuests(getTodayKey(), state.dailyQuestSalt);
               saveProgress();
               sound.playPickup();
               renderQuestsOverlay();
@@ -3481,34 +4049,86 @@
             });
           }
         } else if (curTab === 'SEASON' && dom.qSeasonPane) {
+          syncOwnedCostumesFromRoyalPass();
           const curTier = getSeasonTier();
-          const isMaxTier = curTier >= ROYAL_PASS_TIERS.length;
+          const maxTier = ROYAL_PASS_TIERS.length;
+          const isMaxTier = curTier >= maxTier;
           const xpInTier = isMaxTier ? SEASON_XP_PER_TIER : (state.seasonXp % SEASON_XP_PER_TIER);
           const xpPct = Math.max(0, Math.min(100, Math.round((xpInTier / SEASON_XP_PER_TIER) * 100)));
-          const daysLeft = getSeasonDaysLeft();
+          const rpTheme = getRoyalPassThemeKey();
+          const showMissions = Boolean(renderQuestsOverlay._showSeasonMissions);
 
-          const rowsHtml = ROYAL_PASS_TIERS.map((entry) => {
+          const rpCheckSvg = `<svg class="rp-check-svg" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.6 8.3l2.9 2.9 5.9-6.2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+          const rpReadyGemSvg = `<svg class="rp-ready-gem" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.5l5.5 6.5L8 14.5 2.5 8 8 1.5z" fill="currentColor" stroke="rgba(255,255,255,0.85)" stroke-width="1"/></svg>`;
+          const rpMiniCrownSvg = `<svg class="rp-mini-crown" viewBox="0 0 24 16" fill="none" aria-hidden="true"><path d="M2 13L1 4l5.2 3.8L12 1.5l5.8 6.3L23 4l-1 9H2z" fill="url(#rpStarGold)" stroke="#4f2d05" stroke-width="1.2" stroke-linejoin="round"/><rect x="2.6" y="13" width="18.8" height="2" rx="0.8" fill="url(#rpStarGold)" stroke="#4f2d05" stroke-width="0.9"/></svg>`;
+          const rpLockSvg = `<svg class="rp-lock-svg" viewBox="0 0 20 22" fill="none" aria-hidden="true"><path d="M5.5 9V6.6a4.5 4.5 0 0 1 9 0V9" stroke="url(#rpLockG)" stroke-width="2.5" stroke-linecap="round"/><rect x="2.8" y="8.6" width="14.4" height="11.2" rx="2.4" fill="url(#rpLockG)" stroke="#5c3b09" stroke-width="0.9"/><circle cx="10" cy="13.4" r="1.55" fill="#1e1304"/><path d="M9.1 14.3h1.8l.45 3h-2.7l.45-3z" fill="#1e1304"/></svg>`;
+          const rpCornerSvg = `<svg class="rp-card-corners" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M4 18C5 10 10 5 18 4C11 7 8 11 6 18M4 12c3.2 0 5.5 1.8 6.5 4.2M12 4c0 3.2 1.8 5.5 4.2 6.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/><path d="M96 18C95 10 90 5 82 4C89 7 92 11 94 18M96 12c-3.2 0-5.5 1.8-6.5 4.2M88 4c0 3.2-1.8 5.5-4.2 6.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/><path d="M4 82C5 90 10 95 18 96C11 93 8 89 6 82M4 88c3.2 0 5.5-1.8 6.5-4.2M12 96c0-3.2 1.8-5.5 4.2-6.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/><path d="M96 82C95 90 90 95 82 96C89 93 92 89 94 82M96 88c-3.2 0-5.5-1.8-6.5-4.2M88 96c0-3.2-1.8-5.5-4.2-6.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>`;
+          const rpStarNodeSvg = `<svg class="rp-node-star" viewBox="0 0 44 44" fill="none" aria-hidden="true"><path d="M22 1.2L26.8 8.2L35.4 6.6L35.8 15.2L42.8 22L35.8 28.8L35.4 37.4L26.8 35.8L22 42.8L17.2 35.8L8.6 37.4L8.2 28.8L1.2 22L8.2 15.2L8.6 6.6L17.2 8.2L22 1.2Z" fill="url(#rpStarGold)" stroke="#4f2f08" stroke-width="1.2" stroke-linejoin="round"/><circle cx="22" cy="22" r="14.2" fill="#4b1016" stroke="#f6d884" stroke-width="1.2"/></svg>`;
+          const rpShellCornerSvg = (cls) => `<svg class="rp-shell-corner ${cls}" viewBox="0 0 28 28" fill="none" aria-hidden="true"><path d="M2 26V8C2 4.7 4.7 2 8 2H26" stroke="#d8ab54" stroke-width="1.3"/><path d="M5 17C5.8 10 10 5.8 17 5M5 11.5c3.5 0 5.5 2 6.5 4.8M11.5 5c0 3.5 2 5.5 4.8 6.5" stroke="#f0cd7a" stroke-width="1.15" stroke-linecap="round"/><circle cx="6.2" cy="6.2" r="1.4" fill="#fff0b0"/></svg>`;
+          const rpPlaqueOrnament = `<span class="rp-plaque-inner" aria-hidden="true"></span><span class="rp-rivet tl" aria-hidden="true"></span><span class="rp-rivet tr" aria-hidden="true"></span><span class="rp-rivet bl" aria-hidden="true"></span><span class="rp-rivet br" aria-hidden="true"></span><span class="rp-stud-side l" aria-hidden="true"></span><span class="rp-stud-side r" aria-hidden="true"></span>`;
+
+          let readyToClaimCount = 0;
+          const freeCardsHtml = ROYAL_PASS_TIERS.map((entry) => {
             const unlocked = curTier >= entry.tier;
-            const freeClaimed = Boolean(state.seasonClaimedFree[entry.tier]);
-            const royalClaimed = Boolean(state.seasonClaimedRoyal[entry.tier]);
-            const freeReady = unlocked && !freeClaimed;
-            const royalReady = unlocked && state.hasRoyalPass && !royalClaimed;
-            const rarCls = `rarity-${entry.rarity || 'common'}`;
+            const claimed = Boolean(state.seasonClaimedFree[entry.tier]);
+            const ready = unlocked && !claimed;
+            if (ready) readyToClaimCount += 1;
+            const isGrandCol = entry.tier === 15 || entry.tier === 30;
+            const vis = getRoyalPassRewardVisual(entry.free, t);
+            const bgCls = vis.isGold ? 'is-gold-bg' : 'is-navy-bg';
+            const stateCls = claimed ? 'is-check' : ready ? 'is-ready-dot' : !unlocked ? 'is-lock' : '';
+            const stateHtml = claimed ? rpCheckSvg : ready ? rpReadyGemSvg : !unlocked ? rpLockSvg : '';
             return `
-              <div class="pass-row ${unlocked ? 'unlocked' : ''} ${entry.milestone ? 'milestone' : ''}">
-                <div class="pass-lvl-cell">
-                  <span class="plc-lbl">${entry.milestone ? '★' : 'LVL'}</span>
-                  <span>${entry.tier}</span>
+              <button class="rp-card rp-free-card ${bgCls} ${isGrandCol ? 'is-grand-col' : ''} ${unlocked ? 'is-unlocked' : 'is-locked'} ${ready ? 'is-ready' : ''} ${claimed ? 'is-claimed' : ''}" type="button" data-ptier="${entry.tier}" data-proyal="0" title="${vis.label}" ${ready ? '' : 'disabled'}>
+                <span class="rp-card-state ${stateCls}" aria-hidden="true">${stateHtml}</span>
+                <div class="rp-card-art">
+                  <img class="${vis.isGold ? 'is-gold-pouch' : ''}" src="${vis.img}" alt="${vis.label}" loading="lazy" referrerpolicy="no-referrer" />
                 </div>
-                <button class="pass-reward-btn ${rarCls} ${freeClaimed ? 'claimed' : freeReady ? 'ready' : ''}" type="button" data-ptier="${entry.tier}" data-proyal="0" ${freeReady ? '' : 'disabled'}>
-                  ${freeClaimed ? `<span class="pr-badge">${qfSvg('check', 12)}</span>` : !unlocked ? `<span class="pr-badge">${qfSvg('lock', 11)}</span>` : ''}
-                  ${formatPassRewardHtml(entry.free, 22)}
-                </button>
-                <button class="pass-reward-btn royal ${rarCls} ${royalClaimed ? 'claimed' : royalReady ? 'ready' : ''}" type="button" data-ptier="${entry.tier}" data-proyal="1" ${royalReady ? '' : 'disabled'}>
-                  ${royalClaimed ? `<span class="pr-badge">${qfSvg('check', 12)}</span>` : (!state.hasRoyalPass || !unlocked) ? `<span class="pr-badge">${qfSvg('crown', 13)}</span>` : ''}
-                  ${formatPassRewardHtml(entry.royal, 22)}
-                </button>
+                ${rpCornerSvg}
+                <div class="rp-card-label">${vis.shortLabel || vis.label}</div>
+              </button>
+            `;
+          }).join('');
+
+          const nodesHtml = ROYAL_PASS_TIERS.map((entry) => {
+            const unlocked = curTier >= entry.tier;
+            const isCurrent = curTier === entry.tier || (curTier === 0 && entry.tier === 1);
+            const isGrand = entry.tier === 15 || entry.tier === 30;
+            const segPct = entry.tier < curTier ? 100 : (entry.tier === curTier ? xpPct : 0);
+            const isTip = entry.tier < maxTier && segPct > 0 && segPct < 100;
+            const segCls = `rp-line-seg ${entry.tier < maxTier && segPct > 0 ? 'is-filled' : ''} ${isTip ? 'is-tip' : ''}`;
+            return `
+              <div class="rp-node-cell ${unlocked ? 'is-unlocked' : ''} ${isCurrent ? 'is-current' : ''} ${isGrand ? 'is-grand is-grand-col' : ''}">
+                <span class="${segCls}"><i style="width:${entry.tier < maxTier ? segPct : 0}%;"></i></span>
+                <span class="rp-node-circle">${isGrand ? `<span class="rp-node-crown" aria-hidden="true">${rpMiniCrownSvg}</span>` : ''}${rpStarNodeSvg}<span class="rp-node-num">${entry.tier}</span></span>
               </div>
+            `;
+          }).join('');
+
+          const royalCardsHtml = ROYAL_PASS_TIERS.map((entry) => {
+            const unlocked = curTier >= entry.tier;
+            const claimed = Boolean(state.seasonClaimedRoyal[entry.tier]);
+            const ready = unlocked && state.hasRoyalPass && !claimed;
+            if (ready) readyToClaimCount += 1;
+            const isGrandCol = entry.tier === 15 || entry.tier === 30;
+            const effective = resolveEffectiveRoyalPassReward(entry, true).reward;
+            const vis = getRoyalPassRewardVisual(effective, t);
+            const isGrand = Boolean(vis.isCostume);
+            const bgCls = vis.isGold ? 'is-gold-bg' : 'is-navy-bg';
+            const stateCls = claimed ? 'is-check' : ready ? 'is-ready-dot' : (!state.hasRoyalPass || !unlocked) ? 'is-lock' : '';
+            const stateHtml = claimed ? rpCheckSvg : ready ? rpReadyGemSvg : (!state.hasRoyalPass || !unlocked) ? rpLockSvg : '';
+            const costumeCrown = isGrand ? `<span class="rp-grand-crown-badge" aria-hidden="true">${rpMiniCrownSvg}</span>` : '';
+            return `
+              <button class="rp-card rp-royal-card ${bgCls} ${isGrandCol ? 'is-grand-col' : ''} ${isGrand ? 'is-grand-costume' : ''} ${unlocked && state.hasRoyalPass ? 'is-unlocked' : 'is-locked'} ${ready ? 'is-ready' : ''} ${claimed ? 'is-claimed' : ''}" type="button" data-ptier="${entry.tier}" data-proyal="1" title="${vis.label}" ${ready ? '' : 'disabled'}>
+                ${costumeCrown}
+                <span class="rp-card-state ${stateCls}" aria-hidden="true">${stateHtml}</span>
+                <div class="rp-card-art ${isGrand ? 'is-portrait' : ''}">
+                  <img class="${vis.isGold ? 'is-gold-pouch' : ''}" src="${vis.img}" alt="${vis.label}" loading="lazy" referrerpolicy="no-referrer" />
+                  ${isGrand ? '<span class="rp-grand-shimmer" aria-hidden="true"></span>' : ''}
+                </div>
+                ${rpCornerSvg}
+                <div class="rp-card-label">${wrapHeroNameLang(vis.shortLabel || vis.label)}</div>
+              </button>
             `;
           }).join('');
 
@@ -3535,62 +4155,148 @@
             `;
           }).join('');
 
+          const readyMissionsCount = state.seasonMissions.filter((m) => !m.claimed && m.progress >= m.target).length;
+          const totalMissionsCount = Array.isArray(state.seasonMissions) ? state.seasonMissions.length : 0;
+          const seasonIdStr = String(state.seasonId || getCurrentSeasonId() || '');
+          const sParts = seasonIdStr.split('-').map((n) => parseInt(n, 10));
+          const seasonNum = (sParts.length >= 2 && Number.isFinite(sParts[0]) && Number.isFinite(sParts[1]))
+            ? Math.max(1, (sParts[0] - 2026) * 12 + (sParts[1] - 11))
+            : 1;
+          const daysLeft = typeof getSeasonDaysLeft === 'function' ? getSeasonDaysLeft() : 1;
+          const seasonTimeLabel = typeof t.seasonTimeLeft === 'function' ? t.seasonTimeLeft(daysLeft) : `Kalan Süre: ${daysLeft} Gün`;
+          const crownSvg = `<svg class="rp-crown-ico" viewBox="0 0 28 24" fill="none" aria-hidden="true"><defs><linearGradient id="rpBtnCrownG" x1="2" y1="2" x2="26" y2="22" gradientUnits="userSpaceOnUse"><stop stop-color="#fff4b8"/><stop offset="0.5" stop-color="#e8b848"/><stop offset="1" stop-color="#9e6714"/></linearGradient></defs><path d="M3 17.5L1.6 6.4l6.2 4.8L14 2.8l6.2 8.4 6.2-4.8L25 17.5H3z" fill="url(#rpBtnCrownG)" stroke="#4f2d05" stroke-width="1.4" stroke-linejoin="round"/><rect x="3.8" y="17.8" width="20.4" height="3.2" rx="1.1" fill="url(#rpBtnCrownG)" stroke="#4f2d05" stroke-width="1.2"/><ellipse cx="14" cy="13.4" rx="2.1" ry="2.6" fill="#d92446" stroke="#ff9db0" stroke-width="0.6"/><circle cx="1.6" cy="5.8" r="1.3" fill="#fff2b0"/><circle cx="14" cy="2.3" r="1.5" fill="#fff2b0"/><circle cx="26.4" cy="5.8" r="1.3" fill="#fff2b0"/></svg>`;
+          const clockSvg = `<svg class="rp-clock-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>`;
+
+          const rpTitleText = t.seasonRoyalCol || 'ROYAL PASS';
           dom.qSeasonPane.innerHTML = `
-            <div class="pass-hero">
-              <div class="pass-hero-top">
-                <span class="pass-season-title">${qfSvg('crown', 18)} ${t.seasonTitle(state.seasonId)}</span>
-                <span class="pass-days-pill">${t.seasonDaysLeft(daysLeft)}</span>
-              </div>
-              <div class="pass-lvl-row">
-                <span class="pass-tier-badge">${t.seasonTierLabel(curTier)} / ${ROYAL_PASS_TIERS.length}</span>
-                <div class="pass-xp-track"><div class="pass-xp-fill" style="width:${xpPct}%"></div></div>
-                <span class="pass-xp-txt">${xpInTier}/${SEASON_XP_PER_TIER}</span>
-              </div>
-              <div class="pass-milestones">
-                <div class="pm-card">
-                  <img src="${PET_MAP.earth_dragon.adultCardImg}" alt="Tier 10" referrerpolicy="no-referrer" />
-                  <div class="pm-overlay"><span class="pm-tier">TIER 10</span><span class="pm-val">${t.seasonMilestone10}</span></div>
+            <div class="rp-shell" data-rp-theme="${rpTheme}">
+              <svg width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true"><defs><linearGradient id="rpLockG" x1="0" y1="0" x2="20" y2="22" gradientUnits="userSpaceOnUse"><stop stop-color="#fff0a8"/><stop offset="0.5" stop-color="#e3b652"/><stop offset="1" stop-color="#9e6d1e"/></linearGradient><linearGradient id="rpStarGold" x1="6" y1="4" x2="38" y2="40" gradientUnits="userSpaceOnUse"><stop stop-color="#fff0a6"/><stop offset="0.48" stop-color="#d9a441"/><stop offset="1" stop-color="#875814"/></linearGradient></defs></svg>
+              <div class="rp-title-wrap"><div class="rp-title" data-text="${rpTitleText}">${rpTitleText}</div></div>
+
+              <div class="rp-header">
+                <div class="rp-profile">
+                  <div class="rp-crest-col">
+                    <div class="rp-season-kicker">${t.seasonWord || 'SEZON'} ${seasonNum}</div>
+                    <div class="rp-crest-wrap" aria-hidden="true">
+                      <img class="rp-crest-emblem-img" src="./assets/game/rewards/rp_crest_emblem.webp?v=1" alt="" referrerpolicy="no-referrer" />
+                    </div>
+                  </div>
+                  <div class="rp-lvl-meta">
+                    <div class="rp-lvl-text">${t.seasonLevelWord || 'SEVİYE'} ${curTier}</div>
+                    <div class="rp-xp-bar"><span style="width:${xpPct}%"></span></div>
+                    <div class="rp-xp-num">${fmtNum(xpInTier)} / ${fmtNum(SEASON_XP_PER_TIER)} XP</div>
+                    <div class="rp-time-left">${clockSvg}<span>${seasonTimeLabel}</span></div>
+                  </div>
                 </div>
-                <div class="pm-card">
-                  <img src="${PET_MAP.fire_dragon.adultCardImg}" alt="Tier 20" referrerpolicy="no-referrer" />
-                  <div class="pm-overlay"><span class="pm-tier">TIER 20</span><span class="pm-val">${t.seasonMilestone20}</span></div>
-                </div>
-                <div class="pm-card tier-30">
-                  <img src="${PET_MAP.air_dragon.adultCardImg}" alt="Tier 30" referrerpolicy="no-referrer" />
-                  <div class="pm-overlay"><span class="pm-tier">TIER 30</span><span class="pm-val">${t.seasonMilestone30}</span></div>
-                </div>
+                <button id="rpActivateBtn" class="rp-activate-btn ${state.hasRoyalPass ? 'is-active' : ''}" type="button" title="${state.hasRoyalPass ? (t.seasonRoyalActive || 'BİLET AKTİF') : (t.seasonBuyBtn || 'BİLET AL')}">
+                  ${rpPlaqueOrnament}
+                  <span class="rp-btn-content">${crownSvg}<span>${state.hasRoyalPass ? (t.seasonRoyalActiveShort || 'BİLET AKTİF') : (t.seasonBuyBtn || t.seasonActivateBtn || 'BİLET AL')}</span></span>
+                </button>
               </div>
-              <button class="pass-upgrade-btn ${state.hasRoyalPass ? 'active' : ''}" type="button" disabled aria-disabled="true">
-                <span class="pub-left">${qfSvg('crown', 15)} ${state.hasRoyalPass ? t.seasonRoyalActive : t.seasonUpgradeBtn}</span>
-                ${state.hasRoyalPass ? '' : `<span class="shop-soon-badge">${t.seasonUpgradeSoon}</span>`}
-              </button>
-              ${state.hasRoyalPass ? '' : `<div class="pass-upgrade-note">${t.seasonUpgradeNote}</div>`}
+
               ${state.adminUnlocked ? `
-                <div class="admin-quest-bar">
+                <div class="admin-quest-bar rp-admin-bar">
                   <span class="aq-tag">ADMIN</span>
                   <button id="admPassXpBtn" type="button">+1000 XP</button>
                   <button id="admFillSeasonBtn" type="button">SEZON %100</button>
+                  <button id="admToggleRoyalBtn" type="button">${state.hasRoyalPass ? 'ROYAL KAPAT' : 'ROYAL AÇ'}</button>
+                  <button id="admResetPassRewardsBtn" type="button">ÖDÜL SIFIRLA</button>
                 </div>
               ` : ''}
+
+              <div class="rp-track-area">
+                <div class="rp-rail-scroll" id="rpRailScroll">
+                  <div class="rp-rail-inner">
+                    <div class="rp-row-band rp-band-free">
+                      <div class="rp-band-head"><div class="rp-band-tag">${t.seasonFreeCol || 'ÜCRETSİZ'}</div><span class="rp-band-rule" aria-hidden="true"></span></div>
+                      <div class="rp-cards-row">${freeCardsHtml}</div>
+                    </div>
+
+                    <div class="rp-timeline-row">${nodesHtml}</div>
+
+                    <div class="rp-row-band rp-band-royal">
+                      <div class="rp-band-head"><div class="rp-band-tag is-royal">${t.seasonRoyalCol || 'ROYAL PASS'}</div><span class="rp-band-rule is-royal" aria-hidden="true"></span></div>
+                      <div class="rp-cards-row">${royalCardsHtml}</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="rp-scrollbar-wrap" id="rpScrollbarTrack" aria-hidden="true">
+                  <div class="rp-scrollbar-thumb" id="rpScrollbarThumb"></div>
+                </div>
+              </div>
+
+              <div class="rp-footer-actions">
+                <button id="rpMissionsToggleBtn" class="rp-sec-btn ${showMissions ? 'is-open' : ''}" type="button">
+                  <span class="rp-sec-inner" aria-hidden="true"></span><span class="rp-stud-side l" aria-hidden="true"></span><span class="rp-stud-side r" aria-hidden="true"></span>
+                  <span class="rp-btn-content">${t.seasonMissionsTitle || 'SEZON GÖREVLERİ'} (${totalMissionsCount})</span>
+                  ${readyMissionsCount > 0 ? '<span class="rp-missions-red-dot" aria-hidden="true"></span>' : ''}
+                </button>
+                <button id="rpClaimAllBtn" class="rp-pri-btn" type="button" ${readyToClaimCount > 0 ? '' : 'disabled'}>
+                  ${rpPlaqueOrnament}
+                  <span class="rp-btn-content">${t.seasonClaimAllBtn || 'ÖDÜLLERİ TOPLA'}${readyToClaimCount > 0 ? ` (${readyToClaimCount})` : ''}</span>
+                </button>
+              </div>
             </div>
 
-            <div class="q-section">
-              <div class="pass-col-heads">
-                <span></span>
-                <span class="pch-free">${t.seasonFreeCol}</span>
-                <span class="pch-royal">${qfSvg('crown', 12)} ${t.seasonRoyalCol}</span>
+            ${showMissions ? `
+              <div class="q-section rp-missions-wrap" data-rp-theme="${rpTheme}">
+                <div class="q-sec-head">
+                  <span class="q-sec-title">${qfSvg('score', 16)} ${t.seasonMissionsTitle}</span>
+                  <span class="q-sec-pill">${state.seasonMissions.filter((m) => m.claimed).length}/${state.seasonMissions.length}</span>
+                </div>
+                <div class="quest-list">${sMissionsHtml}</div>
               </div>
-              <div class="pass-tier-list">${rowsHtml}</div>
-            </div>
-
-            <div class="q-section">
-              <div class="q-sec-head">
-                <span class="q-sec-title">${qfSvg('score', 16)} ${t.seasonMissionsTitle}</span>
-                <span class="q-sec-pill">${state.seasonMissions.filter((m) => m.claimed).length}/${state.seasonMissions.length}</span>
-              </div>
-              <div class="quest-list">${sMissionsHtml}</div>
-            </div>
+            ` : ''}
           `;
+
+          const rpActivateBtn = document.getElementById('rpActivateBtn');
+          if (rpActivateBtn) {
+            rpActivateBtn.addEventListener('click', () => {
+              if (state.hasRoyalPass) {
+                const healed = syncOwnedCostumesFromRoyalPass();
+                sound.playPickup();
+                if (healed) {
+                  if (typeof renderHeroTab === 'function') { try { renderHeroTab(); } catch (_) {} }
+                  showToast(rpTitleText, 'Kostümlerin açıldı!');
+                } else if (readyToClaimCount > 0) {
+                  showToast(rpTitleText, `${readyToClaimCount} ödül alınmaya hazır! (ÖDÜLLERİ TOPLA)`);
+                } else {
+                  showToast(t.seasonRoyalActive || 'BİLET AKTİF', t.costumeLockedToast);
+                }
+                return;
+              }
+              if (state.adminUnlocked) {
+                state.hasRoyalPass = true;
+                syncOwnedCostumesFromRoyalPass();
+                saveProgress();
+                sound.playAchievement();
+                haptic([24, 14, 34]);
+                showToast(rpTitleText, t.seasonRoyalActive || 'BİLET AKTİF');
+                renderQuestsOverlay();
+                return;
+              }
+              sound.playInvalid();
+              showToast(t.seasonUpgradeSoon || 'YAKINDA', t.seasonUpgradeNote);
+            });
+          }
+          const rpClaimAllBtn = document.getElementById('rpClaimAllBtn');
+          if (rpClaimAllBtn) {
+            rpClaimAllBtn.addEventListener('click', claimAllPassRewards);
+          }
+          const rpMissionsToggleBtn = document.getElementById('rpMissionsToggleBtn');
+          if (rpMissionsToggleBtn) {
+            rpMissionsToggleBtn.addEventListener('click', () => {
+              sound.playPickup();
+              renderQuestsOverlay._showSeasonMissions = !renderQuestsOverlay._showSeasonMissions;
+              renderQuestsOverlay();
+              if (renderQuestsOverlay._showSeasonMissions) {
+                requestAnimationFrame(() => {
+                  const mw = dom.qSeasonPane && dom.qSeasonPane.querySelector('.rp-missions-wrap');
+                  if (mw && typeof mw.scrollIntoView === 'function') mw.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                });
+              }
+            });
+          }
 
           dom.qSeasonPane.querySelectorAll('button[data-ptier]').forEach((btn) => {
             btn.addEventListener('click', () => {
@@ -3615,122 +4321,222 @@
               sound.playAchievement();
               renderQuestsOverlay();
             });
+            const admToggleRoyalBtn = document.getElementById('admToggleRoyalBtn');
+            if (admToggleRoyalBtn) admToggleRoyalBtn.addEventListener('click', () => {
+              state.hasRoyalPass = !state.hasRoyalPass;
+              if (state.hasRoyalPass) syncOwnedCostumesFromRoyalPass();
+              saveProgress();
+              sound.playCoin();
+              renderQuestsOverlay();
+            });
+            const admResetPassRewardsBtn = document.getElementById('admResetPassRewardsBtn');
+            if (admResetPassRewardsBtn) admResetPassRewardsBtn.addEventListener('click', () => {
+              resetRoyalPassRewardsForAdmin();
+            });
           }
-        } else if (curTab === 'BADGES' && dom.qBadgesPane) {
-          let totalClaimedTiers = 0;
-          const totalPossibleTiers = BADGE_CATEGORIES.length * 5;
-
-          const getBadgeIconHtml = (cat) => {
-            if (cat.kind === 'dragon') {
-              const p = PET_MAP[cat.petId];
-              const lv = state.unlockedPets[cat.petId] ? getDragonRecord(cat.petId).level : 1;
-              const img = p ? (lv >= 30 ? p.adultCardImg : lv >= 15 ? p.youngCardImg : p.cardImg) : REWARD_ART.summon;
-              return `<img src="${img}" alt="" referrerpolicy="no-referrer" />`;
-            }
-            if (cat.kind === 'hero') {
-              const h = HEROES[cat.heroId];
-              return `<img src="${h ? h.cardImg : REWARD_ART.questGold}" alt="" referrerpolicy="no-referrer" />`;
-            }
-            if (BADGE_ART[cat.id]) {
-              return `<img src="${BADGE_ART[cat.id]}" alt="" referrerpolicy="no-referrer" />`;
-            }
-            return `<img src="${REWARD_ART.questGold}" alt="" referrerpolicy="no-referrer" />`;
+          // Smoothly focus current level on first open & sync custom emerald scrollbar
+          const newRailEl = document.getElementById('rpRailScroll');
+          const sbTrackEl = document.getElementById('rpScrollbarTrack');
+          const sbThumbEl = document.getElementById('rpScrollbarThumb');
+          const syncRpScrollbar = () => {
+            if (!newRailEl || !sbTrackEl || !sbThumbEl) return;
+            const maxScroll = Math.max(0, newRailEl.scrollWidth - newRailEl.clientWidth);
+            const trackW = sbTrackEl.clientWidth || 1;
+            const ratio = newRailEl.scrollWidth > 0 ? Math.min(1, newRailEl.clientWidth / newRailEl.scrollWidth) : 1;
+            const thumbW = Math.max(44, Math.min(trackW, Math.round(trackW * Math.max(0.24, ratio))));
+            const progress = maxScroll > 0 ? Math.min(1, Math.max(0, newRailEl.scrollLeft / maxScroll)) : 0;
+            const left = Math.round((trackW - thumbW) * progress);
+            sbThumbEl.style.width = `${thumbW}px`;
+            sbThumbEl.style.transform = `translateX(${left}px)`;
           };
-
-          const badgesHtml = BADGE_CATEGORIES.map((cat) => {
-            const vm = buildBadgeCardInnerHtml(cat, t);
-            totalClaimedTiers += vm.claimedCount;
-            return `
-              <div class="${vm.rowCls}" data-bcard="${cat.id}">
-                ${vm.sparkles}
-                <div class="quest-ico">${getBadgeIconHtml(cat)}</div>
-                <div class="quest-body">
-                  <div class="quest-name">${vm.title}<span class="badge-tier-pips">${vm.pips}</span></div>
-                  <div class="quest-rew-line">
-                    ${vm.mastered ? '' : `<span class="quest-rew-chip">${vm.desc}</span>`}
-                    ${vm.mastered ? '' : `<span class="quest-rew-chip">${qfSvg('gold', 12)} +${vm.reward}G</span>`}
-                  </div>
-                  <div class="quest-prog-wrap">
-                    <div class="quest-prog-track"><div class="quest-prog-fill" style="width:${vm.mastered ? 100 : vm.dispPct}%"></div></div>
-                    <span class="quest-prog-txt">${vm.progTxt}</span>
-                  </div>
-                </div>
-                <button class="${vm.btnCls}" type="button" data-bcat="${cat.id}" ${vm.done ? '' : 'disabled'}>${vm.btnTxt}</button>
-              </div>
-            `;
-          }).join('');
-
-          dom.qBadgesPane.innerHTML = `
-            <div class="q-section q-section-badges">
-              <div class="badges-sanctum-bg" aria-hidden="true">
-                <span class="badges-ember e1"></span>
-                <span class="badges-ember e2"></span>
-                <span class="badges-ember e3"></span>
-                <span class="badges-ember e4"></span>
-                <span class="badges-ember e5"></span>
-              </div>
-              <div class="q-sec-head">
-                <span class="q-sec-title">${qfSvg('badge', 16)} ${t.badgesTitle}</span>
-                <span class="q-sec-pill">${totalClaimedTiers} / ${totalPossibleTiers}</span>
-              </div>
-              ${state.adminUnlocked ? `
-                <div class="admin-quest-bar" style="margin-bottom:10px;">
-                  <span class="aq-tag">ADMIN</span>
-                  <button id="admBlocks500Btn" type="button">+500 BLOK</button>
-                  <button id="admBlocks5kBtn" type="button">+5000 BLOK</button>
-                  <button id="admResetBadgesBtn" type="button">ROZET SIFIRLA</button>
-                </div>
-              ` : ''}
-              <div class="quest-list">${badgesHtml}</div>
-            </div>
-          `;
-
-          dom.qBadgesPane.querySelectorAll('button[data-bcat]').forEach((btn) => {
-            btn.addEventListener('click', () => claimBadge(btn.getAttribute('data-bcat')));
-          });
-
-          if (state.adminUnlocked) {
-            const b500 = document.getElementById('admBlocks500Btn');
-            if (b500) b500.addEventListener('click', () => {
-              state.stats.totalBlocks = (state.stats.totalBlocks || 0) + 500;
-              saveProgress();
-              sound.playPickup();
-              renderQuestsOverlay();
-            });
-            const b5k = document.getElementById('admBlocks5kBtn');
-            if (b5k) b5k.addEventListener('click', () => {
-              state.stats.totalBlocks = (state.stats.totalBlocks || 0) + 5000;
-              saveProgress();
-              sound.playAchievement();
-              renderQuestsOverlay();
-            });
-            const bReset = document.getElementById('admResetBadgesBtn');
-            if (bReset) bReset.addEventListener('click', () => {
-              state.badgeTiers = {};
-              saveProgress();
-              sound.playPickup();
-              renderQuestsOverlay();
-            });
+          if (newRailEl) {
+            newRailEl.addEventListener('scroll', syncRpScrollbar, { passive: true });
+            newRailEl.addEventListener('wheel', (e) => {
+              if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+                const maxScroll = Math.max(0, newRailEl.scrollWidth - newRailEl.clientWidth);
+                if (maxScroll > 0) {
+                  e.preventDefault();
+                  newRailEl.scrollLeft += e.deltaY;
+                }
+              }
+            }, { passive: false });
+            if (sbTrackEl && sbThumbEl) {
+              sbTrackEl.addEventListener('pointerdown', (e) => {
+                const maxScroll = Math.max(0, newRailEl.scrollWidth - newRailEl.clientWidth);
+                if (maxScroll <= 0) return;
+                const rect = sbTrackEl.getBoundingClientRect();
+                const moveTo = (clientX) => {
+                  const pct = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
+                  newRailEl.scrollLeft = pct * maxScroll;
+                };
+                moveTo(e.clientX);
+                const onMove = (ev) => moveTo(ev.clientX);
+                const onUp = () => {
+                  window.removeEventListener('pointermove', onMove);
+                  window.removeEventListener('pointerup', onUp);
+                  window.removeEventListener('pointercancel', onUp);
+                };
+                window.addEventListener('pointermove', onMove);
+                window.addEventListener('pointerup', onUp);
+                window.addEventListener('pointercancel', onUp);
+              });
+            }
+            if (savedPassRailLeft < 0) {
+              const focusTier = Math.max(1, curTier);
+              requestAnimationFrame(() => {
+                const nodes = newRailEl.querySelectorAll('.rp-node-cell');
+                const targetIdx = Math.max(0, Math.min(nodes.length - 1, focusTier - 2));
+                newRailEl.scrollLeft = nodes[targetIdx] ? Math.max(0, nodes[targetIdx].offsetLeft - 6) : 0;
+                syncRpScrollbar();
+              });
+            } else {
+              requestAnimationFrame(syncRpScrollbar);
+            }
           }
         }
 
         // Restore scroll positions when re-rendering the same active tab (e.g. claiming rewards)
-        if (qPanelEl) {
+        const vScrollEl = (curTab === 'SEASON' && dom.qSeasonPane) ? dom.qSeasonPane : qPanelEl;
+        if (vScrollEl) {
           if (sameTab) {
-            const newPassListEl = dom.qSeasonPane ? dom.qSeasonPane.querySelector('.pass-tier-list') : null;
-            qPanelEl.scrollTop = savedPanelScroll;
-            if (newPassListEl) newPassListEl.scrollTop = savedPassListScroll;
+            const newPassRailEl = dom.qSeasonPane ? dom.qSeasonPane.querySelector('.rp-rail-scroll') : null;
+            vScrollEl.scrollTop = savedPanelScroll;
+            if (newPassRailEl && savedPassRailLeft >= 0) newPassRailEl.scrollLeft = savedPassRailLeft;
             requestAnimationFrame(() => {
               if (renderQuestsOverlay._lastTab !== curTab) return;
-              qPanelEl.scrollTop = savedPanelScroll;
-              if (newPassListEl && newPassListEl.isConnected) {
-                newPassListEl.scrollTop = savedPassListScroll;
+              vScrollEl.scrollTop = savedPanelScroll;
+              if (newPassRailEl && newPassRailEl.isConnected && savedPassRailLeft >= 0) {
+                newPassRailEl.scrollLeft = savedPassRailLeft;
               }
             });
           } else {
-            qPanelEl.scrollTop = 0;
+            vScrollEl.scrollTop = 0;
           }
         }
+      }
+
+      function renderBadgesOverlay() {
+        if (!dom.qBadgesPane) return;
+        const t = tr();
+        if (dom.badgesTitle) dom.badgesTitle.textContent = t.badgesTitle;
+        const bPanelEl = dom.badgesOverlay ? dom.badgesOverlay.querySelector('.fantasy-panel') : null;
+        const savedScroll = (dom.badgesOverlay && dom.badgesOverlay.classList.contains('active') && bPanelEl) ? bPanelEl.scrollTop : 0;
+
+        let totalClaimedTiers = 0;
+        const totalPossibleTiers = BADGE_CATEGORIES.length * 5;
+
+        const getBadgeIconHtml = (cat) => {
+          if (cat.kind === 'dragon') {
+            const p = PET_MAP[cat.petId];
+            const lv = state.unlockedPets[cat.petId] ? getDragonRecord(cat.petId).level : 1;
+            const img = p ? (lv >= 30 ? p.adultCardImg : lv >= 15 ? p.youngCardImg : p.cardImg) : REWARD_ART.summon;
+            return `<img src="${img}" alt="" referrerpolicy="no-referrer" />`;
+          }
+          if (cat.kind === 'hero') {
+            const h = HEROES[cat.heroId];
+            return `<img src="${h ? h.cardImg : REWARD_ART.crown}" alt="" referrerpolicy="no-referrer" />`;
+          }
+          if (BADGE_ART[cat.id]) {
+            return `<img src="${BADGE_ART[cat.id]}" alt="" referrerpolicy="no-referrer" />`;
+          }
+          return `<img src="${REWARD_ART.crown || REWARD_ART.summon}" alt="" referrerpolicy="no-referrer" />`;
+        };
+
+        const badgesHtml = BADGE_CATEGORIES.map((cat) => {
+          const vm = buildBadgeCardInnerHtml(cat, t);
+          totalClaimedTiers += vm.claimedCount;
+          return `
+            <div class="${vm.rowCls}" data-bcard="${cat.id}">
+              ${vm.sparkles}
+              <div class="quest-ico">${getBadgeIconHtml(cat)}</div>
+              <div class="quest-body">
+                <div class="quest-name">${vm.title}<span class="badge-tier-pips">${vm.pips}</span></div>
+                <div class="quest-rew-line">
+                  ${vm.mastered ? '' : `<span class="quest-rew-chip">${vm.desc}</span>`}
+                  ${vm.mastered ? '' : `<span class="quest-rew-chip">${qfSvg('gold', 12)} +${vm.reward}G</span>`}
+                </div>
+                <div class="quest-prog-wrap">
+                  <div class="quest-prog-track"><div class="quest-prog-fill" style="width:${vm.mastered ? 100 : vm.dispPct}%"></div></div>
+                  <span class="quest-prog-txt">${vm.progTxt}</span>
+                </div>
+              </div>
+              <button class="${vm.btnCls}" type="button" data-bcat="${cat.id}" ${vm.done ? '' : 'disabled'}>${vm.btnTxt}</button>
+            </div>
+          `;
+        }).join('');
+
+        dom.qBadgesPane.innerHTML = `
+          <div class="q-section q-section-badges">
+            <div class="badges-sanctum-bg" aria-hidden="true">
+              <span class="badges-ember e1"></span>
+              <span class="badges-ember e2"></span>
+              <span class="badges-ember e3"></span>
+              <span class="badges-ember e4"></span>
+              <span class="badges-ember e5"></span>
+            </div>
+            <div class="q-sec-head">
+              <span class="q-sec-title">${qfSvg('badge', 16)} ${t.badgesTitle}</span>
+              <span class="q-sec-pill">${totalClaimedTiers} / ${totalPossibleTiers}</span>
+            </div>
+            ${state.adminUnlocked ? `
+              <div class="admin-quest-bar" style="margin-bottom:10px;">
+                <span class="aq-tag">ADMIN</span>
+                <button id="admBlocks500Btn" type="button">+500 BLOK</button>
+                <button id="admBlocks5kBtn" type="button">+5000 BLOK</button>
+                <button id="admResetBadgesBtn" type="button">ROZET SIFIRLA</button>
+              </div>
+            ` : ''}
+            <div class="quest-list">${badgesHtml}</div>
+          </div>
+        `;
+
+        dom.qBadgesPane.querySelectorAll('button[data-bcat]').forEach((btn) => {
+          btn.addEventListener('click', () => claimBadge(btn.getAttribute('data-bcat')));
+        });
+
+        if (state.adminUnlocked) {
+          const b500 = document.getElementById('admBlocks500Btn');
+          if (b500) b500.addEventListener('click', () => {
+            state.stats.totalBlocks = (state.stats.totalBlocks || 0) + 500;
+            saveProgress();
+            sound.playPickup();
+            renderBadgesOverlay();
+          });
+          const b5k = document.getElementById('admBlocks5kBtn');
+          if (b5k) b5k.addEventListener('click', () => {
+            state.stats.totalBlocks = (state.stats.totalBlocks || 0) + 5000;
+            saveProgress();
+            sound.playAchievement();
+            renderBadgesOverlay();
+          });
+          const bReset = document.getElementById('admResetBadgesBtn');
+          if (bReset) bReset.addEventListener('click', () => {
+            state.badgeTiers = {};
+            saveProgress();
+            sound.playPickup();
+            renderBadgesOverlay();
+          });
+        }
+
+        if (bPanelEl) {
+          bPanelEl.scrollTop = savedScroll;
+        }
+      }
+
+      function openBadgesOverlay() {
+        sound.unlock();
+        sound.playPageFlip();
+        markOverlayOpened();
+        state.modal = 'BADGES';
+        state.bombMode = false;
+        renderBadgesOverlay();
+        if (dom.badgesOverlay) dom.badgesOverlay.classList.add('active');
+      }
+
+      function closeBadgesOverlay() {
+        if (dom.badgesOverlay) dom.badgesOverlay.classList.remove('active');
+        if (state.modal === 'BADGES') state.modal = 'NONE';
+        sound.playPickup();
       }
 
       function openQuestsOverlay() {
@@ -3984,6 +4790,7 @@
         if (state.modal === 'SHOP') { closeShopOverlay(); return true; }
         if (state.modal === 'RANKING') { closeRankingOverlay(); return true; }
         if (state.modal === 'QUESTS') { closeQuestsOverlay(); return true; }
+        if (state.modal === 'BADGES') { closeBadgesOverlay(); return true; }
         if (state.modal === 'HERO') { closeHeroOverlay(); return true; }
         if (state.modal === 'ALBUM') { closeAlbumOverlay(); return true; }
         if (state.modal === 'DELETE_ACCOUNT') { closeDeleteAccountOverlay(); return true; }
@@ -4077,6 +4884,7 @@
         if (typeof hudFrameImgs !== 'undefined' && hudFrameImgs) {
           Object.values(hudFrameImgs).forEach(pushLiveImg);
         }
+        if (typeof hudElementalArcsImg !== 'undefined') pushLiveImg(hudElementalArcsImg);
 
         // 3. Hero portraits, perches, all 15 dragon cards, and all 15 flying dragon animation sprites
         if (typeof ensureAllGameplaySpritesStarted === 'function') {
@@ -4088,44 +4896,53 @@
           './assets/aistudio/image_576f319d_4b0b92b7.jpg',
           './assets/game/helaine_holding_egg.webp',
           './assets/game/ban_holding_egg.webp',
+          './assets/game/costumes/helaine_forest_egg.webp',
+          './assets/game/costumes/ban_prince_egg.webp',
+          './assets/game/costumes/helaine_forest_full.webp?v=5',
+          './assets/game/costumes/ban_prince_full.webp?v=4',
+          './assets/game/costumes/helaine_forest_card.webp?v=3',
+          './assets/game/costumes/ban_prince_card.webp?v=3',
+          './assets/game/costumes/helaine_forest_avatar.webp?v=3',
+          './assets/game/costumes/ban_prince_avatar.webp?v=3',
           './assets/game/loading_splash_hd.jpg'
         ].forEach(pushUrl);
 
-        // 4. All 6 badge icons
+        // 4. All 8 badge icons
         [
-          'badge_arena_champion.webp',
-          'badge_block_breaker.webp',
-          'badge_combo_sovereign.webp',
-          'badge_line_master.webp',
-          'badge_loyal_keeper.webp',
-          'badge_score_legend.webp'
+          'badge_arena_champion.webp?v=2',
+          'badge_block_breaker.webp?v=2',
+          'badge_combo_sovereign.webp?v=2',
+          'badge_dragon_caretaker.webp?v=2',
+          'badge_dragon_summoner.webp?v=2',
+          'badge_line_master.webp?v=2',
+          'badge_loyal_keeper.webp?v=2',
+          'badge_score_legend.webp?v=2'
         ].forEach((f) => pushUrl(`./assets/game/badges/${f}`));
 
-        // 5. All 16 reward / quest / shop icons
+        // 5. Reward / shop icons & verbatim 7-day login calendar
         [
           'astral_elixir_vial.webp?v=2',
           'calendar_bg.webp',
-          'daily_quests_crest.webp',
           'dragon_feast_steak.webp?v=2',
           'dragon_food_bowl.webp?v=2',
           'dragonheart_elixir.webp',
-          'gold_coins_pile.webp',
           'icon_arcane_bomb.webp',
           'icon_arena_ticket.webp',
           'icon_revive_crystal.webp',
           'icon_royal_crown.webp',
-          'quest_bronze_emblem.webp',
-          'quest_gold_emblem.webp',
-          'quest_silver_emblem.webp',
           'quest_summon_egg.webp',
           'summon_eggs_pack.webp'
         ].forEach((f) => pushUrl(`./assets/game/rewards/${f}`));
+        pushUrl('./assets/aistudio/image_78345340_7023af3c.jpg');
+        pushUrl('./assets/aistudio/image_cd1a7fe7_e2bb7af0.jpg');
 
         // 6. All 17 arena images, VFX sheets, and VS portraits
         [
           'arena_colosseum_bg.webp',
           'ban_sprite.webp',
+          'ban_prince_sprite.webp',
           'helaine_sprite.webp',
+          'helaine_forest_sprite.webp',
           'vfx/fire_blast.webp',
           'vfx/lightning_bolt.webp',
           'vfx/tornado_vortex.webp',
@@ -4176,7 +4993,7 @@
           im.addEventListener('load', onLoad, { once: true });
           im.addEventListener('error', onErr, { once: true });
           // Per-asset safety timeout so a single broken image never hangs loading
-          setTimeout(done, 12000);
+          setTimeout(done, 4500);
         });
 
         const AUDIO_ASSET_COUNT = 21; // 6 combo WAVs + 15 dragon roar WAVs
@@ -4190,8 +5007,8 @@
           }
         };
 
-        // Hard safety fallback (21s) strictly for offline / broken network resilience
-        const assetsSafetyTimer = setTimeout(() => { assetsFinished = true; }, 21000);
+        // Hard safety fallback (8.5s) strictly for offline / broken network resilience
+        const assetsSafetyTimer = setTimeout(() => { assetsFinished = true; }, 8500);
 
         liveImgs.forEach((im) => {
           waitForImgDecoded(im).then(markOneDone, markOneDone);
@@ -4207,7 +5024,7 @@
         };
         const audioCapTimer = setTimeout(() => {
           while (audioTicks < AUDIO_ASSET_COUNT) onAudioTick();
-        }, 8000);
+        }, 4500);
         try {
           if (typeof sound.preloadCoreAudioWithProgress === 'function') {
             const ap = sound.preloadCoreAudioWithProgress(onAudioTick);
@@ -4226,12 +5043,12 @@
           while (audioTicks < AUDIO_ASSET_COUNT) onAudioTick();
         }
 
-        // Wait for Cinzel & Plus Jakarta Sans fonts (capped at 3.5s)
+        // Wait for Cinzel & Plus Jakarta Sans fonts (capped at 2s)
         try {
           if (typeof document !== 'undefined' && document.fonts && document.fonts.ready) {
             let fontDone = false;
             const finFont = () => { if (!fontDone) { fontDone = true; markOneDone(); } };
-            const fontCap = setTimeout(finFont, 3500);
+            const fontCap = setTimeout(finFont, 2000);
             document.fonts.ready.then(() => { clearTimeout(fontCap); finFont(); }, () => { clearTimeout(fontCap); finFont(); });
           } else {
             markOneDone();
@@ -4240,11 +5057,11 @@
           markOneDone();
         }
 
-        // Preload hero-select voices (capped at 4.5s so slow audio never stalls gameplay)
+        // Preload hero-select voices (capped at 2.5s so slow audio never stalls gameplay)
         try {
           let voiceDone = false;
           const finVoice = () => { if (!voiceDone) { voiceDone = true; markOneDone(); } };
-          const voiceCap = setTimeout(finVoice, 4500);
+          const voiceCap = setTimeout(finVoice, 2500);
           const vp = sound.preloadHeroSelectVoices(state.lang);
           if (vp && typeof vp.finally === 'function') vp.finally(() => { clearTimeout(voiceCap); finVoice(); });
           else { clearTimeout(voiceCap); finVoice(); }
@@ -4259,8 +5076,8 @@
         let spritesRebuilt = false;
 
         const start = performance.now();
-        const minMs = 3600;
-        const hardMaxMs = 22000;
+        const minMs = 900;
+        const hardMaxMs = 9500;
         // Do NOT allow skipping before real assets have finished loading & minimum pacing completes
         const onLoadingSkipTap = () => {
           if (!finished && assetsFinished && performance.now() - start >= minMs) {
@@ -4373,10 +5190,10 @@
           const elapsed = now - start;
           const realFrac = totalAssets > 0 ? (doneAssets / totalAssets) : 1;
           const targetPct = assetsFinished ? 100 : Math.min(97, 2 + realFrac * 95);
-          // Smooth, deliberate capped glide toward real loaded progress
-          const maxStep = assetsFinished ? 2.4 : 1.5;
+          // Smooth, responsive capped glide toward real loaded progress
+          const maxStep = assetsFinished ? 7.5 : 2.8;
           const delta = targetPct - visualPct;
-          if (delta > 0) visualPct += Math.min(maxStep, Math.max(0.28, delta * 0.14));
+          if (delta > 0) visualPct += Math.min(maxStep, Math.max(0.45, delta * 0.22));
           if (progressBarEl) {
             progressBarEl.style.width = `${Math.min(100, Math.round(visualPct))}%`;
           }
@@ -4396,13 +5213,18 @@
       // Wire DOM Events
       let titlePlayTransitioning = false;
       let titlePlayTimer = null;
-      dom.titlePlayBtn.addEventListener('click', () => {
-        if (titlePlayTransitioning || loadingIntervalTimer) return;
+      const triggerTitlePlay = () => {
+        if (loadingIntervalTimer) return;
+        if (titlePlayTransitioning && titlePlayTimer) return;
+        if (titlePlayTransitioning && !titlePlayTimer && state.screen === 'TITLE') {
+          titlePlayTransitioning = false;
+        }
+        if (titlePlayTransitioning) return;
         titlePlayTransitioning = true;
         try { sound.unlock(); } catch (_) {}
         try { sound.playPickup(); } catch (_) {}
         haptic(18);
-        dom.titleScreen.classList.add('title-leaving');
+        if (dom.titleScreen) dom.titleScreen.classList.add('title-leaving');
         titlePlayTimer = setTimeout(() => {
           titlePlayTimer = null;
           titlePlayTransitioning = false;
@@ -4411,12 +5233,24 @@
             startLoadingSequence();
           } catch (err) {
             console.error('[TitlePlay]', err);
-            dom.titleScreen.classList.remove('title-leaving');
+            if (dom.titleScreen) dom.titleScreen.classList.remove('title-leaving');
             if (dom.loadingScreen) dom.loadingScreen.classList.remove('active', 'loading-cinematic-enter', 'is-surging');
             try { setScreen('PLAYING'); } catch (_) {}
           }
-        }, 420);
-      });
+        }, 280);
+      };
+      if (dom.titlePlayBtn) {
+        dom.titlePlayBtn.addEventListener('click', triggerTitlePlay);
+      }
+      try {
+        window.__titlePlayReady = true;
+        if (window.__pendingTitlePlay) {
+          window.__pendingTitlePlay = false;
+          setTimeout(() => {
+            if (state.screen === 'TITLE') triggerTitlePlay();
+          }, 0);
+        }
+      } catch (_) {}
 
       if (dom.privacyOpenBtn) dom.privacyOpenBtn.addEventListener('click', openPrivacyOverlay);
       if (dom.privacyCloseBtn) dom.privacyCloseBtn.addEventListener('click', closePrivacyOverlay);
@@ -6254,6 +7088,12 @@
           if (e.target === dom.questsOverlay && canBackdropCloseOverlay()) closeQuestsOverlay();
         });
       }
+      if (dom.badgesCloseBtn) dom.badgesCloseBtn.addEventListener('click', closeBadgesOverlay);
+      if (dom.badgesOverlay) {
+        dom.badgesOverlay.addEventListener('click', (e) => {
+          if (e.target === dom.badgesOverlay && canBackdropCloseOverlay()) closeBadgesOverlay();
+        });
+      }
       if (dom.rankCloseBtn) dom.rankCloseBtn.addEventListener('click', closeRankingOverlay);
       if (dom.rankingOverlay) {
         dom.rankingOverlay.addEventListener('click', (e) => {
@@ -6286,13 +7126,6 @@
       if (dom.qTabSeasonBtn) {
         dom.qTabSeasonBtn.addEventListener('click', () => {
           state.questsTab = 'SEASON';
-          sound.playPickup();
-          renderQuestsOverlay();
-        });
-      }
-      if (dom.qTabBadgesBtn) {
-        dom.qTabBadgesBtn.addEventListener('click', () => {
-          state.questsTab = 'BADGES';
           sound.playPickup();
           renderQuestsOverlay();
         });

@@ -139,31 +139,28 @@
       const FOOD_AD_COOLDOWN_MS = 3 * 60 * 60 * 1000;
       const REWARD_ART = {
         calendarBg: './assets/game/rewards/calendar_bg.webp',
-        gold: './assets/game/rewards/gold_coins_pile.webp',
+        loginCalendarImg: './assets/aistudio/image_cd1a7fe7_e2bb7af0.jpg',
+        gold: './assets/aistudio/image_78345340_7023af3c.jpg',
         berry: './assets/game/rewards/dragon_food_bowl.webp?v=2',
         steak: './assets/game/rewards/dragon_feast_steak.webp?v=2',
         elixir: './assets/game/rewards/astral_elixir_vial.webp?v=2',
         heart_elixir: './assets/game/rewards/dragonheart_elixir.webp',
         summon: './assets/game/rewards/summon_eggs_pack.webp',
         questSummon: './assets/game/rewards/quest_summon_egg.webp',
-        questHeader: './assets/game/rewards/daily_quests_crest.webp',
-        questBronze: './assets/game/rewards/quest_bronze_emblem.webp',
-        questSilver: './assets/game/rewards/quest_silver_emblem.webp',
-        questGold: './assets/game/rewards/quest_gold_emblem.webp',
         ticket: './assets/game/rewards/icon_arena_ticket.webp',
         bomb: './assets/game/rewards/icon_arcane_bomb.webp',
         revive: './assets/game/rewards/icon_revive_crystal.webp',
         crown: './assets/game/rewards/icon_royal_crown.webp'
       };
       const BADGE_ART = {
-        blocks: './assets/game/badges/badge_block_breaker.webp',
-        lines: './assets/game/badges/badge_line_master.webp',
-        summons: './assets/game/rewards/summon_eggs_pack.webp',
-        streak: './assets/game/badges/badge_loyal_keeper.webp',
-        arena_wins: './assets/game/badges/badge_arena_champion.webp',
-        best_score: './assets/game/badges/badge_score_legend.webp',
-        legend_combo: './assets/game/badges/badge_combo_sovereign.webp',
-        feed: './assets/game/rewards/dragon_feast_steak.webp?v=2'
+        blocks: './assets/game/badges/badge_block_breaker.webp?v=2',
+        lines: './assets/game/badges/badge_line_master.webp?v=2',
+        summons: './assets/game/badges/badge_dragon_summoner.webp?v=2',
+        streak: './assets/game/badges/badge_loyal_keeper.webp?v=2',
+        arena_wins: './assets/game/badges/badge_arena_champion.webp?v=2',
+        best_score: './assets/game/badges/badge_score_legend.webp?v=2',
+        legend_combo: './assets/game/badges/badge_combo_sovereign.webp?v=2',
+        feed: './assets/game/badges/badge_dragon_caretaker.webp?v=2'
       };
       const FOOD_ITEMS = [
         { id: 'berry',        img: REWARD_ART.berry,        icon: '🍖', exp: 100,  cost: 300,  dailyLimit: 5 },
@@ -224,13 +221,19 @@
       }
 
       function computeHeroStats(heroId, level, alloc) {
-        const b = HERO_STAT_BASE[heroId === 'ban' ? 'ban' : 'helaine'];
+        const key = heroId === 'ban' ? 'ban' : 'helaine';
+        const b = HERO_STAT_BASE[key];
         const lv = Math.max(1, Math.min(100, Number(level) || 1)) - 1;
         const a = normalizeAlloc(alloc, HERO_STAT_SOFT_CAP);
+        const cBonus = (typeof getActiveCostumeBonus === 'function')
+          ? getActiveCostumeBonus(key)
+          : { atkPct: 0, defPct: 0 };
+        const baseAtk = b.atk[0] + lv * b.atk[1] + a.atk * HERO_PT_GAIN.atk;
+        const baseDef = b.def[0] + lv * b.def[1] + a.def * HERO_PT_GAIN.def;
         const stats = {
           hp:  Math.round(b.hp[0]  + lv * b.hp[1]  + a.hp  * HERO_PT_GAIN.hp),
-          atk: Math.round(b.atk[0] + lv * b.atk[1] + a.atk * HERO_PT_GAIN.atk),
-          def: Math.round(b.def[0] + lv * b.def[1] + a.def * HERO_PT_GAIN.def),
+          atk: Math.round(baseAtk * (1 + (cBonus.atkPct || 0))),
+          def: Math.round(baseDef * (1 + (cBonus.defPct || 0))),
           spd: Math.round(b.spd[0] + lv * b.spd[1] + a.spd * HERO_PT_GAIN.spd)
         };
         return { ...stats, cp: computeCombatPower(stats), alloc: a };

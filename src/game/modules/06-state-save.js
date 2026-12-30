@@ -58,7 +58,7 @@
         blockStyleChosen: blockStyleChosenCache,
         modal: 'NONE', // 'NONE' | 'ALBUM' | 'HERO' | 'ADMIN' | 'SETTINGS' | 'AD' | 'PROMO' | 'SHOP' | 'PRIVACY' | 'GAME_OVER'
         gameOverDelay: 0,
-        questsTab: 'DAILY',
+        questsTab: 'SEASON',
         gameMode: 'ENDLESS', // Single endless mode only (LVL mode removed)
         currentLevel: 1,
         maxLevelCleared: 0,
@@ -111,6 +111,7 @@
         hasRoyalPass: false,
         seasonClaimedFree: {},
         seasonClaimedRoyal: {},
+        seasonRoyalFallback: {},
         seasonMissions: [],
         stats: {
           totalBlocks: 0,
@@ -132,6 +133,14 @@
         heroProgress: {
           helaine: { level: 1, exp: 0, alloc: { hp: 0, atk: 0, def: 0, spd: 0 } },
           ban: { level: 1, exp: 0, alloc: { hp: 0, atk: 0, def: 0, spd: 0 } }
+        },
+        ownedCostumes: {
+          helaine: { default: true },
+          ban: { default: true }
+        },
+        equippedCostumes: {
+          helaine: 'default',
+          ban: 'default'
         },
         heroSelectOrigin: 'ONBOARDING', // 'ONBOARDING' | 'SETTINGS'
         heroDraftId: null,
@@ -692,7 +701,19 @@
           state.hasRoyalPass = Boolean(data.hasRoyalPass);
           state.seasonClaimedFree = isPlainObj(data.seasonClaimedFree) ? data.seasonClaimedFree : {};
           state.seasonClaimedRoyal = isPlainObj(data.seasonClaimedRoyal) ? data.seasonClaimedRoyal : {};
+          state.seasonRoyalFallback = isPlainObj(data.seasonRoyalFallback) ? data.seasonRoyalFallback : {};
           state.seasonMissions = Array.isArray(data.seasonMissions) ? data.seasonMissions : [];
+          {
+            const rawOwned = isPlainObj(data.ownedCostumes) ? data.ownedCostumes : {};
+            const rawEq = isPlainObj(data.equippedCostumes) ? data.equippedCostumes : {};
+            state.ownedCostumes = {
+              helaine: { default: true, ...(isPlainObj(rawOwned.helaine) ? rawOwned.helaine : {}) },
+              ban: { default: true, ...(isPlainObj(rawOwned.ban) ? rawOwned.ban : {}) }
+            };
+            const eqH = typeof rawEq.helaine === 'string' && state.ownedCostumes.helaine[rawEq.helaine] ? rawEq.helaine : 'default';
+            const eqB = typeof rawEq.ban === 'string' && state.ownedCostumes.ban[rawEq.ban] ? rawEq.ban : 'default';
+            state.equippedCostumes = { helaine: eqH, ban: eqB };
+          }
           state.foodBoughtDate = typeof data.foodBoughtDate === 'string' ? data.foodBoughtDate : '';
           state.foodBoughtToday = sanitizeFoodsMap(data.foodBoughtToday);
           state.foodAdNextAt = Math.max(0, Number(data.foodAdNextAt) || 0);
@@ -943,7 +964,10 @@
                 hasRoyalPass: Boolean(state.hasRoyalPass),
                 seasonClaimedFree: state.seasonClaimedFree || {},
                 seasonClaimedRoyal: state.seasonClaimedRoyal || {},
+                seasonRoyalFallback: state.seasonRoyalFallback || {},
                 seasonMissions: Array.isArray(state.seasonMissions) ? state.seasonMissions : [],
+                ownedCostumes: state.ownedCostumes || { helaine: { default: true }, ban: { default: true } },
+                equippedCostumes: state.equippedCostumes || { helaine: 'default', ban: 'default' },
                 stats: state.stats || {},
                 pvpTeam: Array.isArray(state.pvpTeam) ? state.pvpTeam.slice(0, 3) : [],
                 pvpTeamDef: Array.isArray(state.pvpTeamDef) ? state.pvpTeamDef.slice(0, 3) : [],
@@ -1020,7 +1044,10 @@
             hasRoyalPass: state.hasRoyalPass,
             seasonClaimedFree: state.seasonClaimedFree,
             seasonClaimedRoyal: state.seasonClaimedRoyal,
+            seasonRoyalFallback: state.seasonRoyalFallback,
             seasonMissions: state.seasonMissions,
+            ownedCostumes: state.ownedCostumes,
+            equippedCostumes: state.equippedCostumes,
             stats: state.stats,
             heroLevel: state.heroLevel,
             heroExp: state.heroExp,
@@ -1309,7 +1336,10 @@
         state.hasRoyalPass = false;
         state.seasonClaimedFree = {};
         state.seasonClaimedRoyal = {};
+        state.seasonRoyalFallback = {};
         state.seasonMissions = [];
+        state.ownedCostumes = { helaine: { default: true }, ban: { default: true } };
+        state.equippedCostumes = { helaine: 'default', ban: 'default' };
         state.claimedBadges = {};
         state.badgeTiers = {};
         state.maxLevelCleared = 0;
@@ -1363,19 +1393,17 @@
         const today = getTodayKey();
         const curSeason = getCurrentSeasonId();
         let dirty = false;
-        const hasValidQuestSet =
-          Array.isArray(state.dailyQuests) &&
-          state.dailyQuests.length === 3 &&
-          state.dailyQuests.every((q) => q && q.v === DAILY_QUEST_VERSION && q.tier && q.type && q.target > 0) &&
-          state.dailyQuests[0].tier === 'bronze' &&
-          state.dailyQuests[1].tier === 'silver' &&
-          state.dailyQuests[2].tier === 'gold';
+        const hasExistingDailyDate = Boolean(state.dailyDate);
+        const dayChanged = hasExistingDailyDate && state.dailyDate !== today;
+        const serverVerified = typeof _serverClockSynced !== 'undefined' && _serverClockSynced;
+        const canAdvanceDay = !dayChanged || serverVerified;
 
-        if (state.dailyDate !== today || !hasValidQuestSet) {
-          // Advance login streak if claiming consecutive day
-          if (state.streakLastClaimDate && state.streakLastClaimDate !== today) {
-            const prev = new Date(state.streakLastClaimDate + 'T00:00:00');
-            const curr = new Date(today + 'T00:00:00');
+        if ((dayChanged && canAdvanceDay) || !hasExistingDailyDate) {
+          const effectiveDate = canAdvanceDay ? today : state.dailyDate;
+          // Advance login streak ONLY after server time confirms the new day
+          if (canAdvanceDay && state.streakLastClaimDate && state.streakLastClaimDate !== today) {
+            const prev = new Date(state.streakLastClaimDate + 'T00:00:00Z');
+            const curr = new Date(today + 'T00:00:00Z');
             const diffDays = Math.round((curr - prev) / 86400000);
             if (diffDays === 1) {
               if (state.streakDay >= 7) {
@@ -1389,14 +1417,16 @@
               state.streakClaimedDays = {};
             }
           }
-          if (state.dailyDate !== today) state.dailyQuestSalt = 0;
-          state.dailyDate = today;
-          state.dailyQuests = generateDailyQuests(today, state.dailyQuestSalt || 0);
+          state.dailyDate = effectiveDate;
+          state.dailyQuests = [];
+          dirty = true;
+        } else if (Array.isArray(state.dailyQuests) && state.dailyQuests.length > 0) {
+          state.dailyQuests = [];
           dirty = true;
         }
 
-        // Daily Arena PvP allowance & tickets reset strictly to 5 at 22:00 TRT (no carryover)
-        if (state.pvpTicketDate !== today) {
+        // Daily Arena PvP allowance & tickets reset strictly to 5 at 22:00 TRT (server-verified)
+        if (!state.pvpTicketDate || (state.pvpTicketDate !== today && serverVerified)) {
           state.pvpTicketDate = today;
           state.pvpDailyAllowance = PVP_DAILY_FREE_TICKETS;
           state.pvpTickets = PVP_DAILY_FREE_TICKETS;
@@ -1406,40 +1436,47 @@
           dirty = true;
         }
 
-        // Daily Arena match cap (10 matches/day independent of tickets) resets at 22:00 TRT
-        if (state.arenaMatchesDate !== today) {
+        // Daily Arena match cap (10 matches/day independent of tickets) resets at 22:00 TRT (server-verified)
+        if (!state.arenaMatchesDate || (state.arenaMatchesDate !== today && serverVerified)) {
           state.arenaMatchesDate = today;
           state.arenaMatchesToday = 0;
           dirty = true;
         }
 
-        // Daily AI Tactical Analysis cap resets cleanly to 0/10 each day at 22:00 TRT (no carryover)
-        if (state.aiTacticsDate !== today) {
+        // Daily AI Tactical Analysis cap resets cleanly to 0/10 each day at 22:00 TRT (server-verified)
+        if (!state.aiTacticsDate || (state.aiTacticsDate !== today && serverVerified)) {
           state.aiTacticsDate = today;
           state.aiTacticsUsedToday = 0;
           dirty = true;
         }
 
-        // Daily Arena Rival Refresh quota resets cleanly to 0/3 each day at 22:00 TRT (no carryover)
-        if (state.arenaRefreshDate !== today) {
+        // Daily Arena Rival Refresh quota resets cleanly to 0/3 each day at 22:00 TRT (server-verified)
+        if (!state.arenaRefreshDate || (state.arenaRefreshDate !== today && serverVerified)) {
           state.arenaRefreshDate = today;
           state.arenaRefreshUsedToday = 0;
           state.arenaRefreshNextAt = 0;
           dirty = true;
         }
 
-        // Monthly 30-tier Royal Pass cycle with randomized 8-mission pool
+        // Monthly 30-tier Royal Pass cycle with server-verified rollover (continues with current ROYAL_PASS_TIERS rewards)
         const validSeasonMissions =
           Array.isArray(state.seasonMissions) &&
           state.seasonMissions.length === 8 &&
           state.seasonMissions.every((m) => m.v === SEASON_MISSION_VERSION);
 
-        if (state.seasonId !== curSeason || !validSeasonMissions) {
-          if (state.seasonId !== curSeason) {
+        const seasonChanged = Boolean(state.seasonId) && state.seasonId !== curSeason;
+        const canAdvanceSeason = !seasonChanged || serverVerified;
+        if ((seasonChanged && canAdvanceSeason) || !state.seasonId || !validSeasonMissions) {
+          if (!state.seasonId || (seasonChanged && canAdvanceSeason)) {
+            const wasChanged = seasonChanged && canAdvanceSeason;
             state.seasonId = curSeason;
             state.seasonXp = 0;
             state.seasonClaimedFree = {};
             state.seasonClaimedRoyal = {};
+            state.seasonRoyalFallback = {};
+            if (wasChanged) {
+              state.hasRoyalPass = false;
+            }
           }
           state.seasonMissions = generateSeasonMissions(curSeason);
           dirty = true;
@@ -1472,21 +1509,23 @@
         return getStatValue(cat.key);
       }
 
+      function hasClaimableBadges() {
+        return BADGE_CATEGORIES.some((cat) => {
+          const claimedCount = Math.max(0, Math.min(5, Math.floor(Number(state.badgeTiers[cat.id]) || 0)));
+          if (claimedCount >= 5) return false;
+          return getBadgeProgressValue(cat) >= cat.goals[claimedCount];
+        });
+      }
+
       function hasClaimableMeta() {
         const today = state.dailyDate || getTodayKey();
         if (state.streakLastClaimDate !== today) return true;
-        if (state.dailyQuests.some((q) => q.progress >= q.target && !q.claimed)) return true;
         if (state.seasonMissions.some((m) => m.progress >= m.target && !m.claimed)) return true;
         const tier = getSeasonTier();
         for (let i = 1; i <= tier; i++) {
           if (!state.seasonClaimedFree[i]) return true;
           if (state.hasRoyalPass && !state.seasonClaimedRoyal[i]) return true;
         }
-        if (BADGE_CATEGORIES.some((cat) => {
-          const claimedCount = Math.max(0, Math.min(5, Math.floor(Number(state.badgeTiers[cat.id]) || 0)));
-          if (claimedCount >= 5) return false;
-          return getBadgeProgressValue(cat) >= cat.goals[claimedCount];
-        })) return true;
         return false;
       }
 
@@ -1497,13 +1536,6 @@
       function trackQuestAndAchievements(kind, amount) {
         ensureDailyMeta();
         let newlyReady = false;
-        for (const q of state.dailyQuests) {
-          if (q.claimed || q.type !== kind) continue;
-          const wasDone = q.progress >= q.target;
-          if (kind === 'combo') q.progress = Math.max(q.progress, amount);
-          else q.progress = Math.min(q.target, q.progress + amount);
-          if (!wasDone && q.progress >= q.target) newlyReady = true;
-        }
         for (const m of state.seasonMissions) {
           if (m.claimed || m.type !== kind) continue;
           const wasDone = m.progress >= m.target;
@@ -1622,7 +1654,19 @@
             state.hasRoyalPass = Boolean(data.hasRoyalPass);
             state.seasonClaimedFree = (data.seasonClaimedFree && typeof data.seasonClaimedFree === 'object') ? data.seasonClaimedFree : {};
             state.seasonClaimedRoyal = (data.seasonClaimedRoyal && typeof data.seasonClaimedRoyal === 'object') ? data.seasonClaimedRoyal : {};
+            state.seasonRoyalFallback = (data.seasonRoyalFallback && typeof data.seasonRoyalFallback === 'object') ? data.seasonRoyalFallback : {};
             state.seasonMissions = Array.isArray(data.seasonMissions) ? data.seasonMissions : [];
+            {
+              const rawOwned = (data.ownedCostumes && typeof data.ownedCostumes === 'object') ? data.ownedCostumes : {};
+              const rawEq = (data.equippedCostumes && typeof data.equippedCostumes === 'object') ? data.equippedCostumes : {};
+              state.ownedCostumes = {
+                helaine: { default: true, ...(rawOwned.helaine && typeof rawOwned.helaine === 'object' ? rawOwned.helaine : {}) },
+                ban: { default: true, ...(rawOwned.ban && typeof rawOwned.ban === 'object' ? rawOwned.ban : {}) }
+              };
+              const eqH = typeof rawEq.helaine === 'string' && state.ownedCostumes.helaine[rawEq.helaine] ? rawEq.helaine : 'default';
+              const eqB = typeof rawEq.ban === 'string' && state.ownedCostumes.ban[rawEq.ban] ? rawEq.ban : 'default';
+              state.equippedCostumes = { helaine: eqH, ban: eqB };
+            }
             if (data.stats && typeof data.stats === 'object') {
               const rawHeroMax = (data.stats.heroMaxLevels && typeof data.stats.heroMaxLevels === 'object') ? data.stats.heroMaxLevels : {};
               state.stats = {

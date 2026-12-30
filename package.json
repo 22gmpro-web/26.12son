@@ -10,6 +10,8 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
+    "cap:sync": "cap sync android",
+    "cap:open": "cap open android",
     "apk:prepare": "npm run build && npx cap sync android"
   },
   "dependencies": {

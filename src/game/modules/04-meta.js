@@ -40,52 +40,52 @@
       const PVP_TICKET_BONUS_CAP = 99;
       const ARENA_DAILY_MATCH_LIMIT = 10;
       const STREAK_CALENDAR = [
-        { day: 1, gold: 20,  foodId: 'berry',  foodQty: 1, summons: 0 },
-        { day: 2, gold: 30,  foodId: 'berry',  foodQty: 1, summons: 0 },
-        { day: 3, gold: 45,  foodId: 'steak',  foodQty: 1, summons: 0 },
-        { day: 4, gold: 60,  foodId: 'berry',  foodQty: 2, summons: 0 },
-        { day: 5, gold: 75,  foodId: 'steak',  foodQty: 1, summons: 0 },
-        { day: 6, gold: 95,  foodId: 'berry',  foodQty: 2, summons: 0 },
-        { day: 7, gold: 120, foodId: 'elixir', foodQty: 1, summons: 1 }
+        { day: 1, gold: 30, foodId: 'berry',        foodQty: 2, summons: 0 },
+        { day: 2, gold: 50, foodId: 'berry',        foodQty: 2, summons: 0 },
+        { day: 3, gold: 60, foodId: 'steak',        foodQty: 1, summons: 0 },
+        { day: 4, gold: 75, foodId: 'steak',        foodQty: 2, summons: 0 },
+        { day: 5, gold: 0,  foodId: 'elixir',       foodQty: 1, summons: 1 },
+        { day: 6, gold: 0,  foodId: 'elixir',       foodQty: 2, summons: 2 },
+        { day: 7, gold: 0,  foodId: 'heart_elixir', foodQty: 1, summons: 5 }
       ];
 
-      const DAILY_QUEST_VERSION = 5;
       const SEASON_MISSION_VERSION = 3;
       const SEASON_XP_PER_TIER = 500;
-      // 30-Tier Royal Pass balanced for 90-hour MAX progression (1h/day×90d = 3h/day×30d) & fair PvP:
-      // Free Pass totals: 900G, 10× Berry, 2× Steak, 1× Elixir, 5× Ticket, 2× Bomb, 1× Summon
-      // Royal Pass totals: 1850G, 8× Berry, 5× Steak, 2× Elixir, 8× Ticket, 5× Bomb, 3× Summon, 3× Revive
+      // 30-Tier Royal Pass using strictly real in-game items & costumes:
+      // Free Track: Gold, Kabuk Güveci (berry), Leviathan Kuyruğu (steak), basic Summon
+      // Royal Pass Track: High Gold, Astral İksir (elixir), Ejderha Yüreği İksiri (heart_elixir), Multi-Summon,
+      //                   Tier 15 Grand Reward: Orman Muhafızı Helaine, Tier 30 Grand Reward: Prince Ban
       const ROYAL_PASS_TIERS = [
-        { tier: 1,  rarity: 'common',    free: { gold: 30 },                                         royal: { gold: 60, foodId: 'berry', qty: 1 } },
-        { tier: 2,  rarity: 'common',    free: { foodId: 'berry', qty: 1 },                          royal: { tickets: 1 } },
-        { tier: 3,  rarity: 'common',    free: { gold: 35 },                                         royal: { gold: 70, bombs: 1 } },
-        { tier: 4,  rarity: 'rare',      free: { tickets: 1 },                                       royal: { foodId: 'berry', qty: 2 } },
-        { tier: 5,  rarity: 'rare',      free: { gold: 45 },                                         royal: { gold: 80, foodId: 'steak', qty: 1 } },
-        { tier: 6,  rarity: 'common',    free: { foodId: 'berry', qty: 1 },                          royal: { tickets: 1, foodId: 'berry', qty: 1 } },
-        { tier: 7,  rarity: 'rare',      free: { gold: 40 },                                         royal: { gold: 75, revives: 1 } },
-        { tier: 8,  rarity: 'common',    free: { foodId: 'berry', qty: 1 },                          royal: { foodId: 'berry', qty: 2 } },
-        { tier: 9,  rarity: 'rare',      free: { gold: 45 },                                         royal: { gold: 80, bombs: 1 } },
-        { tier: 10, rarity: 'legendary', milestone: true, free: { tickets: 1, foodId: 'steak', qty: 1 }, royal: { gold: 100, summons: 1, tickets: 1 } },
-        { tier: 11, rarity: 'common',    free: { gold: 35 },                                         royal: { foodId: 'steak', qty: 1 } },
-        { tier: 12, rarity: 'common',    free: { foodId: 'berry', qty: 1 },                          royal: { gold: 85, tickets: 1 } },
-        { tier: 13, rarity: 'rare',      free: { gold: 45 },                                         royal: { bombs: 1, foodId: 'berry', qty: 1 } },
-        { tier: 14, rarity: 'epic',      free: { foodId: 'berry', qty: 2 },                          royal: { foodId: 'steak', qty: 1 } },
-        { tier: 15, rarity: 'epic',      free: { tickets: 1, gold: 55 },                           royal: { gold: 120, revives: 1, tickets: 1 } },
-        { tier: 16, rarity: 'common',    free: { gold: 40 },                                         royal: { foodId: 'berry', qty: 1 } },
-        { tier: 17, rarity: 'common',    free: { foodId: 'berry', qty: 1 },                          royal: { gold: 90, bombs: 1 } },
-        { tier: 18, rarity: 'rare',      free: { gold: 50 },                                         royal: { summons: 1 } },
-        { tier: 19, rarity: 'epic',      free: { bombs: 1 },                                         royal: { foodId: 'steak', qty: 1 } },
-        { tier: 20, rarity: 'legendary', milestone: true, free: { gold: 90, foodId: 'steak', qty: 1 }, royal: { gold: 180, foodId: 'elixir', qty: 1 } },
-        { tier: 21, rarity: 'common',    free: { gold: 45 },                                         royal: { tickets: 1 } },
-        { tier: 22, rarity: 'rare',      free: { tickets: 1 },                                       royal: { gold: 100, bombs: 1 } },
-        { tier: 23, rarity: 'common',    free: { foodId: 'berry', qty: 1 },                          royal: { gold: 90, foodId: 'steak', qty: 1 } },
-        { tier: 24, rarity: 'rare',      free: { gold: 55 },                                         royal: { tickets: 1 } },
-        { tier: 25, rarity: 'epic',      free: { foodId: 'berry', qty: 2, gold: 55 },                royal: { gold: 140, revives: 1 } },
-        { tier: 26, rarity: 'common',    free: { gold: 55 },                                         royal: { gold: 80 } },
-        { tier: 27, rarity: 'rare',      free: { tickets: 1 },                                       royal: { tickets: 1 } },
-        { tier: 28, rarity: 'epic',      free: { bombs: 1 },                                         royal: { gold: 100 } },
-        { tier: 29, rarity: 'epic',      free: { gold: 60 },                                         royal: { gold: 100 } },
-        { tier: 30, rarity: 'legendary', milestone: true, free: { gold: 120, foodId: 'elixir', qty: 1, summons: 1 }, royal: { gold: 300, foodId: 'elixir', qty: 1, summons: 1 } }
+        { tier: 1,  rarity: 'common',    free: { gold: 100 },                          royal: { gold: 350 } },
+        { tier: 2,  rarity: 'common',    free: { foodId: 'berry', qty: 1 },            royal: { foodId: 'elixir', qty: 1 } },
+        { tier: 3,  rarity: 'common',    free: { gold: 120 },                          royal: { summons: 1 } },
+        { tier: 4,  rarity: 'rare',      free: { foodId: 'berry', qty: 2 },            royal: { gold: 450 } },
+        { tier: 5,  rarity: 'rare',      free: { summons: 1 },                         royal: { foodId: 'heart_elixir', qty: 1 } },
+        { tier: 6,  rarity: 'common',    free: { gold: 150 },                          royal: { gold: 500 } },
+        { tier: 7,  rarity: 'rare',      free: { foodId: 'steak', qty: 1 },            royal: { foodId: 'elixir', qty: 2 } },
+        { tier: 8,  rarity: 'common',    free: { gold: 180 },                          royal: { summons: 2 } },
+        { tier: 9,  rarity: 'rare',      free: { foodId: 'berry', qty: 2 },            royal: { gold: 650 } },
+        { tier: 10, rarity: 'epic',      milestone: true, free: { summons: 1 },        royal: { foodId: 'heart_elixir', qty: 2 } },
+        { tier: 11, rarity: 'common',    free: { gold: 200 },                          royal: { gold: 750 } },
+        { tier: 12, rarity: 'common',    free: { foodId: 'berry', qty: 3 },            royal: { foodId: 'elixir', qty: 2 } },
+        { tier: 13, rarity: 'rare',      free: { gold: 240 },                          royal: { summons: 2 } },
+        { tier: 14, rarity: 'epic',      free: { foodId: 'steak', qty: 1 },            royal: { foodId: 'elixir', qty: 3 } },
+        { tier: 15, rarity: 'legendary', milestone: true, free: { summons: 1 },        royal: { costumeId: 'helaine_forest' } },
+        { tier: 16, rarity: 'common',    free: { gold: 260 },                          royal: { gold: 900 } },
+        { tier: 17, rarity: 'common',    free: { foodId: 'berry', qty: 3 },            royal: { foodId: 'elixir', qty: 2 } },
+        { tier: 18, rarity: 'rare',      free: { gold: 300 },                          royal: { summons: 2 } },
+        { tier: 19, rarity: 'epic',      free: { foodId: 'steak', qty: 2 },            royal: { gold: 1100 } },
+        { tier: 20, rarity: 'epic',      milestone: true, free: { summons: 1 },        royal: { foodId: 'heart_elixir', qty: 2 } },
+        { tier: 21, rarity: 'common',    free: { gold: 320 },                          royal: { foodId: 'elixir', qty: 3 } },
+        { tier: 22, rarity: 'rare',      free: { foodId: 'berry', qty: 4 },            royal: { summons: 3 } },
+        { tier: 23, rarity: 'common',    free: { gold: 360 },                          royal: { gold: 1250 } },
+        { tier: 24, rarity: 'rare',      free: { foodId: 'steak', qty: 2 },            royal: { foodId: 'heart_elixir', qty: 2 } },
+        { tier: 25, rarity: 'epic',      milestone: true, free: { summons: 1 },        royal: { foodId: 'heart_elixir', qty: 3 } },
+        { tier: 26, rarity: 'common',    free: { gold: 400 },                          royal: { gold: 1500 } },
+        { tier: 27, rarity: 'rare',      free: { foodId: 'berry', qty: 5 },            royal: { foodId: 'elixir', qty: 3 } },
+        { tier: 28, rarity: 'epic',      free: { foodId: 'steak', qty: 2 },            royal: { summons: 3 } },
+        { tier: 29, rarity: 'epic',      free: { gold: 500 },                          royal: { summons: 3 } },
+        { tier: 30, rarity: 'legendary', milestone: true, free: { summons: 2 },        royal: { costumeId: 'ban_prince' } }
       ];
 
       // Pool for randomized monthly Season Missions (8 chosen deterministically per YYYY-MM)
@@ -132,15 +132,25 @@
         ]
       };
 
-      function getCurrentSeasonId() {
-        const d = new Date();
-        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      function getServerDateParts(nowMs) {
+        const ts = Number.isFinite(Number(nowMs)) ? Number(nowMs) : (typeof getServerNowMs === 'function' ? getServerNowMs() : Date.now());
+        const d = new Date(ts + 3 * 3600 * 1000);
+        return {
+          year: d.getUTCFullYear(),
+          month: d.getUTCMonth() + 1,
+          day: d.getUTCDate()
+        };
       }
 
-      function getSeasonDaysLeft() {
-        const now = new Date();
-        const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-        return Math.max(1, Math.ceil((nextMonth - now) / 86400000));
+      function getCurrentSeasonId(nowMs) {
+        const { year, month } = getServerDateParts(nowMs);
+        return `${year}-${String(month).padStart(2, '0')}`;
+      }
+
+      function getSeasonDaysLeft(nowMs) {
+        const { year, month, day } = getServerDateParts(nowMs);
+        const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+        return Math.max(1, daysInMonth - day + 1);
       }
 
       function seededPick(arr, seedVal) {
@@ -173,6 +183,7 @@
       let _serverClockOffsetMs = 0;
       let _serverClockSynced = false;
       let _lastKnownServerDayKey = '';
+      let _lastKnownServerSeasonId = '';
 
       function getServerNowMs() {
         return Date.now() + _serverClockOffsetMs;
@@ -205,8 +216,12 @@
           if (el && el.textContent !== label) el.textContent = label;
         });
         const curDay = getTodayKey();
-        if (_lastKnownServerDayKey && _lastKnownServerDayKey !== curDay) {
+        const curSeason = getCurrentSeasonId();
+        const dayFlipped = Boolean(_lastKnownServerDayKey && _lastKnownServerDayKey !== curDay);
+        const seasonFlipped = Boolean(_lastKnownServerSeasonId && _lastKnownServerSeasonId !== curSeason);
+        if (dayFlipped || seasonFlipped) {
           _lastKnownServerDayKey = curDay;
+          _lastKnownServerSeasonId = curSeason;
           if (typeof ensureDailyMeta === 'function') ensureDailyMeta();
           if (typeof ensureFoodDailyReset === 'function') ensureFoodDailyReset();
           if (typeof state !== 'undefined' && state) {
@@ -214,13 +229,14 @@
             if (state.modal === 'QUESTS' && typeof renderQuestsOverlay === 'function') renderQuestsOverlay();
             if (state.modal === 'SHOP' && typeof renderShopCards === 'function') renderShopCards();
           }
-        } else if (!_lastKnownServerDayKey) {
-          _lastKnownServerDayKey = curDay;
+        } else {
+          if (!_lastKnownServerDayKey) _lastKnownServerDayKey = curDay;
+          if (!_lastKnownServerSeasonId) _lastKnownServerSeasonId = curSeason;
         }
       }
 
       function syncServerClock() {
-        if (typeof fetch !== 'function') return Promise.resolve();
+        if (typeof fetch !== 'function') return Promise.resolve(false);
         const reqStarted = Date.now();
         return fetch('/api/server-time', { cache: 'no-store' })
           .then((r) => (r.ok ? r.json() : null))
@@ -231,9 +247,11 @@
               _serverClockOffsetMs = serverNow - Date.now();
               _serverClockSynced = true;
               updateServerClockDOM();
+              return true;
             }
+            return false;
           })
-          .catch(() => {});
+          .catch(() => false);
       }
 
       syncServerClock();
@@ -264,105 +282,6 @@
           0, 0, 0, 0
         );
         return nextShiftedStart - DAILY_RESET_SHIFT_MS;
-      }
-
-      function buildQuestSeries(tier, type, values, baseGold, goldStep, foodFn, ticketCount, passXp) {
-        return values.map((target, idx) => ({
-          id: `dq_${tier[0]}_${type}_${target}`,
-          tier,
-          type,
-          target,
-          rewardGold: baseGold + Math.round((idx / Math.max(1, values.length - 1)) * goldStep),
-          rewardFood: foodFn ? foodFn(idx, values.length) : null,
-          rewardTickets: ticketCount,
-          rewardPassXp: passXp
-        }));
-      }
-
-      function rangeStep(start, count, step) {
-        const out = [];
-        for (let i = 0; i < count; i++) out.push(start + i * step);
-        return out;
-      }
-
-      // 600 unique daily quests (200 Bronze + 200 Silver + 200 Gold), strictly zero overlap across tiers
-      // Rebalanced for 90-hour MAX progression (1h/day×90d = 3h/day×30d): ~197G/day, ~660 food EXP/day, 600 PASS XP/day
-      const DAILY_QUEST_POOL = {
-        bronze: [
-          ...buildQuestSeries('bronze', 'blocks',      rangeStep(30, 30, 5),     25, 20, () => ({ id: 'berry', qty: 1 }), 0, 150),
-          ...buildQuestSeries('bronze', 'score',       rangeStep(800, 25, 200),  25, 20, () => ({ id: 'berry', qty: 1 }), 0, 150),
-          ...buildQuestSeries('bronze', 'lines',       rangeStep(6, 20, 2),      25, 18, () => ({ id: 'berry', qty: 1 }), 0, 150),
-          ...buildQuestSeries('bronze', 'combo_great', rangeStep(2, 20, 1),      28, 17, () => ({ id: 'berry', qty: 1 }), 0, 150),
-          ...buildQuestSeries('bronze', 'multi_line',  rangeStep(2, 15, 1),      25, 18, () => ({ id: 'berry', qty: 1 }), 0, 150),
-          ...buildQuestSeries('bronze', 'gold_earn',   rangeStep(100, 20, 20),   25, 20, () => ({ id: 'berry', qty: 1 }), 0, 150),
-          ...buildQuestSeries('bronze', 'gold_spend',  rangeStep(100, 15, 20),   28, 17, () => ({ id: 'berry', qty: 1 }), 0, 150),
-          ...buildQuestSeries('bronze', 'xp_gain',     rangeStep(300, 15, 100),  25, 18, () => ({ id: 'berry', qty: 1 }), 0, 150),
-          ...buildQuestSeries('bronze', 'dragon',      rangeStep(1, 8, 1),       28, 17, () => ({ id: 'berry', qty: 1 }), 0, 150),
-          ...buildQuestSeries('bronze', 'feed',        rangeStep(1, 8, 1),       25, 18, () => ({ id: 'berry', qty: 1 }), 0, 150),
-          ...buildQuestSeries('bronze', 'bomb',        rangeStep(1, 8, 1),       25, 18, () => ({ id: 'berry', qty: 1 }), 0, 150),
-          ...buildQuestSeries('bronze', 'refresh',     rangeStep(1, 8, 1),       25, 15, () => ({ id: 'berry', qty: 1 }), 0, 150),
-          ...buildQuestSeries('bronze', 'games',       rangeStep(1, 8, 1),       25, 18, () => ({ id: 'berry', qty: 1 }), 0, 150)
-        ],
-        silver: [
-          ...buildQuestSeries('silver', 'blocks',       rangeStep(180, 30, 10),   50, 25, (i, n) => ({ id: 'berry', qty: i >= n / 2 ? 2 : 1 }), 0, 200),
-          ...buildQuestSeries('silver', 'score',        rangeStep(6000, 25, 500), 50, 25, (i, n) => ({ id: 'berry', qty: i >= n / 2 ? 2 : 1 }), 0, 200),
-          ...buildQuestSeries('silver', 'lines',        rangeStep(46, 20, 3),     50, 22, (i, n) => ({ id: 'berry', qty: i >= n / 2 ? 2 : 1 }), 0, 200),
-          ...buildQuestSeries('silver', 'combo_legend', rangeStep(5, 20, 1),      55, 20, () => ({ id: 'berry', qty: 2 }), 0, 200),
-          ...buildQuestSeries('silver', 'multi_line',   rangeStep(17, 20, 1),     52, 22, () => ({ id: 'berry', qty: 1 }), 0, 200),
-          ...buildQuestSeries('silver', 'combo_great',  rangeStep(22, 15, 2),     50, 22, () => ({ id: 'berry', qty: 1 }), 0, 200),
-          ...buildQuestSeries('silver', 'gold_earn',    rangeStep(500, 20, 50),   50, 25, () => ({ id: 'berry', qty: 1 }), 0, 200),
-          ...buildQuestSeries('silver', 'gold_spend',   rangeStep(400, 12, 50),   55, 20, () => ({ id: 'berry', qty: 1 }), 0, 200),
-          ...buildQuestSeries('silver', 'xp_gain',      rangeStep(1800, 14, 200), 50, 25, () => ({ id: 'berry', qty: 1 }), 0, 200),
-          ...buildQuestSeries('silver', 'dragon',       rangeStep(9, 6, 1),       52, 22, () => ({ id: 'berry', qty: 2 }), 0, 200),
-          ...buildQuestSeries('silver', 'feed',         rangeStep(9, 6, 1),       50, 22, () => ({ id: 'berry', qty: 1 }), 0, 200),
-          ...buildQuestSeries('silver', 'bomb',         rangeStep(9, 6, 1),       52, 22, () => ({ id: 'berry', qty: 1 }), 0, 200),
-          ...buildQuestSeries('silver', 'refresh',      rangeStep(9, 6, 1),       50, 20, () => ({ id: 'berry', qty: 1 }), 0, 200)
-        ],
-        gold: [
-          ...buildQuestSeries('gold', 'blocks',       rangeStep(480, 30, 20),    80, 35, () => ({ id: 'steak', qty: 1 }), 1, 250),
-          ...buildQuestSeries('gold', 'score',        rangeStep(19000, 25, 1000),85, 35, () => ({ id: 'steak', qty: 1 }), 1, 250),
-          ...buildQuestSeries('gold', 'lines',        rangeStep(105, 20, 5),     82, 33, () => ({ id: 'steak', qty: 1 }), 1, 250),
-          ...buildQuestSeries('gold', 'combo_legend', rangeStep(25, 25, 2),      90, 30, () => ({ id: 'steak', qty: 1 }), 1, 250),
-          ...buildQuestSeries('gold', 'multi_line',   rangeStep(38, 20, 2),      85, 30, () => ({ id: 'steak', qty: 1 }), 1, 250),
-          ...buildQuestSeries('gold', 'combo_great',  rangeStep(52, 15, 2),      82, 33, () => ({ id: 'steak', qty: 1 }), 1, 250),
-          ...buildQuestSeries('gold', 'gold_earn',    rangeStep(1500, 20, 100),  80, 35, () => ({ id: 'steak', qty: 1 }), 1, 250),
-          ...buildQuestSeries('gold', 'gold_spend',   rangeStep(1000, 15, 100),  90, 30, () => ({ id: 'steak', qty: 1 }), 1, 250),
-          ...buildQuestSeries('gold', 'xp_gain',      rangeStep(4500, 12, 500),  85, 35, () => ({ id: 'steak', qty: 1 }), 1, 250),
-          ...buildQuestSeries('gold', 'dragon',       rangeStep(15, 6, 2),       90, 30, () => ({ id: 'steak', qty: 1 }), 1, 250),
-          ...buildQuestSeries('gold', 'feed',         rangeStep(15, 6, 2),       82, 30, () => ({ id: 'steak', qty: 1 }), 1, 250),
-          ...buildQuestSeries('gold', 'triple_line',  rangeStep(3, 6, 2),        92, 28, () => ({ id: 'elixir', qty: 1 }), 1, 250)
-        ]
-      };
-
-      function hashQuestSeed(str) {
-        let h = 2166136261 >>> 0;
-        for (let i = 0; i < str.length; i++) {
-          h ^= str.charCodeAt(i);
-          h = Math.imul(h, 16777619) >>> 0;
-        }
-        return h >>> 0;
-      }
-
-      function generateDailyQuests(dateStr, salt = 0) {
-        const sKey = `${dateStr}#${salt}`;
-        const h1 = hashQuestSeed(`${sKey}:bronze`);
-        const h2 = hashQuestSeed(`${sKey}:silver`);
-        const h3 = hashQuestSeed(`${sKey}:gold`);
-        const bronze = DAILY_QUEST_POOL.bronze[h1 % DAILY_QUEST_POOL.bronze.length];
-        let silverCandidates = DAILY_QUEST_POOL.silver.filter((q) => q.type !== bronze.type);
-        if (!silverCandidates.length) silverCandidates = DAILY_QUEST_POOL.silver;
-        const silver = silverCandidates[h2 % silverCandidates.length];
-        let goldCandidates = DAILY_QUEST_POOL.gold.filter((q) => q.type !== bronze.type && q.type !== silver.type);
-        if (!goldCandidates.length) goldCandidates = DAILY_QUEST_POOL.gold;
-        const gold = goldCandidates[h3 % goldCandidates.length];
-
-        return [bronze, silver, gold].map((tpl) => ({
-          ...tpl,
-          rewardFood: tpl.rewardFood ? { ...tpl.rewardFood } : null,
-          v: DAILY_QUEST_VERSION,
-          progress: 0,
-          claimed: false
-        }));
       }
 
       function getLevelConfig(lvl) {

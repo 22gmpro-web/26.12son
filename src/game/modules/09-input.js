@@ -100,7 +100,7 @@
         }
 
         // Ignore canvas clicks while DOM overlays are open
-        if (state.modal === 'ALBUM' || state.modal === 'HERO' || state.modal === 'SETTINGS' || state.modal === 'AD' || state.modal === 'PROMO' || state.modal === 'SHOP' || state.modal === 'PRIVACY' || state.modal === 'ARENA' || state.modal === 'QUESTS') {
+        if (state.modal === 'ALBUM' || state.modal === 'HERO' || state.modal === 'SETTINGS' || state.modal === 'AD' || state.modal === 'PROMO' || state.modal === 'SHOP' || state.modal === 'PRIVACY' || state.modal === 'ARENA' || state.modal === 'QUESTS' || state.modal === 'BADGES' || state.modal === 'BAG') {
           return;
         }
 
@@ -257,6 +257,7 @@
                 state.seasonXp = 0;
                 state.seasonClaimedFree = {};
                 state.seasonClaimedRoyal = {};
+                state.seasonRoyalFallback = {};
                 state.seasonMissions = [];
                 state.dailyDate = '';
                 state.dailyQuestSalt = 0;
@@ -283,6 +284,8 @@
                 state.arenaMatchesToday = 0;
                 state.arenaMatchesDate = '';
                 state.activeArenaElement = '';
+                state.ownedCostumes = {};
+                state.equippedCostumes = { helaine: 'default', ban: 'default' };
                 state.adminTestStage = 0;
                 state.adminUnlocked = true;
                 state.stats = {
@@ -344,6 +347,8 @@
                 state.adminUnlocked = false;
                 state.redeemedCodes = {};
                 state.hasNewPet = false;
+                state.ownedCostumes = {};
+                state.equippedCostumes = { helaine: 'default', ban: 'default' };
                 state.adminTestStage = 0;
                 resetGame();
                 saveProgress();
@@ -352,6 +357,63 @@
                 setScreen('HERO_SELECT');
                 sound.playPickup();
                 showToast('GAME RESET', 'All progress & gold cleared');
+              } else if (btn.id === 'unlock_costumes') {
+                const prev = (state.ownedCostumes && typeof state.ownedCostumes === 'object') ? state.ownedCostumes : {};
+                state.ownedCostumes = {
+                  helaine: { ...(prev.helaine || {}), default: true, forest_guardian: true },
+                  ban: { ...(prev.ban || {}), default: true, prince: true }
+                };
+                if (!state.equippedCostumes) state.equippedCostumes = { helaine: 'default', ban: 'default' };
+                saveProgress();
+                if (typeof renderHeroTab === 'function') { try { renderHeroTab(); } catch (_) {} }
+                if (typeof renderArenaPicker === 'function') { try { renderArenaPicker(); } catch (_) {} }
+                sound.playAchievement();
+                showToast('KOSTÜMLER AÇILDI', 'Muhafız Helaine & Prens Ban');
+              } else if (btn.id === 'lock_costumes') {
+                state.ownedCostumes = {
+                  helaine: { default: true },
+                  ban: { default: true }
+                };
+                state.equippedCostumes = { helaine: 'default', ban: 'default' };
+                saveProgress();
+                if (typeof renderHeroTab === 'function') { try { renderHeroTab(); } catch (_) {} }
+                if (typeof renderArenaPicker === 'function') { try { renderArenaPicker(); } catch (_) {} }
+                sound.playPickup();
+                showToast('KOSTÜMLER KİLİTLENDİ', 'Varsayılan görünüme dönüldü');
+              } else if (btn.id === 'toggle_equip_costumes') {
+                const currentlyOn = Boolean(state.equippedCostumes && (state.equippedCostumes.helaine === 'forest_guardian' || state.equippedCostumes.ban === 'prince'));
+                if (currentlyOn) {
+                  state.equippedCostumes = { helaine: 'default', ban: 'default' };
+                  showToast('KLASİK GÖRÜNÜM', 'Helaine & Ban');
+                } else {
+                  const prev = (state.ownedCostumes && typeof state.ownedCostumes === 'object') ? state.ownedCostumes : {};
+                  state.ownedCostumes = {
+                    helaine: { ...(prev.helaine || {}), default: true, forest_guardian: true },
+                    ban: { ...(prev.ban || {}), default: true, prince: true }
+                  };
+                  state.equippedCostumes = { helaine: 'forest_guardian', ban: 'prince' };
+                  showToast('KOSTÜMLER GİYİLDİ', 'Muhafız Helaine & Prens Ban');
+                }
+                saveProgress();
+                if (typeof renderHeroTab === 'function') { try { renderHeroTab(); } catch (_) {} }
+                if (typeof renderArenaPicker === 'function') { try { renderArenaPicker(); } catch (_) {} }
+                sound.playPickup();
+              } else if (btn.id === 'reset_pass_rewards') {
+                if (typeof resetRoyalPassRewardsForAdmin === 'function') {
+                  resetRoyalPassRewardsForAdmin();
+                }
+              } else if (btn.id === 'toggle_royal_pass') {
+                state.hasRoyalPass = !state.hasRoyalPass;
+                if (state.hasRoyalPass && typeof syncOwnedCostumesFromRoyalPass === 'function') {
+                  syncOwnedCostumesFromRoyalPass();
+                }
+                saveProgress();
+                if (typeof renderQuestsOverlay === 'function' && dom.questsOverlay && dom.questsOverlay.classList.contains('active')) {
+                  try { renderQuestsOverlay(); } catch (_) {}
+                }
+                if (typeof renderHeroTab === 'function') { try { renderHeroTab(); } catch (_) {} }
+                sound.playCoin();
+                showToast('ROYAL PASS', state.hasRoyalPass ? 'AKTİF EDİLDİ' : 'KAPATILDI');
               } else if (btn.blockStyleVal) {
                 setBlockStyle(btn.blockStyleVal, true);
                 saveProgress();
@@ -500,6 +562,13 @@
           e.stopPropagation();
           markCanvasOverlayOpened();
           if (typeof openBagOverlay === 'function') openBagOverlay();
+          return;
+        }
+        if (layout.badgesBtn && layout.badgesBtn.r > 0 && Math.hypot(pt.x - layout.badgesBtn.x, pt.y - layout.badgesBtn.y) <= layout.badgesBtn.r + 6) {
+          e.preventDefault();
+          e.stopPropagation();
+          markCanvasOverlayOpened();
+          if (typeof openBadgesOverlay === 'function') openBadgesOverlay();
           return;
         }
 

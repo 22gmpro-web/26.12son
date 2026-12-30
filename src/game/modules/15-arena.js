@@ -181,6 +181,9 @@
             const id = `t${tierCfg.tier}_${name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}_${idx}`;
             const goldWin = Math.round((tierCfg.goldMin + tierCfg.goldMax) * 0.5);
             const pointsWin = Math.round((tierCfg.ptsMin + tierCfg.ptsMax) * 0.5);
+            // Higher tiers frequently wear signature Royal Pass costumes so players see costumed rivals
+            const wearsCostume = tierCfg.tier >= 3 || (tierCfg.tier === 2 && idx % 2 === 0) || (tierCfg.tier <= 1 && idx % 3 === 1);
+            const heroSkin = wearsCostume ? (hero === 'helaine' ? 'forest_guardian' : 'prince') : 'default';
             list.push({
               id,
               name,
@@ -191,6 +194,7 @@
               glow: tierCfg.glow,
               border: tierCfg.border,
               hero,
+              heroSkin,
               team: teams[idx % teams.length].slice(),
               bias: biases[(idx + tierCfg.tier) % biases.length],
               statEff: tierCfg.statEff,
@@ -290,7 +294,11 @@
           if (!raw) return false;
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.lineup) && parsed.lineup.length === 4) {
-            arenaCurrentLineup = parsed.lineup;
+            arenaCurrentLineup = parsed.lineup.map((b) => {
+              if (!b || b.heroSkin) return b;
+              const def = ARENA_BOTS.find((d) => d.id === b.id);
+              return def ? { ...b, heroSkin: def.heroSkin } : b;
+            });
             arenaLineupResults = (parsed.results && typeof parsed.results === 'object') ? parsed.results : {};
             return true;
           }
@@ -517,7 +525,21 @@
        *   }
        */
       const ARENA_SKIN_REGISTRY = {
-        default: { label: '', art: null, elementOverride: null, badgeColor: null, theme: null }
+        default: { label: '', art: null, elementOverride: null, badgeColor: null, theme: null },
+        forest_guardian: {
+          label: 'Muhafız Helaine',
+          art: './assets/game/arena/helaine_forest_sprite.webp',
+          elementOverride: null,
+          badgeColor: '#6ee7b7',
+          theme: { label: 'ORMAN', bg1: '#052319', bg2: '#0f6a44', accent: '#6ee7b7', glow: 'rgba(110,231,183,0.72)', rim: '#d1fae5' }
+        },
+        prince: {
+          label: 'Prens Ban',
+          art: './assets/game/arena/ban_prince_sprite.webp',
+          elementOverride: null,
+          badgeColor: '#fda4af',
+          theme: { label: 'PRENS', bg1: '#2a0912', bg2: '#7f1d28', accent: '#fb7185', glow: 'rgba(251,113,133,0.72)', rim: '#ffe4e6' }
+        }
       };
 
       function arenaResolveSkin(skinId) {
@@ -542,7 +564,9 @@
       function arenaPreloadAssets() {
         const urls = [
           './assets/game/arena/ban_sprite.webp',
+          './assets/game/arena/ban_prince_sprite.webp',
           './assets/game/arena/helaine_sprite.webp',
+          './assets/game/arena/helaine_forest_sprite.webp',
           './assets/game/bg/earth_bg.webp',
           './assets/game/bg/water_bg.webp',
           './assets/game/bg/fire_bg.webp',
@@ -2130,7 +2154,7 @@
         const kit = ARENA_KIT[unit.id] || ARENA_KIT.fire_dragon;
         band.style.setProperty('--ac-color', kit.color);
         img.src = unit.art;
-        kicker.textContent = `${arenaUnitShortName(unit.id).toUpperCase()} • ULTIMATE`;
+        kicker.textContent = `${arenaUnitShortName(unit.id).toLocaleUpperCase('en-US')} • ULTIMATE`;
         title.textContent = kit.ulti;
 
         if (ov) ov.classList.add('cutin-on');
@@ -2159,7 +2183,9 @@
         const pTeam = state.pvpTeam.slice(0, 3);
         const pHStats = computeHeroStatsWithSynergy(pHeroId, state.heroLevel, state.heroAlloc, pTeam);
 
-        const pHeroSkin = state.equippedHeroSkin || 'default';
+        const pHeroSkin = (typeof getEquippedCostumeId === 'function')
+          ? getEquippedCostumeId(pHeroId)
+          : (state.equippedHeroSkin || 'default');
         units.push({
           uid: 'p_hero', side: 'p', id: pHeroId, isHero: true, slot: 3, level: state.heroLevel,
           skinId: pHeroSkin, art: arenaUnitArt(pHeroId, state.heroLevel, true, pHeroSkin),
@@ -2988,7 +3014,7 @@
         if (sub) sub.textContent = win ? tacT.victorySub(oppName) : tacT.defeatSub(oppName);
         if (mvp && mvpImg && mvpName && mvpStat) {
           mvpImg.src = mvp.art;
-          const dispName = String(arenaUnitDisplayName(mvp.id) || '').toUpperCase();
+          const dispName = String(arenaUnitDisplayName(mvp.id) || '').toLocaleUpperCase('en-US');
           mvpName.textContent = dispName;
           const nameLen = dispName.length;
           mvpName.style.fontSize = nameLen >= 20 ? '13px' : (nameLen >= 16 ? '14.5px' : (nameLen >= 12 ? '16.5px' : (nameLen >= 9 ? '18px' : '20px')));
@@ -3007,35 +3033,11 @@
         if (pickBtnLbl) pickBtnLbl.textContent = tacT.chooseRivalBtn;
         const rankLine = document.getElementById('arRankLine');
         if (rankLine) {
+          rankLine.hidden = true;
+          rankLine.textContent = '';
           const authApi = window.DragonsAuth;
-          const tRank = tr();
           if (authApi && authApi.getUser && authApi.getUser() && typeof authApi.recordWeeklyArenaResult === 'function') {
-            rankLine.hidden = false;
-            rankLine.className = 'ar-rank-line pending';
-            rankLine.textContent = tRank.rankLoading || '...';
-            authApi.recordWeeklyArenaResult(win, state.selectedHero === 'ban' ? 'ban' : 'helaine').then((res) => {
-              if (!rankLine) return;
-              if (res && res.counted) {
-                rankLine.className = win ? 'ar-rank-line win' : 'ar-rank-line loss';
-                rankLine.textContent = typeof tRank.rankArenaEarned === 'function'
-                  ? tRank.rankArenaEarned(res.pointsAdded, res.dailyCount)
-                  : `+${res.pointsAdded} PUAN (${res.dailyCount}/10)`;
-              } else if (res && res.reason === 'daily_cap') {
-                rankLine.className = 'ar-rank-line muted';
-                rankLine.textContent = tRank.rankArenaCapHit || 'Günlük 10/10 limit doldu';
-              } else if (res && res.reason === 'no_nick') {
-                rankLine.className = 'ar-rank-line muted';
-                rankLine.textContent = tRank.rankNoNickNotice || '';
-              } else if (res && res.reason === 'permission_denied') {
-                rankLine.hidden = true;
-              } else {
-                rankLine.hidden = true;
-              }
-            }).catch(() => {
-              if (rankLine) rankLine.hidden = true;
-            });
-          } else {
-            rankLine.hidden = true;
+            authApi.recordWeeklyArenaResult(win, state.selectedHero === 'ban' ? 'ban' : 'helaine', pointsReward).catch(() => {});
           }
         }
         if (modal) modal.classList.add('active');
@@ -3745,13 +3747,17 @@
         const myCp = computeSquadCp(pTeam);
         const thumbs = document.getElementById('apMySquadThumbs');
         if (thumbs) {
-          const heroThumb = `<div class="ap-sq-slot is-hero"><img src="${arenaUnitArt(pHeroId, state.heroLevel, true)}" alt="" loading="eager" decoding="async" /></div>`;
+          const pHeroSkin = (typeof getEquippedCostumeId === 'function')
+            ? getEquippedCostumeId(pHeroId)
+            : (state.equippedHeroSkin || 'default');
+          const heroCosCls = pHeroSkin !== 'default' ? ' is-costumed' : '';
+          const heroThumb = `<div class="ap-sq-slot is-hero${heroCosCls}"><img src="${arenaUnitArt(pHeroId, state.heroLevel, true, pHeroSkin)}" alt="" loading="eager" decoding="async" /></div>`;
           const dragonThumbs = pTeam.map((pid) => `<div class="ap-sq-slot"><img src="${arenaUnitArt(pid, getDragonRecord(pid).level, false)}" alt="" loading="eager" decoding="async" /></div>`).join('');
           const emptyCount = Math.max(0, 3 - pTeam.length);
           const emptyThumbs = Array.from({ length: emptyCount }, () =>
             `<button class="ap-sq-slot is-empty" type="button" data-open-team-edit="1" aria-label="${tacT.editSquad}" title="${tacT.editSquad}">+</button>`
           ).join('');
-          const thumbsKey = `${pHeroId}:${state.heroLevel}|${pTeam.map((pid) => `${pid}:${getDragonRecord(pid).level}`).join(',')}|e${emptyCount}|${state.lang || 'tr'}`;
+          const thumbsKey = `${pHeroId}:${pHeroSkin}:${state.heroLevel}|${pTeam.map((pid) => `${pid}:${getDragonRecord(pid).level}`).join(',')}|e${emptyCount}|${state.lang || 'tr'}`;
           if (thumbs.dataset.renderKey !== thumbsKey) {
             thumbs.dataset.renderKey = thumbsKey;
             thumbs.innerHTML = heroThumb + dragonThumbs + emptyThumbs;
@@ -3854,7 +3860,7 @@
             const bCp = arenaComputeBotCp(bot);
             const aiUsed = arenaAiUsedBotIds.has(bot.id) ? 1 : 0;
             const res = arenaGetBotResult(bot.id) || '';
-            return `${bot.id}:${hLv}:${dLvs.join('-')}:${bCp}:${bot.goldWin}:${bot.pointsWin}:${aiUsed}:${res}`;
+            return `${bot.id}:${bot.heroSkin || 'default'}:${hLv}:${dLvs.join('-')}:${bCp}:${bot.goldWin}:${bot.pointsWin}:${aiUsed}:${res}`;
           })
         ].join('|');
 
@@ -3875,7 +3881,9 @@
           const stateCls = isWon ? ' is-fought is-won' : (isLost ? ' is-fought is-lost' : '');
           const cpRiskCls = bCp > myCp * 1.15 ? ' is-danger' : (bCp > myCp ? ' is-warn' : '');
           const bgSrc = tierBgAssets[bot.tier] || tierBgAssets[0];
-          const unitImgs = `<div class="ap-bot-unit hero"><img src="${arenaUnitArt(bot.hero, hLv, true)}" alt="" loading="eager" decoding="async" /></div>` +
+          const bHeroSkin = bot.heroSkin || 'default';
+          const botCosCls = bHeroSkin !== 'default' ? ' is-costumed' : '';
+          const unitImgs = `<div class="ap-bot-unit hero${botCosCls}"><img src="${arenaUnitArt(bot.hero, hLv, true, bHeroSkin)}" alt="" loading="eager" decoding="async" /></div>` +
             bot.team.map((pid, idx) => `<div class="ap-bot-unit"><img src="${arenaUnitArt(pid, dLvs[idx] || 1, false)}" alt="" loading="eager" decoding="async" /></div>`).join('');
           const rewardHtml = isLost
             ? `<div class="ap-bot-reward is-hidden" aria-hidden="true"></div>`

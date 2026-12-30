@@ -371,8 +371,17 @@
         for (let c = 0; c < GRID_SIZE; c++) {
           cols.push({ c, occ: countOccupiedInRect(0, c, GRID_SIZE, 1), tie: Math.random() });
         }
-        cols.sort((a, b) => ((b.occ > 0 ? 1 : 0) - (a.occ > 0 ? 1 : 0)) || (b.tie - a.tie));
+        cols.sort((a, b) => (b.occ - a.occ) || (b.tie - a.tie));
         return cols.slice(0, Math.min(GRID_SIZE, count)).map((x) => x.c);
+      }
+
+      function pickWaterRows(count) {
+        const rows = [];
+        for (let r = 0; r < GRID_SIZE; r++) {
+          rows.push({ r, occ: countOccupiedInRect(r, 0, 1, GRID_SIZE), tie: Math.random() });
+        }
+        rows.sort((a, b) => (b.occ - a.occ) || (b.tie - a.tie));
+        return rows.slice(0, Math.min(GRID_SIZE, count)).map((x) => x.r);
       }
 
       function pickWaterDiagonals(count) {
@@ -394,12 +403,12 @@
           const occ = cells.reduce((s, p) => s + (state.grid[p.r][p.c] !== -1 ? 1 : 0), 0);
           return { cells, occ, tie: Math.random() };
         });
-        scored.sort((a, b) => ((b.occ > 0 ? 1 : 0) - (a.occ > 0 ? 1 : 0)) || (b.tie - a.tie));
+        scored.sort((a, b) => (b.occ - a.occ) || (b.tie - a.tie));
         return scored.slice(0, count).map((x) => x.cells);
       }
 
       function pickBestLinesToComplete(count) {
-        // Score every row & column by missing cells (prefer fewest missing > 0)
+        // Score every row & column by missing cells (prefer fullest incomplete lines)
         const lines = [];
         for (let r = 0; r < GRID_SIZE; r++) {
           let empty = 0;
@@ -419,47 +428,97 @@
           }
           lines.push({ kind: 'col', idx: c, empty, cells, tie: Math.random() });
         }
-        // Prefer lines with blocks already present, fewest missing cells first
-        const nonEmpty = lines.filter((l) => l.empty > 0 && l.empty < GRID_SIZE);
-        const pool = nonEmpty.length >= count ? nonEmpty : lines;
-        pool.sort((a, b) => a.empty - b.empty || (b.tie - a.tie));
-        return pool.slice(0, count);
+        // Only incomplete lines (empty > 0), preferring lines that already have blocks
+        const partial = lines.filter((l) => l.empty > 0 && l.empty < GRID_SIZE);
+        const incomplete = lines.filter((l) => l.empty > 0);
+        const pool = partial.length >= count ? partial : (incomplete.length > 0 ? incomplete : lines);
+        pool.sort((a, b) => (a.empty - b.empty) || (b.tie - a.tie));
+        return pool.slice(0, Math.min(pool.length, count));
       }
 
-      function pickRandomRows(count) {
-        const rows = [];
-        for (let r = 0; r < GRID_SIZE; r++) {
-          rows.push({ r, occ: countOccupiedInRect(r, 0, 1, GRID_SIZE), tie: Math.random() });
-        }
-        rows.sort((a, b) => ((b.occ > 0 ? 1 : 0) - (a.occ > 0 ? 1 : 0)) || (b.tie - a.tie));
-        return rows.slice(0, count).map((x) => x.r);
-      }
-
-      function pickRectOrigins(h, w, count) {
+      function pickBestFireRects(h, w, count) {
         const all = [];
         for (let r = 0; r <= GRID_SIZE - h; r++) {
           for (let c = 0; c <= GRID_SIZE - w; c++) {
-            all.push({ r, c, occ: countOccupiedInRect(r, c, h, w), tie: Math.random() });
+            all.push({ r, c, h, w, occ: countOccupiedInRect(r, c, h, w), tie: Math.random() });
           }
         }
-        const occupied = all.filter((x) => x.occ > 0);
-        const pool = occupied.length >= count ? occupied : all;
-        pool.sort((a, b) => (b.tie - a.tie));
-
+        if (count <= 1) {
+          all.sort((a, b) => (b.occ - a.occ) || (b.tie - a.tie));
+          return all.length > 0 ? [{ r: all[0].r, c: all[0].c, h, w }] : [];
+        }
+        // Exact optimal non-overlapping pair selection for 2 regions (never overlaps)
+        if (count === 2) {
+          let bestScore = -1;
+          let bestTie = -1;
+          let bestPair = null;
+          for (let i = 0; i < all.length; i++) {
+            const a = all[i];
+            for (let j = i + 1; j < all.length; j++) {
+              const b = all[j];
+              const overlaps = !(a.r + h <= b.r || a.r >= b.r + h || a.c + w <= b.c || a.c >= b.c + w);
+              if (overlaps) continue;
+              const score = a.occ + b.occ;
+              const tie = a.tie + b.tie;
+              if (score > bestScore || (score === bestScore && tie > bestTie)) {
+                bestScore = score;
+                bestTie = tie;
+                bestPair = [{ r: a.r, c: a.c, h, w }, { r: b.r, c: b.c, h, w }];
+              }
+            }
+          }
+          if (bestPair) return bestPair;
+        }
+        all.sort((a, b) => (b.occ - a.occ) || (b.tie - a.tie));
         const picked = [];
-        for (const cand of pool) {
+        for (const cand of all) {
           if (picked.length >= count) break;
           const overlaps = picked.some((p) =>
             !(cand.r + h <= p.r || cand.r >= p.r + h || cand.c + w <= p.c || cand.c >= p.c + w)
           );
           if (!overlaps) picked.push({ r: cand.r, c: cand.c, h, w });
         }
-        for (const cand of pool) {
-          if (picked.length >= count) break;
-          const dup = picked.some((p) => p.r === cand.r && p.c === cand.c);
-          if (!dup) picked.push({ r: cand.r, c: cand.c, h, w });
-        }
         return picked;
+      }
+
+      function computeCappedDragonCounts(petId, stage, buffed, rawTotal, rawByColor) {
+        const zero = [0, 0, 0, 0, 0];
+        const safeRaw = Math.max(0, Math.floor(Number(rawTotal) || 0));
+        if (safeRaw <= 0) return { countedTotal: 0, countedByColor: zero };
+
+        const cap = petId === 'air_dragon'
+          ? (stage === 2 ? 24 : stage === 1 ? 16 : 9)
+          : ((stage === 2 ? 18 : stage === 1 ? 13 : 7) + (buffed ? 4 : 0));
+
+        const srcColors = Array.isArray(rawByColor)
+          ? Array.from({ length: DRAGON_GEM_COUNT }, (_, i) => Math.max(0, Math.floor(Number(rawByColor[i]) || 0)))
+          : zero.slice();
+
+        if (safeRaw <= cap) {
+          return { countedTotal: safeRaw, countedByColor: srcColors };
+        }
+
+        const colorSum = srcColors.reduce((a, b) => a + b, 0);
+        if (colorSum <= 0) {
+          return { countedTotal: cap, countedByColor: zero };
+        }
+
+        const items = srcColors.map((cnt, idx) => {
+          const exact = (cnt / colorSum) * cap;
+          const floored = Math.floor(exact);
+          return { idx, cnt, floored, frac: exact - floored };
+        });
+        let rem = cap - items.reduce((s, it) => s + it.floored, 0);
+        const order = items.slice().sort((a, b) => (b.frac - a.frac) || (b.cnt - a.cnt));
+        for (let i = 0; i < order.length && rem > 0; i++) {
+          if (order[i].cnt > 0) {
+            order[i].floored += 1;
+            rem -= 1;
+          }
+        }
+        const out = zero.slice();
+        for (const it of items) out[it.idx] = it.floored;
+        return { countedTotal: cap, countedByColor: out };
       }
 
       function pickDistinctCells(count) {
@@ -619,16 +678,20 @@
         };
 
         if (pet.id === 'water_dragon') {
-          // Baby: 2 cols | Young: 3 cols | Adult: 4 cols. Helaine: +1 / +2 / +3 diagonals!
-          const colCount = stage === 2 ? 4 : stage === 1 ? 3 : 2;
+          // Baby: 2 cols | Young: 2 cols + 2 rows | Adult: 3 cols + 3 rows (prefer fullest). Helaine: +1 / +2 / +3 diagonals!
+          const colCount = stage === 2 ? 3 : 2;
+          const rowCount = stage === 2 ? 3 : stage === 1 ? 2 : 0;
           const diagCount = buffed ? (stage + 1) : 0;
           const cols = pickWaterCols(colCount);
+          const rows = rowCount > 0 ? pickWaterRows(rowCount) : [];
           const diagonals = diagCount > 0 ? pickWaterDiagonals(diagCount) : [];
           state.dragonCine = {
             ...base,
-            dur: getDragonCineDuration(rec.level, diagCount > 0 ? 0.2 : 0),
+            dur: getDragonCineDuration(rec.level, (diagCount > 0 || rowCount > 0) ? 0.2 : 0),
             cols,
             sweptCols: cols.map(() => new Set()),
+            rows,
+            sweptRows: rows.map(() => new Set()),
             diagonals,
             sweptDiags: diagonals.map(() => new Set()),
             waveSfxPlayed: false
@@ -669,70 +732,10 @@
           sound.playTornado(stage);
           triggerShake(8 + stage * 4, 0.85);
         } else if (pet.id === 'earth_dragon') {
-          // Baby: 50% complete 1 line to explode OR 50% destroy 1 col
-          // Young: complete 2 lines + destroy 2 rows
-          // Adult: 50% forcibly complete & explode 2 lines OR 50% 4x4 crater
-          // Helaine: Baby +1 free Bomb | Young +1 free Bomb & +2 free Refresh | Adult MAX COMBO!
-          let mode = 'complete_or_col';
-          let completeLines = [];
-          let destroyCols = [];
-          let destroyRows = [];
-          let craterRect = null;
-
-          if (stage === 0) {
-            if (Math.random() < 0.5) {
-              mode = 'complete';
-              completeLines = pickBestLinesToComplete(1);
-            } else {
-              mode = 'col';
-              destroyCols = pickWaterCols(1);
-            }
-          } else if (stage === 1) {
-            mode = 'hybrid';
-            completeLines = pickBestLinesToComplete(2);
-            destroyRows = pickRandomRows(2);
-          } else {
-            if (Math.random() < 0.5) {
-              mode = 'complete';
-              completeLines = pickBestLinesToComplete(2);
-            } else {
-              mode = 'crater';
-              craterRect = pickRectOrigins(4, 4, 1)[0];
-            }
-          }
-
-          let bonusBadge = '';
-          if (buffed) {
-            if (stage === 0) {
-              state.freeBombs += 1;
-              bonusBadge = tr().bonusBomb;
-            } else if (stage === 1) {
-              state.freeBombs += 1;
-              state.freeRefreshes += 2;
-              bonusBadge = tr().bonusBombRefresh;
-            } else {
-              state.combo = 7;
-              state.comboBestRank = 6;
-              state.streakTurnsLeft = 3;
-              bonusBadge = tr().bonusMaxCombo;
-              const tier = getComboTier(7, 2, 0);
-              if (tier) {
-                state.comboBanner = {
-                  title: tier.title,
-                  sub: tr().comboLabel(7, getComboMultiplier(7), 0),
-                  colorTop: tier.top,
-                  colorBot: tier.bot,
-                  glow: tier.glow,
-                  size: tier.size,
-                  t: 0,
-                  dur: 1.5
-                };
-                sound.playComboSting(6, 7, false);
-              }
-            }
-            scheduleSaveProgress();
-          }
-
+          // Baby: 1 line | Young: 2 lines | Adult: 3 lines (fullest incomplete). Helaine: +1 line!
+          // Old random column/row/4x4 crater modes & Helaine bomb/refresh/combo rewards removed.
+          const lineCount = (stage === 2 ? 3 : stage === 1 ? 2 : 1) + (buffed ? 1 : 0);
+          const completeLines = pickBestLinesToComplete(lineCount);
           const boardCenter = { x: layout.boardX + layout.boardW / 2, y: layout.boardY + layout.boardW / 2 };
           const cracks = [];
           const numCracks = 7 + stage * 3;
@@ -749,12 +752,12 @@
           state.dragonCine = {
             ...base,
             dur: getDragonCineDuration(rec.level, 0.05),
-            mode,
+            mode: 'complete',
             completeLines,
-            destroyCols,
-            destroyRows,
-            craterRect,
-            bonusBadge,
+            destroyCols: [],
+            destroyRows: [],
+            craterRect: null,
+            bonusBadge: '',
             boardCenter,
             cracks,
             detonated: false,
@@ -763,53 +766,70 @@
           sound.playEarthquake(stage);
           triggerShake(7 + stage * 4, 0.9);
         } else if (pet.id === 'fire_dragon') {
-          // Baby: 3 random cells (Ban: 6) | Young: 6 cells (Ban: 12) | Adult: 6x6 + 1 free Renew (Ban: +2 Renew & LEGENDARY!)
+          // Baby: 1x (3x3) | Young: 2x non-overlapping (3x3) | Adult: 1x (5x5) + 1x non-overlapping (3x3) + 1 free Refresh (Ban: full 8x8 board)
+          let rects = [];
           let cells = [];
-          let rect = null;
           let bonusBadge = '';
           if (stage === 0) {
-            cells = pickDistinctCells(buffed ? 6 : 3);
+            rects = pickBestFireRects(3, 3, 1);
           } else if (stage === 1) {
-            cells = pickDistinctCells(buffed ? 12 : 6);
+            rects = pickBestFireRects(3, 3, 2);
           } else {
-            rect = pickRectOrigins(6, 6, 1)[0];
-            for (let r = rect.r; r < rect.r + 6; r++) {
-              for (let c = rect.c; c < rect.c + 6; c++) cells.push({ r, c });
-            }
-            const refGain = buffed ? 2 : 1;
-            state.freeRefreshes += refGain;
             if (buffed) {
-              // Ban + Adult Fire Dragon = instant LEGENDARY combo!
-              state.combo = 7;
-              state.comboBestRank = 6;
-              state.streakTurnsLeft = 3;
-              trackQuestAndAchievements('combo_great', 1);
-              trackQuestAndAchievements('combo_legend', 1);
-              bonusBadge = `${tr().bonusMaxCombo} · ${tr().bonusRefreshBan}`;
-              const tier = getComboTier(7, 2, 0);
-              if (tier) {
-                state.comboBanner = {
-                  title: tier.title,
-                  sub: tr().comboLabel(7, getComboMultiplier(7), 0),
-                  colorTop: tier.top,
-                  colorBot: tier.bot,
-                  glow: tier.glow,
-                  size: tier.size,
-                  t: 0,
-                  dur: 1.5
-                };
-                sound.playComboSting(6, 7, false);
-              }
+              rects = [{ r: 0, c: 0, h: GRID_SIZE, w: GRID_SIZE }];
             } else {
-              bonusBadge = tr().bonusRefresh;
+              let bestScore = -1;
+              let bestTie = -1;
+              let bestPair = null;
+              for (let r5 = 0; r5 <= GRID_SIZE - 5; r5++) {
+                for (let c5 = 0; c5 <= GRID_SIZE - 5; c5++) {
+                  const occ5 = countOccupiedInRect(r5, c5, 5, 5);
+                  const tie5 = Math.random();
+                  for (let r3 = 0; r3 <= GRID_SIZE - 3; r3++) {
+                    for (let c3 = 0; c3 <= GRID_SIZE - 3; c3++) {
+                      const overlaps = !(r5 + 5 <= r3 || r5 >= r3 + 3 || c5 + 5 <= c3 || c5 >= c3 + 3);
+                      if (overlaps) continue;
+                      const score = occ5 + countOccupiedInRect(r3, c3, 3, 3);
+                      const tie = tie5 + Math.random();
+                      if (score > bestScore || (score === bestScore && tie > bestTie)) {
+                        bestScore = score;
+                        bestTie = tie;
+                        bestPair = [
+                          { r: r5, c: c5, h: 5, w: 5 },
+                          { r: r3, c: c3, h: 3, w: 3 }
+                        ];
+                      }
+                    }
+                  }
+                }
+              }
+              rects = bestPair || pickBestFireRects(5, 5, 1);
             }
+            state.freeRefreshes += 1;
+            bonusBadge = tr().bonusRefresh;
             scheduleSaveProgress();
           }
+          const seen = new Set();
+          const occCells = [];
+          const allRectCells = [];
+          for (const rc of rects) {
+            for (let r = rc.r; r < rc.r + rc.h; r++) {
+              for (let c = rc.c; c < rc.c + rc.w; c++) {
+                const key = `${r},${c}`;
+                if (seen.has(key)) continue;
+                seen.add(key);
+                allRectCells.push({ r, c });
+                if (state.grid[r][c] !== -1) occCells.push({ r, c });
+              }
+            }
+          }
+          cells = occCells.length > 0 ? occCells : allRectCells;
           state.dragonCine = {
             ...base,
             dur: getDragonCineDuration(rec.level, 0.15),
             cells,
-            rect,
+            rect: rects[0] || null,
+            rects,
             bonusBadge,
             burnedCount: 0,
             embers: []
@@ -818,34 +838,13 @@
           triggerShake(9 + stage * 4, 0.65);
         } else {
           // Lightning Dragon:
-          // Baby: 4 cells (Ban: 6) | Young: 8 cells (Ban: 12) | Adult: 4x(2x2) areas (Ban: 4x(3x3) areas!)
-          let cells = [];
-          let zones = [];
-          if (stage === 0) {
-            cells = pickDistinctCells(buffed ? 6 : 4);
-          } else if (stage === 1) {
-            cells = pickDistinctCells(buffed ? 12 : 8);
-          } else {
-            const zSize = buffed ? 3 : 2;
-            zones = pickRectOrigins(zSize, zSize, 4);
-            const seen = new Set();
-            for (const z of zones) {
-              for (let r = z.r; r < z.r + z.h; r++) {
-                for (let c = z.c; c < z.c + z.w; c++) {
-                  const key = `${r},${c}`;
-                  if (!seen.has(key)) { seen.add(key); cells.push({ r, c }); }
-                }
-              }
-            }
-          }
-          for (let i = cells.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [cells[i], cells[j]] = [cells[j], cells[i]];
-          }
+          // Baby: 7 occupied | Young: 13 occupied | Adult: 24 occupied. Ban: +5 occupied!
+          const strikeCount = (stage === 2 ? 24 : stage === 1 ? 13 : 7) + (buffed ? 5 : 0);
+          const cells = pickRandomOccupiedCells(strikeCount);
           state.dragonCine = {
             ...base,
             dur: getDragonCineDuration(rec.level, 0.12),
-            zones,
+            zones: [],
             cells,
             struckIdx: 0,
             bolts: [],
@@ -931,6 +930,25 @@
                   const pt = cellCenter(r, colIdx);
                   spawnParticlesAt(pt.x, pt.y, ['#E8FCFF', '#3AD4FF', '#0C79E0', '#FFFFFF'], 9 + stage * 3, 105);
                   const cleared = clearCellForDragon(r, colIdx, ['#E8FCFF', '#32CCFF', '#0B63CC'], 0, 'rgba(32, 188, 255, 0.55)', 12);
+                  if (cleared) dc.clearedCount += 1;
+                }
+              }
+            }
+          });
+          // Horizontal Tsunami surges across chosen ROWS (Young/Adult)!
+          (dc.rows || []).forEach((rowIdx, wi) => {
+            const delayU = wi * 0.07;
+            const wu = (u - (0.26 + delayU)) / 0.36;
+            if (wu >= 0 && wu <= 1.05) {
+              const dir = wi % 2 === 0 ? 1 : -1;
+              const frontCol = dir === 1 ? Math.floor(wu * GRID_SIZE) : Math.floor((1 - wu) * GRID_SIZE);
+              for (let c = 0; c < GRID_SIZE; c++) {
+                const passed = dir === 1 ? c <= frontCol : c >= frontCol;
+                if (passed && !dc.sweptRows[wi].has(c)) {
+                  dc.sweptRows[wi].add(c);
+                  const pt = cellCenter(rowIdx, c);
+                  spawnParticlesAt(pt.x, pt.y, ['#E8FCFF', '#3AD4FF', '#0C79E0', '#FFFFFF'], 9 + stage * 3, 105);
+                  const cleared = clearCellForDragon(rowIdx, c, ['#E8FCFF', '#32CCFF', '#0B63CC'], 0, 'rgba(32, 188, 255, 0.55)', 12);
                   if (cleared) dc.clearedCount += 1;
                 }
               }
@@ -1056,35 +1074,22 @@
             const bc = dc.boardCenter;
             state.shockwaves.push({ x: bc.x, y: bc.y, r: 10, maxR: layout.cellSize * (3.2 + stage * 1.1), color: '#62E89B', t: 0, dur: 0.55 });
 
-            // First: fill missing blocks on completeLines with emerald gem then EXPLODE them!
+            // Explode completeLines: originally filled cells clear & count; newly filled empty cells ONLY explode visually!
+            const visualFilledEmpty = new Set();
             for (const line of dc.completeLines) {
               for (const p of line.cells) {
-                if (state.grid[p.r][p.c] === -1) state.grid[p.r][p.c] = 2; // emerald block
-                const cleared = clearCellForDragon(p.r, p.c, ['#9CFFBD', '#2AD46F', '#E3B75A', '#FFFFFF'], 0, 'rgba(98, 232, 155, 0.65)', 14);
-                if (cleared) dc.clearedCount += 1;
-              }
-            }
-            // Destroy columns (Baby)
-            for (const c of dc.destroyCols) {
-              for (let r = 0; r < GRID_SIZE; r++) {
-                const cleared = clearCellForDragon(r, c, ['#9CFFBD', '#4E8C54', '#C49A48'], 0, 'rgba(130, 196, 98, 0.6)', 12);
-                if (cleared) dc.clearedCount += 1;
-              }
-            }
-            // Destroy rows (Young)
-            for (const r of dc.destroyRows) {
-              for (let c = 0; c < GRID_SIZE; c++) {
-                const cleared = clearCellForDragon(r, c, ['#9CFFBD', '#4E8C54', '#C49A48'], 0, 'rgba(130, 196, 98, 0.6)', 12);
-                if (cleared) dc.clearedCount += 1;
-              }
-            }
-            // 4x4 crater (Adult)
-            if (dc.craterRect) {
-              const cr = dc.craterRect;
-              for (let r = cr.r; r < cr.r + cr.h; r++) {
-                for (let c = cr.c; c < cr.c + cr.w; c++) {
-                  const cleared = clearCellForDragon(r, c, ['#9CFFBD', '#2AC26B', '#FFE099', '#523C24'], 0, 'rgba(212, 178, 82, 0.72)', 16);
+                if (state.grid[p.r][p.c] !== -1) {
+                  const cleared = clearCellForDragon(p.r, p.c, ['#9CFFBD', '#2AD46F', '#E3B75A', '#FFFFFF'], 0, 'rgba(98, 232, 155, 0.65)', 14);
                   if (cleared) dc.clearedCount += 1;
+                } else {
+                  const key = `${p.r},${p.c}`;
+                  if (!visualFilledEmpty.has(key)) {
+                    visualFilledEmpty.add(key);
+                    const pt = cellCenter(p.r, p.c);
+                    spawnBlockParticles(p.r, p.c, 2, 10);
+                    spawnParticlesAt(pt.x, pt.y, ['#9CFFBD', '#2AD46F', '#E3B75A', '#FFFFFF'], 6, 95);
+                    state.scorchedCells.push({ r: p.r, c: p.c, alpha: 0.92, color: 'rgba(98, 232, 155, 0.65)' });
+                  }
                 }
               }
             }
@@ -1274,13 +1279,10 @@
 
           // Balanced 1-50 EXP pacing (45 days × 2-3 hrs/day => 300,000 total EXP):
           // - Ad Air Dragon: 0 Gold, Legendary combo + All Clear score, white blocks x20 EXP (max 20 blocks => 400 base EXP)
-          // - Special Summon (dc.stage): Baby (4 own / 2 other), Young (8 own / 4 other), Adult (20 own / 6 other) per cleared block
-          // - Egg Hatch: flat+scaled EXP split proportionally by cleared elemental colors
-          const recNow = getDragonRecord(petId);
-          const stageNow = getDragonFormStage(recNow.level);
-          const tierNow = getDragonTier(recNow.level);
+          // - Unified 200G Summon & Egg Hatch (dc.stage):
+          //   Base XP per counted block to summoned dragon: Baby 3, Young 4, Adult 8
+          //   Color-owner bonus per counted block: Baby 1, Young 1, Adult 2 (locked owner rolls to summoned dragon)
           const isAdAir = Boolean(wasAd && petId === 'air_dragon');
-          const isSpecialSummon = Boolean(!dc.fromEgg && !wasAd);
           const shares = new Map();
           const addShare = (pid, amt) => {
             if (amt <= 0) return;
@@ -1318,63 +1320,31 @@
             const allClearScore = totalCleared > 0 ? 800 * Math.max(1, Math.floor(allClearMult * 0.5)) : 0;
             if (allClearScore > 0) addScore(allClearScore);
             awardHeroExp(10 + Math.round(expGain * 0.15), false);
-          } else if (isSpecialSummon) {
-            // Use the actual summoned form (dc.stage: 0=Baby, 1=Young, 2=Adult)
-            const ownRate = dc.stage === 2 ? 20 : dc.stage === 1 ? 8 : 4;
-            const otherRate = dc.stage === 2 ? 6 : dc.stage === 1 ? 4 : 2;
-            if (totalCleared > 0 && dc.clearedByColor) {
+          } else {
+            // Shared rule for both 200G summon and egg hatch (board removal remains uncapped)
+            const { countedTotal, countedByColor } = computeCappedDragonCounts(
+              petId, dc.stage, Boolean(dc.buffed), totalCleared, dc.clearedByColor
+            );
+            const baseRate = dc.stage === 2 ? 8 : dc.stage === 1 ? 4 : 3;
+            const colorBonusRate = dc.stage === 2 ? 2 : 1;
+            if (countedTotal > 0) {
+              const baseAmt = countedTotal * baseRate;
+              expGain += baseAmt;
+              addShare(petId, baseAmt);
               for (let cIdx = 0; cIdx < DRAGON_GEM_COUNT; cIdx++) {
-                const cnt = dc.clearedByColor[cIdx] || 0;
+                const cnt = countedByColor[cIdx] || 0;
                 if (cnt <= 0) continue;
-                const targetPetId = GEMS[cIdx].petId;
-                const perBlock = targetPetId === petId ? ownRate : otherRate;
-                const amt = cnt * perBlock;
-                expGain += amt;
-                const recipient = (targetPetId === petId || state.unlockedPets[targetPetId]) ? targetPetId : petId;
-                addShare(recipient, amt);
+                const ownerPetId = GEMS[cIdx].petId;
+                const bonusAmt = cnt * colorBonusRate;
+                expGain += bonusAmt;
+                const recipient = (ownerPetId === petId || state.unlockedPets[ownerPetId]) ? ownerPetId : petId;
+                addShare(recipient, bonusAmt);
               }
             }
             awardHeroExp(10 + Math.round(expGain * 0.12), false);
 
-            const stageScoreMult = dc.stage >= 2 ? 1.5 : dc.stage === 1 ? 1.25 : 1.0;
-            const dragonScore = Math.round((totalCleared > 0 ? 120 : 0) + totalCleared * 8 * stageScoreMult);
-            if (dragonScore > 0) addScore(dragonScore);
-          } else {
-            expGain = stageNow === 0
-              ? (18 + Math.min(8, Math.floor(totalCleared / 3)))
-              : stageNow === 1
-                ? (28 + Math.min(16, Math.floor(totalCleared * 0.6)))
-                : (44 + Math.min(26, Math.floor(totalCleared * 0.8)));
-            // Split dragon EXP proportionally by the elemental colors cleared!
-            // Shares for locked dragons roll into the summoning dragon so no EXP is lost and no dragon unlocks early.
-            if (totalCleared > 0 && dc.clearedByColor) {
-              let distributed = 0;
-              const entries = [];
-              for (let cIdx = 0; cIdx < DRAGON_GEM_COUNT; cIdx++) {
-                const cnt = dc.clearedByColor[cIdx] || 0;
-                if (cnt <= 0) continue;
-                const targetPetId = GEMS[cIdx].petId;
-                const share = Math.floor(expGain * (cnt / totalCleared));
-                distributed += share;
-                entries.push({ targetPetId, cnt, share });
-              }
-              const remainder = Math.max(0, expGain - distributed);
-              if (entries.length > 0 && remainder > 0) {
-                entries.sort((a, b) => b.cnt - a.cnt);
-                entries[0].share += remainder;
-              }
-              for (const ent of entries) {
-                if (ent.share <= 0) continue;
-                const recipient = (ent.targetPetId === petId || state.unlockedPets[ent.targetPetId]) ? ent.targetPetId : petId;
-                addShare(recipient, ent.share);
-              }
-            }
-            if (shares.size === 0) addShare(petId, expGain);
-            awardHeroExp(8 + Math.round(expGain * 0.15), false);
-
-            // Modern Block Blast dragon clear reward: +120 cast bonus + 8 pts/block × tier mult
-            const stageScoreMult = tierNow >= 3 ? 2.0 : tierNow === 2 ? 1.5 : tierNow === 1 ? 1.25 : 1.0;
-            const dragonScore = Math.round((totalCleared > 0 ? 120 : 0) + totalCleared * 8 * stageScoreMult);
+            const ptsPerBlock = dc.stage === 2 ? 12 : dc.stage === 1 ? 10 : 8;
+            const dragonScore = countedTotal > 0 ? (120 + countedTotal * ptsPerBlock) : 0;
             if (dragonScore > 0) addScore(dragonScore);
           }
 
@@ -1420,10 +1390,11 @@
               redirectedHeroExp += safeAmt / 5;
               continue;
             }
+            const actualAmt = Math.round(isDragonBuffed(pid) ? amt * 1.1 : amt);
             if (PET_MAP[pid]) {
-              state.runDragonExp = (Number(state.runDragonExp) || 0) + safeAmt;
+              state.runDragonExp = (Number(state.runDragonExp) || 0) + actualAmt;
               if (!state.runDragonExpById || typeof state.runDragonExpById !== 'object') state.runDragonExpById = {};
-              state.runDragonExpById[pid] = (Number(state.runDragonExpById[pid]) || 0) + safeAmt;
+              state.runDragonExpById[pid] = (Number(state.runDragonExpById[pid]) || 0) + actualAmt;
             }
             awardDragonExp(pid, amt, false);
             if (!state.dragonBarFlash) state.dragonBarFlash = {};
@@ -1431,19 +1402,19 @@
             if (!state.dragonBarGain) state.dragonBarGain = {};
             const prevG = state.dragonBarGain[pid];
             state.dragonBarGain[pid] = {
-              amount: (prevG && prevG.timer > 0 ? prevG.amount : 0) + safeAmt,
+              amount: (prevG && prevG.timer > 0 ? prevG.amount : 0) + actualAmt,
               timer: 1.55
             };
             const pMeta = PET_MAP[pid];
             spawnVisualExpOrbs(
               pid,
-              safeAmt,
+              actualAmt,
               (pMeta && (pMeta.ring || pMeta.color)) || '#FFE066',
               (pMeta && pMeta.color) || '#FFFFFF',
               Math.max(3, Math.min(8, Math.ceil(totalCleared / 5)))
             );
             const dShort = (tr().dragonNames[pid] || (pMeta && pMeta.enName) || pid).split(' ')[0];
-            xpSummaryParts.push(`+${amt} ${dShort}`);
+            xpSummaryParts.push(`+${actualAmt} ${dShort}`);
           }
           if (redirectedHeroExp > 0) {
             awardHeroExp(redirectedHeroExp, false);
