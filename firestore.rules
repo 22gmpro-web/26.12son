@@ -25,6 +25,12 @@ service cloud.firestore {
         nick != 'BAN' &&
         nick != 'HELAINE';
     }
+    function isValidUsername(u) {
+      return u is string && u.size() >= 2 && u.size() <= 20 && u.matches('^[A-Za-z0-9_\\-]+$');
+    }
+    function isValidAvatarId(a) {
+      return a is string && a.size() >= 1 && a.size() <= 32 && a.matches('^[a-zA-Z0-9_\\-]+$');
+    }
     function incoming() {
       return request.resource.data;
     }
@@ -113,6 +119,7 @@ service cloud.firestore {
           'heroAlloc', 'heroProgress', 'bestScore', 'gold', 'unlockedPets',
           'eggCharge', 'eggTotalHatched', 'lang', 'pvpTeam', 'pvpTeamDef',
           'foods', 'maxLevelCleared', 'pvpTickets', 'seasonId', 'seasonXp',
+          'costumeShards', 'costumeShardGiftClaimed',
           'createdAt', 'updatedAt'
         ]) &&
         isValidId(data.uid) &&
@@ -140,11 +147,56 @@ service cloud.firestore {
         isNonNegInt(data.pvpTickets, 1000) &&
         data.seasonId is string && data.seasonId.size() <= 32 &&
         isNonNegInt(data.seasonXp, 1000000) &&
+        (!('costumeShards' in data) || isNonNegInt(data.costumeShards, 100000)) &&
+        (!('costumeShardGiftClaimed' in data) || data.costumeShardGiftClaimed is bool) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
 
-    // Validation Blueprint: WeeklyScoreEntry
+    // Validation Blueprint: LeaderboardEntry (new real-time leaderboards)
+    function isValidLeaderboardEntry(data, weekId, userId, maxScore) {
+      return data is map &&
+        data.keys().hasAll(['uid', 'weekId', 'username', 'avatarId', 'score', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'weekId', 'username', 'avatarId', 'score', 'dailyCount', 'dayKey', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.uid == userId &&
+        data.uid == request.auth.uid &&
+        isValidWeekId(weekId) &&
+        data.weekId == weekId &&
+        isValidUsername(data.username) &&
+        isValidAvatarId(data.avatarId) &&
+        isNonNegInt(data.score, maxScore) &&
+        (!('dailyCount' in data) || isNonNegInt(data.dailyCount, 10)) &&
+        (!('dayKey' in data) || data.dayKey == '' || isValidDayKey(data.dayKey)) &&
+        data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: UnclaimedReward (weekly reset mailbox)
+    function isValidUnclaimedRewardMap(r) {
+      return r is map &&
+        r.keys().hasAll(['heart_elixir', 'summon', 'costume_shards']) &&
+        r.keys().hasOnly(['heart_elixir', 'summon', 'costume_shards']) &&
+        isNonNegInt(r.heart_elixir, 10) &&
+        isNonNegInt(r.summon, 20) &&
+        isNonNegInt(r.costume_shards, 5);
+    }
+
+    function isValidUnclaimedReward(data, userId) {
+      return data is map &&
+        data.keys().hasAll(['uid', 'weekId', 'mode', 'rank', 'rewards', 'claimed', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'weekId', 'mode', 'rank', 'rewards', 'claimed', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.uid == userId &&
+        data.uid == request.auth.uid &&
+        isValidWeekId(data.weekId) &&
+        (data.mode == 'block_record' || data.mode == 'arena_score') &&
+        (data.rank is int || data.rank is float) && data.rank >= 1 && data.rank <= 10 &&
+        isValidUnclaimedRewardMap(data.rewards) &&
+        data.claimed is bool &&
+        data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: WeeklyScoreEntry (legacy)
     function isValidWeeklyScoreEntry(data, weekId, userId) {
       return data is map &&
         data.keys().hasAll(['uid', 'weekId', 'nickname', 'hero', 'score', 'createdAt', 'updatedAt']) &&
@@ -161,7 +213,7 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
-    // Validation Blueprint: WeeklyArenaEntry
+    // Validation Blueprint: WeeklyArenaEntry (legacy)
     function isValidWeeklyArenaEntry(data, weekId, userId) {
       return data is map &&
         data.keys().hasAll(['uid', 'weekId', 'nickname', 'hero', 'points', 'wins', 'losses', 'dayKey', 'dailyCount', 'createdAt', 'updatedAt']) &&
@@ -217,19 +269,16 @@ service cloud.firestore {
         incoming().uid == existing().uid &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time && (
-          // Action: sync profile metadata without changing nickname
           (
             'nickname' in existing() &&
             incoming().nickname == existing().nickname &&
             incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'photoURL', 'updatedAt'])
           ) ||
-          // Action: initialize empty nickname on legacy profiles during metadata sync
           (
             !('nickname' in existing()) &&
             incoming().nickname == '' &&
             incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'photoURL', 'nickname', 'updatedAt'])
           ) ||
-          // Action: atomically claim initial unique nickname
           (
             (!('nickname' in existing()) || existing().nickname == '') &&
             isValidNickname(incoming().nickname) &&
@@ -261,23 +310,23 @@ service cloud.firestore {
           (!('uid' in existing()) || incoming().uid == existing().uid) &&
           incoming().updatedAt == request.time &&
           exists(/databases/$(database)/documents/users/$(userId)) && (
-            // Standard update: preserve existing Timestamp createdAt and uid
             (
               (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt) &&
               incoming().diff(existing()).addedKeys().hasOnly([
                 'uid', 'selectedHero', 'heroConfirmedV6', 'heroLevel', 'heroExp', 'heroAlloc',
                 'heroProgress', 'bestScore', 'gold', 'unlockedPets', 'eggCharge',
                 'eggTotalHatched', 'lang', 'pvpTeam', 'pvpTeamDef', 'foods',
-                'maxLevelCleared', 'pvpTickets', 'seasonId', 'seasonXp', 'createdAt', 'updatedAt'
+                'maxLevelCleared', 'pvpTickets', 'seasonId', 'seasonXp',
+                'costumeShards', 'costumeShardGiftClaimed', 'createdAt', 'updatedAt'
               ]) &&
               incoming().diff(existing()).changedKeys().hasOnly([
                 'selectedHero', 'heroConfirmedV6', 'heroLevel', 'heroExp', 'heroAlloc',
                 'heroProgress', 'bestScore', 'gold', 'unlockedPets', 'eggCharge',
                 'eggTotalHatched', 'lang', 'pvpTeam', 'pvpTeamDef', 'foods',
-                'maxLevelCleared', 'pvpTickets', 'seasonId', 'seasonXp', 'updatedAt'
+                'maxLevelCleared', 'pvpTickets', 'seasonId', 'seasonXp',
+                'costumeShards', 'costumeShardGiftClaimed', 'updatedAt'
               ])
             ) ||
-            // Action: one-time repair of legacy save document with non-timestamp createdAt
             (
               'createdAt' in existing() &&
               !(existing().createdAt is timestamp) &&
@@ -286,21 +335,110 @@ service cloud.firestore {
                 'uid', 'selectedHero', 'heroConfirmedV6', 'heroLevel', 'heroExp', 'heroAlloc',
                 'heroProgress', 'bestScore', 'gold', 'unlockedPets', 'eggCharge',
                 'eggTotalHatched', 'lang', 'pvpTeam', 'pvpTeamDef', 'foods',
-                'maxLevelCleared', 'pvpTickets', 'seasonId', 'seasonXp', 'createdAt', 'updatedAt'
+                'maxLevelCleared', 'pvpTickets', 'seasonId', 'seasonXp',
+                'costumeShards', 'costumeShardGiftClaimed', 'createdAt', 'updatedAt'
               ]) &&
               incoming().diff(existing()).changedKeys().hasOnly([
                 'selectedHero', 'heroConfirmedV6', 'heroLevel', 'heroExp', 'heroAlloc',
                 'heroProgress', 'bestScore', 'gold', 'unlockedPets', 'eggCharge',
                 'eggTotalHatched', 'lang', 'pvpTeam', 'pvpTeamDef', 'foods',
-                'maxLevelCleared', 'pvpTickets', 'seasonId', 'seasonXp', 'createdAt', 'updatedAt'
+                'maxLevelCleared', 'pvpTickets', 'seasonId', 'seasonXp',
+                'costumeShards', 'costumeShardGiftClaimed', 'createdAt', 'updatedAt'
               ])
             )
           );
 
         allow delete: if isValidId(userId) && saveId == 'main' && isOwner(userId);
       }
+
+      match /unclaimed_rewards/{rewardId} {
+        allow get: if isValidId(userId) && isValidId(rewardId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.uid == request.auth.uid;
+
+        allow create: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(rewardId) &&
+          isValidUnclaimedReward(incoming(), userId) &&
+          incoming().claimed == false &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(rewardId) &&
+          isValidUnclaimedReward(incoming(), userId) &&
+          existing().claimed == false &&
+          incoming().claimed == true &&
+          incoming().uid == existing().uid &&
+          incoming().weekId == existing().weekId &&
+          incoming().mode == existing().mode &&
+          incoming().rank == existing().rank &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['claimed']) &&
+          exists(/databases/$(database)/documents/users/$(userId));
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(rewardId);
+      }
     }
 
+    // New Real-Time Weekly Leaderboards
+    match /leaderboards/{weekId} {
+      match /block_record/{userId} {
+        allow get: if isSignedIn() && isValidWeekId(weekId) && isValidId(userId);
+        allow list: if isSignedIn() &&
+          isValidWeekId(weekId) &&
+          resource.data.weekId == weekId;
+
+        allow create: if isOwner(userId) &&
+          isValidWeekId(weekId) &&
+          isValidId(userId) &&
+          isValidLeaderboardEntry(incoming(), weekId, userId, 50000000) &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isOwner(userId) &&
+          isValidWeekId(weekId) &&
+          isValidId(userId) &&
+          isValidLeaderboardEntry(incoming(), weekId, userId, 50000000) &&
+          incoming().uid == existing().uid &&
+          incoming().weekId == existing().weekId &&
+          incoming().score >= existing().score &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['score', 'username', 'avatarId', 'updatedAt']) &&
+          exists(/databases/$(database)/documents/users/$(userId));
+
+        allow delete: if isOwner(userId) && isValidWeekId(weekId) && isValidId(userId);
+      }
+
+      match /arena_score/{userId} {
+        allow get: if isSignedIn() && isValidWeekId(weekId) && isValidId(userId);
+        allow list: if isSignedIn() &&
+          isValidWeekId(weekId) &&
+          resource.data.weekId == weekId;
+
+        allow create: if isOwner(userId) &&
+          isValidWeekId(weekId) &&
+          isValidId(userId) &&
+          isValidLeaderboardEntry(incoming(), weekId, userId, 500000) &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isOwner(userId) &&
+          isValidWeekId(weekId) &&
+          isValidId(userId) &&
+          isValidLeaderboardEntry(incoming(), weekId, userId, 500000) &&
+          incoming().uid == existing().uid &&
+          incoming().weekId == existing().weekId &&
+          incoming().score >= existing().score &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['score', 'username', 'avatarId', 'dailyCount', 'dayKey', 'updatedAt']) &&
+          exists(/databases/$(database)/documents/users/$(userId));
+
+        allow delete: if isOwner(userId) && isValidWeekId(weekId) && isValidId(userId);
+      }
+    }
+
+    // Legacy Weekly Leaderboards (kept intact for backwards compatibility)
     match /weeklyLeaderboards/{weekId} {
       match /scores/{userId} {
         allow get: if isSignedIn() && isValidWeekId(weekId) && isValidId(userId);

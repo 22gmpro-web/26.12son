@@ -4,6 +4,50 @@
       const canvas = document.getElementById('gameCanvas');
       const ctx = canvas.getContext('2d');
 
+      const IS_MOBILE_PERF = (() => {
+        try {
+          if (typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '')) {
+            return true;
+          }
+          return Boolean(typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+        } catch (_) {
+          return false;
+        }
+      })();
+      const MOBILE_MAX_DPR = (() => {
+        if (!IS_MOBILE_PERF) return 2.0;
+        try {
+          const mem = Number(navigator.deviceMemory || 0);
+          const cores = Number(navigator.hardwareConcurrency || 0);
+          if ((mem > 0 && mem <= 4) || (cores > 0 && cores <= 4)) return 1.25;
+        } catch (_) {}
+        return 1.5;
+      })();
+
+      // On mobile GPUs (e.g. Mali-G57), per-frame Canvas 2D shadowBlur triggers expensive multi-pass blur.
+      // Keep full shadowBlur for detached offscreen sprite caches, skip it only on live DOM animation canvases.
+      if (IS_MOBILE_PERF && typeof CanvasRenderingContext2D !== 'undefined') {
+        try {
+          const sbDesc = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'shadowBlur');
+          if (sbDesc && typeof sbDesc.set === 'function' && typeof sbDesc.get === 'function') {
+            Object.defineProperty(CanvasRenderingContext2D.prototype, 'shadowBlur', {
+              configurable: true,
+              enumerable: sbDesc.enumerable,
+              get() {
+                return sbDesc.get.call(this);
+              },
+              set(v) {
+                if (this && this.canvas && this.canvas.isConnected) {
+                  sbDesc.set.call(this, 0);
+                } else {
+                  sbDesc.set.call(this, v);
+                }
+              }
+            });
+          }
+        } catch (_) {}
+      }
+
       const layout = {
         w: 405,
         h: 720,
@@ -938,12 +982,20 @@
         helaine: new Image(),
         ban: new Image(),
         helaine_forest: new Image(),
+        helaine_mod: new Image(),
+        helaine_witch: new Image(),
+        ban_chef: new Image(),
+        ban_rider: new Image(),
         ban_prince: new Image()
       };
       heroHandsFgImgs.helaine.src = './assets/game/helaine_hands_fg.webp?v=1';
-      heroHandsFgImgs.ban.src = './assets/game/ban_hands_fg.webp?v=1';
+      heroHandsFgImgs.ban.src = './assets/game/ban_hands_fg.webp?v=2';
       heroHandsFgImgs.helaine_forest.src = './assets/game/costumes/helaine_forest_hands_fg.webp?v=1';
-      heroHandsFgImgs.ban_prince.src = './assets/game/costumes/ban_prince_hands_fg.webp?v=1';
+      heroHandsFgImgs.helaine_mod.src = './assets/game/costumes/mod_helaine_hands_fg.webp?v=1';
+      heroHandsFgImgs.helaine_witch.src = './assets/game/costumes/witch_helaine_hands_fg.webp?v=1';
+      heroHandsFgImgs.ban_chef.src = './assets/game/costumes/chef_ban_hands_fg.webp?v=2';
+      heroHandsFgImgs.ban_rider.src = './assets/game/costumes/rider_ban_hands_fg.webp?v=1';
+      heroHandsFgImgs.ban_prince.src = './assets/game/costumes/ban_prince_hands_fg.webp?v=2';
 
       // Realistic 9:16 AAA elemental game backdrops (all 5 dragons)
       const REALISTIC_BG_ASSETS = {
@@ -1201,8 +1253,8 @@
         const safeLeft = isFullWidth ? safe.left : 0;
         const safeRight = isFullWidth ? safe.right : 0;
 
-        // Cap DPR at 2.0 to maintain crisp visuals while hitting smooth 60 FPS on mobile GPUs
-        const dpr = Math.min(Math.max(window.devicePixelRatio || 1, 1), 2.0);
+        // Adaptive DPR: 1.25 on budget phones, 1.5 on modern phones, 2.0 on desktop
+        const dpr = Math.min(Math.max(window.devicePixelRatio || 1, 1), MOBILE_MAX_DPR);
         canvas.style.width = cw + 'px';
         canvas.style.height = ch + 'px';
         canvas.width = Math.max(1, Math.round(cw * dpr));

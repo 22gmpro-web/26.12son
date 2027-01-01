@@ -1,5 +1,6 @@
 import "dotenv/config";
 import express from "express";
+import crypto from "crypto";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -564,6 +565,155 @@ async function startServer() {
       console.error("/api/tactical-analysis error:", msg);
       res.status(502).json({ error: "Failed to generate tactical analysis." });
     }
+  });
+
+  // --- Authoritative Weekly Leaderboard Validation & Reward Metadata ---
+  const LEADERBOARD_SIGN_KEY =
+    process.env.LEADERBOARD_HMAC_SECRET || crypto.randomBytes(32).toString("hex");
+  const firebaseCfgPath = path.resolve(__dirname, "firebase-applet-config.json");
+  let firebaseWebApiKey = "";
+  try {
+    const parsedCfg = JSON.parse(fs.readFileSync(firebaseCfgPath, "utf8")) as { apiKey?: string };
+    firebaseWebApiKey = typeof parsedCfg.apiKey === "string" ? parsedCfg.apiKey : "";
+  } catch {
+    firebaseWebApiKey = "";
+  }
+
+  const getUtcIsoWeekId = (date = new Date()): string => {
+    const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+    const dayNum = d.getUTCDay() || 7;
+    d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+    const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+    const weekNo = Math.ceil((((d.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
+    return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}`;
+  };
+
+  const getUtcWeekResetRemainingMs = (date = new Date()): number => {
+    const utcDay = date.getUTCDay() || 7;
+    const daysUntilNextMon = 8 - utcDay;
+    const nextMon = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + daysUntilNextMon, 0, 0, 0, 0);
+    return Math.max(0, nextMon - date.getTime());
+  };
+
+  const getUtcPreviousWeekId = (date = new Date()): string => {
+    const prev = new Date(date.getTime() - 7 * 86400000);
+    return getUtcIsoWeekId(prev);
+  };
+
+  // Both Block Record and Arena share the same unified weekly reward tiers as requested
+  const UNIFIED_WEEKLY_REWARDS = {
+    1: { heart_elixir: 5, summon: 10, costume_shards: 3 },
+    2: { heart_elixir: 3, summon: 5, costume_shards: 2 },
+    3: { heart_elixir: 2, summon: 3, costume_shards: 1 },
+    "4-10": { heart_elixir: 1, summon: 2, costume_shards: 0 },
+  };
+
+  const submitRateMap = new Map<string, number>();
+
+  const verifyFirebaseIdToken = async (idToken: string): Promise<{ uid: string; email: string } | null> => {
+    if (!idToken || idToken.length < 40 || idToken.length > 4096 || !firebaseWebApiKey) return null;
+    try {
+      const resp = await fetch(
+        `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(firebaseWebApiKey)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ idToken }),
+        }
+      );
+      if (!resp.ok) return null;
+      const payload = (await resp.json()) as { users?: Array<{ localId?: string; email?: string }> };
+      const u = payload.users?.[0];
+      if (!u?.localId || !/^[a-zA-Z0-9_-]{1,128}$/.test(u.localId)) return null;
+      return { uid: u.localId, email: typeof u.email === "string" ? u.email : "" };
+    } catch {
+      return null;
+    }
+  };
+
+  app.get("/api/leaderboard/meta", (_req, res) => {
+    const now = new Date();
+    res.setHeader("Cache-Control", "no-store");
+    res.status(200).json({
+      nowMs: now.getTime(),
+      weekId: getUtcIsoWeekId(now),
+      previousWeekId: getUtcPreviousWeekId(now),
+      resetInMs: getUtcWeekResetRemainingMs(now),
+      rewards: {
+        block_record: UNIFIED_WEEKLY_REWARDS,
+        arena_score: UNIFIED_WEEKLY_REWARDS,
+      },
+    });
+  });
+
+  app.post("/api/leaderboard/submit", async (req, res) => {
+    const authHeader = String(req.headers.authorization || "");
+    const bearer = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+    if (!bearer) {
+      res.status(401).json({ ok: false, error: "Authentication required." });
+      return;
+    }
+    const verifiedUser = await verifyFirebaseIdToken(bearer);
+    if (!verifiedUser) {
+      res.status(401).json({ ok: false, error: "Invalid authentication token." });
+      return;
+    }
+
+    const body = (req.body && typeof req.body === "object") ? (req.body as Record<string, unknown>) : {};
+    const mode = body.mode === "arena_score" ? "arena_score" : body.mode === "block_record" ? "block_record" : "";
+    if (!mode) {
+      res.status(400).json({ ok: false, error: "Invalid leaderboard mode." });
+      return;
+    }
+
+    const rawScore = Number(body.score);
+    const maxScore = mode === "block_record" ? 50_000_000 : 500_000;
+    if (!Number.isFinite(rawScore) || rawScore < 0 || rawScore > maxScore) {
+      res.status(400).json({ ok: false, error: "Score outside valid bounds." });
+      return;
+    }
+    const score = Math.floor(rawScore);
+
+    // Rate-limit rapid repeated submissions per UID & mode (minimum 2.5s window)
+    const nowMs = Date.now();
+    const rateKey = `${verifiedUser.uid}:${mode}`;
+    const lastMs = submitRateMap.get(rateKey) || 0;
+    if (nowMs - lastMs < 2500) {
+      res.status(429).json({ ok: false, error: "Please wait before submitting again." });
+      return;
+    }
+    submitRateMap.set(rateKey, nowMs);
+    if (submitRateMap.size > 5000) {
+      const oldest = submitRateMap.keys().next().value;
+      if (oldest) submitRateMap.delete(oldest);
+    }
+
+    const rawUsername = String(body.username || "").trim().replace(/[^A-Za-z0-9_-]/g, "").slice(0, 20);
+    const username = rawUsername.length >= 2 ? rawUsername : "PLAYER";
+    const rawAvatarId = String(body.avatarId || "helaine").trim().replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 32);
+    const avatarId = rawAvatarId || "helaine";
+
+    const weekId = getUtcIsoWeekId(new Date(nowMs));
+    const resetInMs = getUtcWeekResetRemainingMs(new Date(nowMs));
+    const signPayload = `${verifiedUser.uid}|${weekId}|${mode}|${score}|${nowMs}`;
+    const signature = crypto
+      .createHmac("sha256", LEADERBOARD_SIGN_KEY)
+      .update(signPayload)
+      .digest("hex");
+
+    res.setHeader("Cache-Control", "no-store");
+    res.status(200).json({
+      ok: true,
+      uid: verifiedUser.uid,
+      weekId,
+      mode,
+      score,
+      username,
+      avatarId,
+      updatedAtMs: nowMs,
+      resetInMs,
+      signature,
+    });
   });
 
   app.use("/assets", (_req, res, next) => {

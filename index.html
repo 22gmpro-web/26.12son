@@ -84,9 +84,9 @@
         (() => {
           const ARTS = {
             en: './assets/aistudio/image_576f319d_4b0b92b7.jpg',
-            tr: './assets/aistudio/title_screen_tr.jpg',
-            de: './assets/aistudio/title_screen_de.jpg',
-            fr: './assets/aistudio/title_screen_fr.jpg',
+            tr: './assets/aistudio/title_screen_tr.webp',
+            de: './assets/aistudio/title_screen_de.webp',
+            fr: './assets/aistudio/title_screen_fr.webp',
           };
           const BTNS = {
             en: './assets/aistudio/btn_text_en.png',
@@ -153,8 +153,8 @@
 
     <!-- 1b. AAA Crisp Full-Screen Loading Screen (Zero video decode stalls) -->
     <div id="loadingScreen" class="ui-overlay">
-      <img id="loadingSplashBg" class="loading-splash-bg" loading="eager" decoding="async" src="./assets/game/loading_splash_hd.jpg" alt="" aria-hidden="true" draggable="false" />
-      <img id="loadingSplashArt" class="loading-splash-art" loading="eager" decoding="async" src="./assets/game/loading_splash_hd.jpg" alt="8x8 Dragons" draggable="false" />
+      <img id="loadingSplashBg" class="loading-splash-bg" loading="eager" decoding="async" src="./assets/game/loading_splash_hd.webp" alt="" aria-hidden="true" draggable="false" />
+      <img id="loadingSplashArt" class="loading-splash-art" loading="eager" decoding="async" src="./assets/game/loading_splash_hd.webp" alt="8x8 Dragons" draggable="false" />
       <div class="loading-splash-vignette" aria-hidden="true"></div>
       <div class="loading-progress-wrap" aria-hidden="true">
         <div class="loading-progress-track">
@@ -204,14 +204,14 @@
       </div>
       <div class="hero-cards">
         <button id="pickHelaineBtn" class="hero-card helaine" type="button">
-          <img src="./assets/aistudio/image_7b53d465_799dc321.jpg" alt="Helaine" loading="lazy" referrerpolicy="no-referrer" />
+          <img src="./assets/game/costumes/helaine_classic_full.webp?v=1" alt="Helaine" loading="lazy" referrerpolicy="no-referrer" />
           <div class="hero-card-meta" id="helaineCardMeta">
             <div class="hero-buff-line" id="helaineBuffTitle">Water &amp; Earth</div>
             <div class="hero-buff-sub" id="helaineBuffSub">+10% EXP · Stronger Skills</div>
           </div>
         </button>
         <button id="pickBanBtn" class="hero-card ban" type="button">
-          <img src="./assets/aistudio/image_76bca4_42b6dc27.jpg" alt="Ban" loading="lazy" referrerpolicy="no-referrer" />
+          <img src="./assets/game/costumes/ban_classic_full.webp?v=1" alt="Ban" loading="lazy" referrerpolicy="no-referrer" />
           <div class="hero-card-meta" id="banCardMeta">
             <div class="hero-buff-line" id="banBuffTitle">Lightning &amp; Fire</div>
             <div class="hero-buff-sub" id="banBuffSub">+10% EXP · Stronger Skills</div>
@@ -299,7 +299,7 @@
 
     <!-- 2c. AAA Post-Login Nickname Forge Screen -->
     <div id="nicknameScreen" class="ui-overlay hero-helaine">
-      <img id="nickHeroBg" class="nick-hero-bg" src="./assets/aistudio/image_7b53d465_799dc321.jpg" alt="" aria-hidden="true" loading="lazy" referrerpolicy="no-referrer" />
+      <img id="nickHeroBg" class="nick-hero-bg" src="./assets/game/costumes/helaine_classic_full.webp?v=1" alt="" aria-hidden="true" loading="lazy" referrerpolicy="no-referrer" />
       <div class="nick-hero-scrim"></div>
       <div class="nick-panel" role="dialog" aria-modal="true" aria-labelledby="nickSpeaker">
         <div id="nickLangWrap" class="nick-lang-wrap">
@@ -324,7 +324,7 @@
           </svg>
         </button>
         <div class="nick-avatar-ring">
-          <img id="nickHeroAvatar" src="./assets/aistudio/image_7b53d465_799dc321.jpg" alt="Guardian" loading="lazy" referrerpolicy="no-referrer" />
+          <img id="nickHeroAvatar" src="./assets/game/costumes/helaine_classic_full.webp?v=1" alt="Guardian" loading="lazy" referrerpolicy="no-referrer" />
         </div>
         <div id="nickSpeaker" class="nick-speaker" lang="en">HELAINE</div>
         <p id="nickDialogue" class="nick-dialogue">"Come, warrior! Let us choose a name and begin our journey!"</p>
@@ -545,7 +545,7 @@
         </div>
         <div class="promo-crest-wrap" aria-hidden="true">
           <div class="promo-crest">
-            <img src="./assets/aistudio/image_78345340_7023af3c.jpg" alt="" referrerpolicy="no-referrer" />
+            <img src="./assets/aistudio/image_78345340_7023af3c.webp" alt="" referrerpolicy="no-referrer" />
           </div>
         </div>
         <div class="settings-group" style="gap: 10px;">
@@ -573,7 +573,7 @@
             </div>
             <div class="market-meta-row">
               <div class="market-gold-readout" aria-label="Gold">
-                <img src="./assets/aistudio/image_78345340_7023af3c.jpg" alt="" referrerpolicy="no-referrer" />
+                <img src="./assets/game/dragon_coin.webp?v=3" alt="" loading="eager" decoding="sync" referrerpolicy="no-referrer" />
                 <span id="shopGoldBalance">0</span>
               </div>
             </div>
@@ -628,13 +628,13 @@
     <div id="packDetailOverlay" class="ui-overlay fantasy-backdrop">
       <div id="packDetailPanel" class="market-aaa-panel pack-detail-panel theme-welcome" role="dialog" aria-modal="true" aria-labelledby="packDetailTitle">
         <div class="pack-detail-hero">
-          <img id="packDetailBannerImg" class="pack-detail-banner-img" src="./assets/game/packs/bg_welcome.jpg" alt="" referrerpolicy="no-referrer" />
+          <img id="packDetailBannerImg" class="pack-detail-banner-img" src="./assets/game/packs/bg_welcome.webp" alt="" referrerpolicy="no-referrer" />
           <div class="pack-detail-banner-scrim" aria-hidden="true"></div>
           <button id="packDetailCloseBtn" class="arena-close-btn market-close-btn pack-detail-close" type="button" aria-label="Close">×</button>
           <div id="packDetailSaleBanner" class="pack-detail-sale-banner" hidden>%70 İNDİRİM</div>
           <div class="pack-detail-hero-inner">
             <span id="packDetailIconWrap" class="pack-detail-emblem">
-              <img id="packDetailIconImg" src="./assets/game/packs/welcome_chest_clean.jpg?v=2" alt="" referrerpolicy="no-referrer" />
+              <img id="packDetailIconImg" src="./assets/game/packs/welcome_chest_clean.webp?v=2" alt="" referrerpolicy="no-referrer" />
             </span>
             <div class="pack-detail-title-wrap">
               <h3 id="packDetailTitle" class="market-title pack-detail-title">HOŞGELDİN PAKETİ</h3>
@@ -744,6 +744,41 @@
       </div>
     </div>
 
+    <!-- 8b. Costume Shard Login Gift Celebratory Popup -->
+    <div id="costumeShardGiftOverlay" class="ui-overlay fantasy-backdrop shard-gift-overlay" role="dialog" aria-modal="true" aria-labelledby="shardGiftTitle">
+      <div class="shard-gift-card">
+        <div class="shard-gift-rays" aria-hidden="true"></div>
+        <div class="shard-gift-kicker" id="shardGiftKicker">GİRİŞ HEDİYESİ</div>
+        <h2 class="shard-gift-title" id="shardGiftTitle">1× Kostüm Parçası!</h2>
+        <div class="shard-gift-art-wrap">
+          <div class="shard-gift-halo" aria-hidden="true"></div>
+          <img class="shard-gift-img" src="./assets/game/rewards/cut/costume_shard.webp?v=1" alt="Kostüm Parçası" referrerpolicy="no-referrer" />
+          <span class="shard-gift-qty">×1</span>
+        </div>
+        <p class="shard-gift-desc" id="shardGiftDesc">Destansı ya da Efsanevi Kostüm alabilmek için gerekli parça</p>
+        <div class="shard-gift-note" id="shardGiftNote">Çantana eklendi · 10 parçayı birleştirerek istediğin kostümü aç!</div>
+        <button id="shardGiftClaimBtn" class="shard-gift-btn" type="button">HARİKA!</button>
+      </div>
+    </div>
+
+    <!-- 8c. Costume Shard Crafting Selection Modal (10/10 BİRLEŞTİR) -->
+    <div id="costumeCraftOverlay" class="ui-overlay fantasy-backdrop shard-craft-overlay" role="dialog" aria-modal="true" aria-labelledby="costumeCraftTitle">
+      <div class="fantasy-panel shard-craft-panel">
+        <div class="panel-head shard-craft-head">
+          <div class="shard-craft-title-wrap">
+            <img class="shard-craft-ico" src="./assets/game/rewards/cut/costume_shard.webp?v=1" alt="" referrerpolicy="no-referrer" />
+            <div class="panel-title" id="costumeCraftTitle">KOSTÜM BİRLEŞTİR</div>
+          </div>
+          <button id="costumeCraftCloseBtn" class="panel-close" type="button" aria-label="Close">×</button>
+        </div>
+        <div id="costumeCraftSub" class="shard-craft-sub">10× Kostüm Parçası harcayarak sahip olmadığın 1 kostümü seç ve aç!</div>
+        <div id="costumeCraftGrid" class="shard-craft-grid"></div>
+        <div class="shard-craft-actions">
+          <button id="costumeCraftConfirmBtn" class="shard-craft-confirm" type="button" disabled>SEÇ VE AÇ</button>
+        </div>
+      </div>
+    </div>
+
     <!-- 9. Phase 2: Daily Login Rewards, Quests & PvP Tickets Overlay -->
     <div id="questsOverlay" class="ui-overlay fantasy-backdrop">
       <svg width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true"><defs>
@@ -786,7 +821,7 @@
     <div id="badgesOverlay" class="ui-overlay fantasy-backdrop" role="dialog" aria-modal="true" aria-labelledby="badgesTitle">
       <div class="fantasy-panel badges-theme">
         <div class="panel-head">
-          <div class="panel-title" id="badgesTitle">BADGES</div>
+          <div class="panel-title" id="badgesTitle">ACHIEVEMENTS</div>
           <button id="badgesCloseBtn" class="panel-close" type="button" aria-label="Close">×</button>
         </div>
         <div id="qBadgesPane"></div>
@@ -820,40 +855,58 @@
       </div>
     </div>
 
-    <!-- 9b. Weekly Leaderboards Overlay (Haftalık Rekor & Haftalık Arena) -->
-    <div id="rankingOverlay" class="ui-overlay fantasy-backdrop" role="dialog" aria-modal="true" aria-labelledby="rankTitle">
-      <div class="fantasy-panel ranking-panel">
-        <div class="panel-head rank-head">
-          <div class="rank-title-wrap">
+    <!-- 9b. Weekly Leaderboards Overlay (Haftalık Rekor & Haftalık Arena) — Mobile 9:19.5 Edge-to-Edge -->
+    <div id="rankingOverlay" class="ui-overlay rank-screen-overlay is-record" role="dialog" aria-modal="true" aria-labelledby="rankTitle">
+      <div class="rank-bg-layer" aria-hidden="true">
+        <div class="rank-bg-record"></div>
+        <div class="rank-bg-arena"></div>
+        <div class="rank-bg-scrim"></div>
+      </div>
+
+      <div class="ranking-panel">
+        <div class="rank-corner tl" aria-hidden="true"></div>
+        <div class="rank-corner tr" aria-hidden="true"></div>
+        <div class="rank-corner bl" aria-hidden="true"></div>
+        <div class="rank-corner br" aria-hidden="true"></div>
+
+        <header class="rank-head">
+          <div class="rank-title-row">
+            <svg class="rank-flourish left" viewBox="0 0 64 16" fill="none" aria-hidden="true">
+              <path d="M62 8H18C12 8 10 2 6 4C2 6 5 12 10 12C15 12 16 8 12 6" stroke="url(#rkGoldLine)" stroke-width="1.4" stroke-linecap="round"/>
+              <circle cx="60" cy="8" r="2" fill="#ffe694"/>
+              <defs><linearGradient id="rkGoldLine" x1="0" y1="8" x2="64" y2="8" gradientUnits="userSpaceOnUse"><stop stop-color="#c69135" stop-opacity="0.15"/><stop offset="1" stop-color="#ffe89c"/></linearGradient></defs>
+            </svg>
             <img class="rank-head-emblem" src="./assets/game/ranking_emblem.webp?v=1" alt="" referrerpolicy="no-referrer" />
-            <div class="panel-title" id="rankTitle">SIRALAMA</div>
+            <h1 class="rank-title-text" id="rankTitle">SIRALAMALAR</h1>
+            <svg class="rank-flourish right" viewBox="0 0 64 16" fill="none" aria-hidden="true">
+              <path d="M2 8H46C52 8 54 2 58 4C62 6 59 12 54 12C49 12 48 8 52 6" stroke="url(#rkGoldLineR)" stroke-width="1.4" stroke-linecap="round"/>
+              <circle cx="4" cy="8" r="2" fill="#ffe694"/>
+              <defs><linearGradient id="rkGoldLineR" x1="64" y1="8" x2="0" y2="8" gradientUnits="userSpaceOnUse"><stop stop-color="#c69135" stop-opacity="0.15"/><stop offset="1" stop-color="#ffe89c"/></linearGradient></defs>
+            </svg>
           </div>
-          <button id="rankCloseBtn" class="panel-close" type="button" aria-label="Close">×</button>
+          <button id="rankCloseBtn" class="rank-close-btn" type="button" aria-label="Close">×</button>
+        </header>
+
+        <div class="rank-head-divider" aria-hidden="true">
+          <span class="rhd-line"></span>
+          <span class="rhd-diamond"></span>
+          <span class="rhd-line"></span>
         </div>
+
         <div class="rank-meta-bar">
-          <span id="rankWeekBadge" class="rank-week-badge">2026-W52</span>
+          <span id="rankWeekBadge" class="rank-week-badge">2026-W53</span>
           <span id="rankResetTimer" class="rank-reset-timer">Sıfırlanmaya: —</span>
         </div>
+
         <div class="rank-tabs" role="tablist">
           <button id="rankTabScoreBtn" class="rank-tab-btn active" type="button" role="tab" aria-selected="true">HAFTALIK REKOR</button>
           <button id="rankTabArenaBtn" class="rank-tab-btn" type="button" role="tab" aria-selected="false">HAFTALIK ARENA</button>
         </div>
-        <div id="rankArenaInfoStrip" class="rank-arena-info" hidden>
-          <span id="rankArenaRulesTxt">Galibiyet +100 · Yenilgi +20 · Sadece saldırı · Günlük ilk 10 saldırı sayılır</span>
-          <span id="rankArenaCapChip" class="rank-arena-cap">Bugün: 0/10</span>
-        </div>
-        <div class="rank-brackets-card">
-          <div id="rankRewardsTitle" class="rank-brackets-title">DERECE ÖDÜLLERİ</div>
-          <div class="rank-brackets-grid">
-            <div class="rb-chip b1"><span class="rb-rank">1</span><span class="rb-rew">Yakında</span></div>
-            <div class="rb-chip b2"><span class="rb-rank">2</span><span class="rb-rew">Yakında</span></div>
-            <div class="rb-chip b3"><span class="rb-rank">3</span><span class="rb-rew">Yakında</span></div>
-            <div class="rb-chip b4"><span class="rb-rank">4-10</span><span class="rb-rew">Yakında</span></div>
-            <div class="rb-chip b5"><span class="rb-rank">10-25</span><span class="rb-rew">Yakında</span></div>
-            <div class="rb-chip b6"><span class="rb-rank">25-50</span><span class="rb-rew">Yakında</span></div>
-          </div>
-        </div>
+
+        <div id="rankUnclaimedBar" class="rank-unclaimed-bar" hidden></div>
+
         <div id="rankBody" class="rank-body"></div>
+
         <div id="rankFooterMe" class="rank-footer-me" hidden></div>
       </div>
     </div>
@@ -1174,7 +1227,7 @@
           <span class="ar-corner bl" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none"><path d="M2 38 V10 C2 5 5 2 10 2 H38" stroke="currentColor" stroke-width="2.2"/><path d="M7 30 V14 C7 9.5 9.5 7 14 7 H30" stroke="currentColor" stroke-width="1.1" opacity="0.65"/><path d="M2 2 C9 2 13 6 13 13 C6 13 2 9 2 2 Z" fill="currentColor" opacity="0.88"/><circle cx="17" cy="17" r="1.8" fill="currentColor"/></svg></span>
           <span class="ar-corner br" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none"><path d="M2 38 V10 C2 5 5 2 10 2 H38" stroke="currentColor" stroke-width="2.2"/><path d="M7 30 V14 C7 9.5 9.5 7 14 7 H30" stroke="currentColor" stroke-width="1.1" opacity="0.65"/><path d="M2 2 C9 2 13 6 13 13 C6 13 2 9 2 2 Z" fill="currentColor" opacity="0.88"/><circle cx="17" cy="17" r="1.8" fill="currentColor"/></svg></span>
           <div class="ar-crest-wrap" aria-hidden="true">
-            <img id="arCrestImg" class="ar-crest-img" src="./assets/game/arena/victory_crown.png?v=3" alt="" referrerpolicy="no-referrer" />
+            <img id="arCrestImg" class="ar-crest-img" src="./assets/game/arena/victory_crown.webp?v=3" alt="" referrerpolicy="no-referrer" />
           </div>
           <div class="ar-title" id="arTitle">ZAFER!</div>
           <div class="ar-sub" id="arSub">Rakip mağlup edildi!</div>
@@ -1193,7 +1246,7 @@
           <div class="ar-stats-grid">
             <div class="ar-stat-box">
               <span class="ar-stat-ico coin" aria-hidden="true">
-                <img src="./assets/aistudio/image_78345340_7023af3c.jpg" alt="" referrerpolicy="no-referrer" />
+                <img src="./assets/aistudio/image_78345340_7023af3c.webp" alt="" referrerpolicy="no-referrer" />
               </span>
               <b id="arStatGold">+0G</b>
               <span id="arStatGoldLbl" class="ar-stat-lbl">ÖDÜL</span>

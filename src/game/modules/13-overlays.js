@@ -107,12 +107,21 @@
         rankResetTimer: document.getElementById('rankResetTimer'),
         rankTabScoreBtn: document.getElementById('rankTabScoreBtn'),
         rankTabArenaBtn: document.getElementById('rankTabArenaBtn'),
-        rankArenaInfoStrip: document.getElementById('rankArenaInfoStrip'),
-        rankArenaRulesTxt: document.getElementById('rankArenaRulesTxt'),
-        rankArenaCapChip: document.getElementById('rankArenaCapChip'),
-        rankRewardsTitle: document.getElementById('rankRewardsTitle'),
+        rankUnclaimedBar: document.getElementById('rankUnclaimedBar'),
         rankBody: document.getElementById('rankBody'),
         rankFooterMe: document.getElementById('rankFooterMe'),
+        costumeShardGiftOverlay: document.getElementById('costumeShardGiftOverlay'),
+        shardGiftKicker: document.getElementById('shardGiftKicker'),
+        shardGiftTitle: document.getElementById('shardGiftTitle'),
+        shardGiftDesc: document.getElementById('shardGiftDesc'),
+        shardGiftNote: document.getElementById('shardGiftNote'),
+        shardGiftClaimBtn: document.getElementById('shardGiftClaimBtn'),
+        costumeCraftOverlay: document.getElementById('costumeCraftOverlay'),
+        costumeCraftTitle: document.getElementById('costumeCraftTitle'),
+        costumeCraftSub: document.getElementById('costumeCraftSub'),
+        costumeCraftGrid: document.getElementById('costumeCraftGrid'),
+        costumeCraftCloseBtn: document.getElementById('costumeCraftCloseBtn'),
+        costumeCraftConfirmBtn: document.getElementById('costumeCraftConfirmBtn'),
         heroBackBtn: document.getElementById('heroBackBtn'),
         heroEnterHint: document.getElementById('heroEnterHint'),
         helaineCardMeta: document.getElementById('helaineCardMeta'),
@@ -210,12 +219,14 @@
       let overlayOpenedAt = 0;
       let suppressClickAfterCanvasOpen = false;
       let suppressClickUntil = 0;
+      let suppressOpeningReleased = false;
       let clearSuppressTimer = null;
       let suppressSafetyTimer = null;
 
       function clearGhostClickShield() {
         suppressClickAfterCanvasOpen = false;
         suppressClickUntil = 0;
+        suppressOpeningReleased = false;
         if (clearSuppressTimer) { clearTimeout(clearSuppressTimer); clearSuppressTimer = null; }
         if (suppressSafetyTimer) { clearTimeout(suppressSafetyTimer); suppressSafetyTimer = null; }
       }
@@ -223,13 +234,15 @@
       function markCanvasOverlayOpened() {
         overlayOpenedAt = performance.now();
         suppressClickAfterCanvasOpen = true;
+        suppressOpeningReleased = false;
         suppressClickUntil = overlayOpenedAt + 380;
         if (clearSuppressTimer) { clearTimeout(clearSuppressTimer); clearSuppressTimer = null; }
         if (suppressSafetyTimer) clearTimeout(suppressSafetyTimer);
         suppressSafetyTimer = setTimeout(() => {
           suppressClickAfterCanvasOpen = false;
+          suppressOpeningReleased = false;
           suppressSafetyTimer = null;
-        }, 700);
+        }, 650);
       }
 
       function markOverlayOpened() {
@@ -239,19 +252,28 @@
       function canBackdropCloseOverlay() {
         if (suppressClickAfterCanvasOpen) return false;
         const now = performance.now();
-        return now >= suppressClickUntil && (now - overlayOpenedAt) >= 340;
+        return now >= suppressClickUntil && (now - overlayOpenedAt) >= 280;
       }
 
       function releaseGhostClickShield() {
-        if (!suppressClickAfterCanvasOpen) return;
-        suppressClickUntil = Math.max(suppressClickUntil, performance.now() + 280);
+        if (!suppressClickAfterCanvasOpen || suppressOpeningReleased) return;
+        suppressOpeningReleased = true;
+        suppressClickUntil = Math.max(suppressClickUntil, performance.now() + 200);
         if (clearSuppressTimer) clearTimeout(clearSuppressTimer);
         clearSuppressTimer = setTimeout(() => {
           suppressClickAfterCanvasOpen = false;
+          suppressOpeningReleased = false;
           clearSuppressTimer = null;
-        }, 280);
+        }, 200);
       }
 
+      // A new deliberate pointerdown inside an open menu proves the opening finger is gone,
+      // so immediately disarm the ghost-click shield and never eat real button/reward taps.
+      window.addEventListener('pointerdown', () => {
+        if ((suppressClickAfterCanvasOpen || suppressClickUntil > 0) && (performance.now() - overlayOpenedAt) >= 70) {
+          clearGhostClickShield();
+        }
+      }, true);
       window.addEventListener('pointerup', releaseGhostClickShield, true);
       window.addEventListener('pointercancel', releaseGhostClickShield, true);
       window.addEventListener('touchend', releaseGhostClickShield, true);
@@ -274,9 +296,9 @@
         const TITLE_PLAY_LABELS = { tr: 'OYNA', en: 'PLAY', de: 'SPIELEN', fr: 'JOUER' };
         const TITLE_ART_BY_LANG = {
           en: './assets/aistudio/image_576f319d_4b0b92b7.jpg',
-          tr: './assets/aistudio/title_screen_tr.jpg',
-          de: './assets/aistudio/title_screen_de.jpg',
-          fr: './assets/aistudio/title_screen_fr.jpg',
+          tr: './assets/aistudio/title_screen_tr.webp',
+          de: './assets/aistudio/title_screen_de.webp',
+          fr: './assets/aistudio/title_screen_fr.webp',
         };
         const TITLE_BTN_TEXT_BY_LANG = {
           en: './assets/aistudio/btn_text_en.png',
@@ -493,6 +515,9 @@
           pickAndPlayNickLine(hId, false);
         }
         if (nextScreen === 'LOADING' || nextScreen === 'PLAYING') {
+          if (nextScreen === 'PLAYING' && _pendingShardGiftPopup && state.introPhase === 'NONE') {
+            setTimeout(() => { if (state.screen === 'PLAYING') openCostumeShardGiftOverlay(); }, 350);
+          }
           try { ensureGameplaySpritesPreloaded(); } catch (_) {}
         }
         if (nextScreen === 'PLAYING') {
@@ -1288,29 +1313,48 @@
           const owned = typeof isHeroCostumeOwned === 'function' ? isHeroCostumeOwned(heroId, cos.id) : cos.isDefault;
           const equipped = activeCos ? activeCos.id === cos.id : cos.isDefault;
           const cName = (t.costumeNames && t.costumeNames[heroId] && t.costumeNames[heroId][cos.id]) || hero.name;
-          const statLine = (cos.atkPct > 0 || cos.defPct > 0)
-            ? t.costumeStatBadge(Math.round(cos.atkPct * 100), Math.round(cos.defPct * 100))
+          const statLine = (cos.atkPct > 0 || cos.defPct > 0 || cos.hpPct > 0)
+            ? t.costumeStatBadge(Math.round((cos.atkPct || 0) * 100), Math.round((cos.defPct || 0) * 100), Math.round((cos.hpPct || 0) * 100))
             : t.costumeNoBonus;
-          const tagTxt = cos.isDefault ? t.costumeClassicTag : t.costumeRoyalTag;
-          const btnTxt = equipped ? t.costumeEquippedBtn : owned ? t.costumeEquipBtn : (cos.unlockSource === 'royal_pass_15' ? (t.costumeLockedBtn15 || t.costumeLockedBtn) : t.costumeLockedBtn);
+          const isMaster = cos.rarity === 'master' || cos.unlockSource === 'hero_level_100';
+          const isEpic = cos.rarity === 'epic' || cos.unlockSource === 'costume_shards_50';
+          const shardCost = Number(cos.shardCost) || 50;
+          const curShards = Math.max(0, Math.floor(Number(state.costumeShards) || 0));
+          const canBuyWithShards = isEpic && !owned && curShards >= shardCost;
+          const tagCls = cos.isDefault ? 'classic' : isEpic ? 'epic' : isMaster ? 'master' : 'royal';
+          const tagTxt = cos.isDefault ? t.costumeClassicTag : isEpic ? (t.costumeEpicTag || `${shardCost} PARÇA`) : isMaster ? (t.costumeMasterTag || 'LV. 100') : t.costumeRoyalTag;
+          const lockedBtnTxt = isEpic
+            ? (canBuyWithShards
+              ? (t.costumeShardUnlockBtn ? t.costumeShardUnlockBtn(shardCost) : `${shardCost} PARÇA İLE AÇ`)
+              : (t.costumeShardLockedBtn ? t.costumeShardLockedBtn(curShards, shardCost) : `${curShards}/${shardCost} PARÇA`))
+            : isMaster
+              ? (t.costumeLockedBtn100 || 'LV. 100 ONLY')
+              : (cos.unlockSource === 'royal_pass_15' ? (t.costumeLockedBtn15 || t.costumeLockedBtn) : t.costumeLockedBtn);
+          const btnTxt = equipped ? t.costumeEquippedBtn : owned ? t.costumeEquipBtn : lockedBtnTxt;
+          const btnCls = equipped ? 'equipped' : owned ? 'equip' : canBuyWithShards ? 'shard-unlock' : 'locked';
           const thumbSrc = cos.showcaseImg || cos.cardImg || cos.eggImg;
           return `
-            <div class="cos-card ${equipped ? 'is-equipped' : ''} ${!owned ? 'is-locked' : ''} ${cos.isDefault ? 'is-classic' : 'is-royal'}">
-              <img class="cos-full-art" src="${thumbSrc}" alt="${cName}" loading="eager" decoding="sync" referrerpolicy="no-referrer" />
+            <div class="cos-card ${equipped ? 'is-equipped' : ''} ${!owned ? 'is-locked' : ''} ${cos.isDefault ? 'is-classic' : isEpic ? 'is-epic' : isMaster ? 'is-master' : 'is-royal'}">
+              <img class="cos-full-art" src="${thumbSrc}" alt="${cName}" loading="eager" decoding="sync" draggable="false" referrerpolicy="no-referrer" />
+              ${cos.hasHolo ? '<div class="cos-holo-foil" aria-hidden="true"></div>' : ''}
               <div class="cos-scrim" aria-hidden="true"></div>
-              <span class="cos-rarity-tag ${cos.isDefault ? 'classic' : 'royal'}">${tagTxt}</span>
-              ${!owned ? `<span class="cos-lock-pill">${qfSvg('lock', 12)}</span>` : ''}
+              <span class="cos-rarity-tag ${tagCls}">${tagTxt}</span>
+              ${!owned && !canBuyWithShards ? `<span class="cos-lock-pill">${qfSvg('lock', 12)}</span>` : ''}
               ${equipped ? `<span class="cos-eq-check">${qfSvg('check', 12)}</span>` : ''}
               <div class="cos-meta">
                 <div class="cos-name">${wrapHeroNameLang(cName)}</div>
-                <div class="cos-stat ${cos.atkPct > 0 ? 'has-bonus' : ''}">${statLine}</div>
-                <button class="cos-btn ${equipped ? 'equipped' : owned ? 'equip' : 'locked'}" type="button" data-cos-id="${cos.id}">
+                <div class="cos-stat ${(cos.atkPct > 0 || cos.hpPct > 0) ? 'has-bonus' : ''}">${statLine}</div>
+                <button class="cos-btn ${btnCls}" type="button" data-cos-id="${cos.id}">
                   ${btnTxt}
                 </button>
               </div>
             </div>
           `;
         }).join('');
+        const cosHasCarousel = cosList.length > 2;
+        const cosDotsHtml = cosHasCarousel
+          ? `<div class="cos-dots" aria-hidden="true">${cosList.map((_, idx) => `<span class="cos-dot${idx === 0 ? ' active' : ''}" data-cos-dot="${idx}"></span>`).join('')}</div>`
+          : '';
 
         if (dom.heroModalPanel) {
           dom.heroModalPanel.classList.toggle('hero-theme-ban', heroId === 'ban');
@@ -1326,11 +1370,11 @@
 
         target.innerHTML = `
           <div class="detail-top">
-            <div class="hero-art-frame">
+            <div class="hero-art-frame${activeCos && activeCos.id === 'mod_helaine' ? ' is-mod-helaine' : ''}${activeCos && activeCos.id === 'witch_helaine' ? ' is-witch-helaine' : ''}${activeCos && activeCos.id === 'chef_ban' ? ' is-chef-ban' : ''}${activeCos && activeCos.id === 'rider_ban' ? ' is-rider-ban' : ''}">
               <img src="${heroImgSrc}" alt="${activeCosName}" loading="eager" decoding="sync" referrerpolicy="no-referrer" />
             </div>
             <div class="detail-stats">
-              <div class="detail-name" style="font-family:'Cinzel',Georgia,serif;">${wrapHeroNameLang(activeCosName.toLocaleUpperCase('en-US'))}</div>
+              <div class="detail-name" style="font-family:'Cinzel',Georgia,serif;">${wrapHeroNameLang(formatCostumePlaqueText(activeCosName, activeCos && activeCos.id))}</div>
               <div class="detail-sub hero-sub-accent" style="font-family:'Cinzel',Georgia,serif;font-weight:800;">LV.${state.heroLevel} / 100</div>
               <div class="detail-buff hero-role-accent">${t.heroRole[heroId]}</div>
               <div class="album-exp-bar" style="height:8px;margin-top:4px;"><div class="album-exp-fill" style="width:${pct}%"></div></div>
@@ -1341,9 +1385,15 @@
           <div class="rpg-card hero-rpg-card cos-section-card">
             <div class="rpg-card-head">
               <span class="rpg-sec-title" style="font-family:'Cinzel',Georgia,serif;">${qfSvg('crown', 14)} ${t.costumeSectionTitle}</span>
-              ${state.adminUnlocked ? `<button id="heroAdminUnlockCosBtn" class="mini-act-btn gold" type="button" style="flex:0 0 auto;padding:3px 8px;">${t.costumeAdminUnlock}</button>` : ''}
+              <span style="display:inline-flex;align-items:center;gap:6px;">
+                ${(Number(state.costumeShards) || 0) >= COSTUME_SHARD_CRAFT_COST ? `<button id="heroShardCraftBtn" class="mini-act-btn gold" type="button" style="flex:0 0 auto;padding:3px 8px;">BİRLEŞTİR (${Math.floor(Number(state.costumeShards) || 0)}/${COSTUME_SHARD_CRAFT_COST})</button>` : ''}
+                ${state.adminUnlocked ? `<button id="heroAdminUnlockCosBtn" class="mini-act-btn gold" type="button" style="flex:0 0 auto;padding:3px 8px;">${t.costumeAdminUnlock}</button>` : ''}
+              </span>
             </div>
-            <div class="cos-grid">${costumeCardsHtml}</div>
+            <div class="cos-carousel-wrap">
+              <div class="cos-grid ${cosHasCarousel ? 'is-carousel' : 'is-pair'}">${costumeCardsHtml}</div>
+              ${cosDotsHtml}
+            </div>
           </div>
 
           <div class="rpg-card hero-rpg-card">
@@ -1398,8 +1448,10 @@
           heroFrame.setAttribute('aria-label', activeCosName);
           const openLightbox = () => {
             const fullSrc = (activeCos && activeCos.showcaseImg) ? activeCos.showcaseImg : heroImgSrc;
-            const cosTheme = (activeCos && !activeCos.isDefault) ? activeCos.id : '';
-            const labelText = cosTheme ? activeCosName.toLocaleUpperCase('en-US') : '';
+            const cosTheme = (activeCos && !activeCos.isDefault)
+              ? activeCos.id
+              : (heroId === 'ban' ? 'ban_classic' : 'helaine_classic');
+            const labelText = (activeCos && !activeCos.isDefault && !activeCos.hasBakedNameplate) ? formatCostumePlaqueText(activeCosName, activeCos.id) : '';
             let lb = document.getElementById('heroPortraitLightbox');
             if (!lb) {
               lb = document.createElement('div');
@@ -1407,7 +1459,7 @@
               lb.className = 'hero-portrait-lightbox';
               lb.setAttribute('role', 'dialog');
               lb.setAttribute('aria-modal', 'true');
-              lb.innerHTML = '<div class="hero-lightbox-stage"><img class="hero-lightbox-img" alt="" decoding="sync" loading="eager" referrerpolicy="no-referrer" /><div class="hero-lightbox-nameplate" aria-hidden="true"><span></span></div></div>';
+              lb.innerHTML = '<div class="hero-lightbox-stage"><img class="hero-lightbox-img" alt="" decoding="sync" loading="eager" referrerpolicy="no-referrer" /><div class="hero-lightbox-holo" aria-hidden="true"></div><div class="hero-lightbox-nameplate" aria-hidden="true"><span></span></div></div>';
               const closeLb = () => {
                 lb.classList.remove('active');
                 document.removeEventListener('keydown', onKey);
@@ -1422,6 +1474,7 @@
             const stageEl = lb.querySelector('.hero-lightbox-stage');
             const imgEl = lb.querySelector('img');
             const npSpan = lb.querySelector('.hero-lightbox-nameplate span');
+            const npBox = lb.querySelector('.hero-lightbox-nameplate');
             if (cosTheme) {
               lb.setAttribute('data-cos-theme', cosTheme);
             } else {
@@ -1429,22 +1482,25 @@
             }
             if (stageEl) {
               stageEl.classList.toggle('has-nameplate', Boolean(labelText));
-              if (labelText) {
-                const len = labelText.length;
-                const npCqw = len <= 10 ? 4.75 : len <= 13 ? 4.0 : len <= 15 ? 3.45 : len <= 17 ? 3.15 : 2.85;
-                stageEl.style.setProperty('--np-cqw', npCqw + 'cqw');
-              } else {
-                stageEl.style.removeProperty('--np-cqw');
-              }
             }
             if (imgEl) {
               imgEl.src = fullSrc;
               imgEl.alt = activeCosName;
             }
             if (npSpan) {
-              npSpan.innerHTML = wrapHeroNameLang(labelText);
+              const langAttr = state.lang === 'tr' ? 'tr' : (state.lang || 'en');
+              const html = wrapHeroNameLang(labelText);
+              npSpan.setAttribute('lang', langAttr);
+              npSpan.innerHTML = labelText
+                ? `<span class="np-layer np-stroke" aria-hidden="true">${html}</span><span class="np-layer np-fill">${html}</span>`
+                : '';
             }
-            requestAnimationFrame(() => lb.classList.add('active'));
+            requestAnimationFrame(() => {
+              lb.classList.add('active');
+              if (labelText && stageEl && npBox && npSpan) {
+                fitCostumeNameplate(stageEl, npBox, npSpan);
+              }
+            });
             if (lb._onKey) document.addEventListener('keydown', lb._onKey);
             sound.playPickup();
           };
@@ -1457,14 +1513,131 @@
           });
         }
 
+        const cosGridEl = target.querySelector('.cos-grid');
+        let cosDragged = false;
+        if (cosGridEl) {
+          const dotEls = Array.from(target.querySelectorAll('[data-cos-dot]'));
+          const syncCosDots = () => {
+            if (!dotEls.length) return;
+            const maxScroll = Math.max(0, cosGridEl.scrollWidth - cosGridEl.clientWidth);
+            if (maxScroll <= 2) {
+              dotEls.forEach((d, i) => d.classList.toggle('active', i === 0));
+              return;
+            }
+            const ratio = Math.max(0, Math.min(1, cosGridEl.scrollLeft / maxScroll));
+            const activeIdx = Math.round(ratio * (dotEls.length - 1));
+            dotEls.forEach((d, i) => d.classList.toggle('active', i === activeIdx));
+          };
+          cosGridEl.addEventListener('scroll', syncCosDots, { passive: true });
+          dotEls.forEach((dot, idx) => {
+            dot.addEventListener('click', () => {
+              const cards = cosGridEl.querySelectorAll('.cos-card');
+              const card = cards[idx];
+              if (!card) return;
+              cosGridEl.scrollTo({ left: Math.max(0, card.offsetLeft - 4), behavior: 'smooth' });
+            });
+          });
+          let isDown = false;
+          let startX = 0;
+          let startScroll = 0;
+          let pointerId = null;
+          cosGridEl.addEventListener('pointerdown', (ev) => {
+            if (ev.pointerType !== 'mouse' || ev.button !== 0) return;
+            isDown = true;
+            cosDragged = false;
+            startX = ev.clientX;
+            startScroll = cosGridEl.scrollLeft;
+            pointerId = ev.pointerId;
+          });
+          cosGridEl.addEventListener('pointermove', (ev) => {
+            if (!isDown || ev.pointerId !== pointerId) return;
+            const dx = ev.clientX - startX;
+            if (!cosDragged && Math.abs(dx) > 6) {
+              cosDragged = true;
+              cosGridEl.classList.add('is-dragging');
+              try { cosGridEl.setPointerCapture(pointerId); } catch (_) {}
+            }
+            if (cosDragged) {
+              cosGridEl.scrollLeft = startScroll - dx;
+            }
+          });
+          const endDrag = () => {
+            if (!isDown) return;
+            isDown = false;
+            if (pointerId !== null) {
+              try { cosGridEl.releasePointerCapture(pointerId); } catch (_) {}
+              pointerId = null;
+            }
+            cosGridEl.classList.remove('is-dragging');
+            if (cosDragged) {
+              setTimeout(() => { cosDragged = false; }, 60);
+            }
+          };
+          cosGridEl.addEventListener('pointerup', endDrag);
+          cosGridEl.addEventListener('pointercancel', endDrag);
+          cosGridEl.addEventListener('pointerleave', endDrag);
+          syncCosDots();
+        }
+
         target.querySelectorAll('[data-cos-id]').forEach((btn) => {
-          btn.addEventListener('click', () => {
+          btn.addEventListener('click', (ev) => {
+            if (cosDragged) {
+              ev.preventDefault();
+              ev.stopPropagation();
+              return;
+            }
             const cosId = btn.getAttribute('data-cos-id');
             if (!cosId) return;
             const owned = isHeroCostumeOwned(heroId, cosId);
             if (!owned) {
+              const cosDef = cosList.find((c) => c.id === cosId);
+              if (cosDef && (cosDef.unlockSource === 'costume_shards_50' || cosId === 'witch_helaine')) {
+                const shardCost = Number(cosDef.shardCost) || 50;
+                const curShards = Math.max(0, Math.floor(Number(state.costumeShards) || 0));
+                if (curShards >= shardCost) {
+                  state.costumeShards = curShards - shardCost;
+                  if (!state.ownedCostumes || typeof state.ownedCostumes !== 'object') {
+                    state.ownedCostumes = { helaine: { default: true }, ban: { default: true } };
+                  }
+                  if (!state.ownedCostumes[heroId] || typeof state.ownedCostumes[heroId] !== 'object') {
+                    state.ownedCostumes[heroId] = { default: true };
+                  }
+                  state.ownedCostumes[heroId][cosId] = true;
+                  if (!state.equippedCostumes || typeof state.equippedCostumes !== 'object') {
+                    state.equippedCostumes = { helaine: 'default', ban: 'default' };
+                  }
+                  state.equippedCostumes[heroId] = cosId;
+                  saveProgress();
+                  const authApi = window.DragonsAuth;
+                  if (authApi && authApi.getUser() && typeof authApi.saveCloudSaveNow === 'function') {
+                    authApi.saveCloudSaveNow(authApi.getUser().uid, buildCloudSavePayload()).catch(() => {});
+                  }
+                  sound.playAchievement();
+                  haptic([28, 16, 40]);
+                  const cName = (t.costumeNames && t.costumeNames[heroId] && t.costumeNames[heroId][cosId]) || hero.name;
+                  const aP = Math.round((cosDef.atkPct || 0) * 100);
+                  const dP = Math.round((cosDef.defPct || 0) * 100);
+                  const hP = Math.round((cosDef.hpPct || 0) * 100);
+                  showToast(cName, t.costumeStatBadge ? t.costumeStatBadge(aP, dP, hP) : `+${aP}% ATK · +${dP}% DEF${hP > 0 ? ` · +${hP}% HP` : ''}`);
+                  if (typeof syncSettingsUI === 'function') syncSettingsUI();
+                  renderHeroTab();
+                  if (typeof openSingleCostumeReveal === 'function') openSingleCostumeReveal(heroId, cosId);
+                  return;
+                }
+                sound.playInvalid();
+                showToast(
+                  t.costumeEpicTag || `${shardCost} PARÇA`,
+                  t.costumeShardLockedToast ? t.costumeShardLockedToast(curShards, shardCost) : `${curShards}/${shardCost} Kostüm Parçası`
+                );
+                return;
+              }
               sound.playInvalid();
-              showToast(t.costumeRoyalTag, t.costumeLockedToast);
+              if (cosDef && (cosDef.unlockSource === 'hero_level_100' || cosId === 'mod_helaine' || cosId === 'rider_ban')) {
+                const lvl = typeof getHeroSavedLevel === 'function' ? getHeroSavedLevel(heroId) : (Number(state.heroLevel) || 1);
+                showToast(t.costumeMasterTag || 'LV. 100', t.costumeLocked100Toast ? t.costumeLocked100Toast(lvl) : t.costumeLockedToast);
+              } else {
+                showToast(t.costumeRoyalTag, t.costumeLockedToast);
+              }
               return;
             }
             if (!state.equippedCostumes || typeof state.equippedCostumes !== 'object') {
@@ -1500,13 +1673,29 @@
             if (!state.ownedCostumes || typeof state.ownedCostumes !== 'object') {
               state.ownedCostumes = { helaine: { default: true }, ban: { default: true } };
             }
+            if (!state.ownedCostumes.helaine || typeof state.ownedCostumes.helaine !== 'object') {
+              state.ownedCostumes.helaine = { default: true };
+            }
+            if (!state.ownedCostumes.ban || typeof state.ownedCostumes.ban !== 'object') {
+              state.ownedCostumes.ban = { default: true };
+            }
             state.ownedCostumes.helaine.forest_guardian = true;
+            state.ownedCostumes.helaine.mod_helaine = true;
+            state.ownedCostumes.helaine.witch_helaine = true;
+            state.ownedCostumes.ban.chef_ban = true;
+            state.ownedCostumes.ban.rider_ban = true;
             state.ownedCostumes.ban.prince = true;
             saveProgress();
             sound.playCoin();
             haptic([20, 12, 26]);
             renderHeroTab();
             openCostumeRewardReveal(0);
+          });
+        }
+        const heroShardCraftBtn = document.getElementById('heroShardCraftBtn');
+        if (heroShardCraftBtn) {
+          heroShardCraftBtn.addEventListener('click', () => {
+            openCostumeCraftModal();
           });
         }
 
@@ -2094,8 +2283,115 @@
         }
       ];
 
+      const ROYAL_PASS_PRICE_TL = '299.99 TL';
+
+      function getRoyalPassSeasonNumber() {
+        const seasonIdStr = String(state.seasonId || (typeof getCurrentSeasonId === 'function' ? getCurrentSeasonId() : '') || '');
+        const sParts = seasonIdStr.split('-').map((n) => parseInt(n, 10));
+        return (sParts.length >= 2 && Number.isFinite(sParts[0]) && Number.isFinite(sParts[1]))
+          ? Math.max(1, (sParts[0] - 2026) * 12 + (sParts[1] - 11))
+          : 1;
+      }
+
+      function buildRoyalPassContents() {
+        const t = tr();
+        let totalGold = 0;
+        let totalSummons = 0;
+        const foodTotals = {};
+        const costumes = [];
+        for (const entry of ROYAL_PASS_TIERS) {
+          const r = entry && entry.royal;
+          if (!r) continue;
+          if (r.gold) totalGold += Number(r.gold) || 0;
+          if (r.summons) totalSummons += Number(r.summons) || 0;
+          if (r.foodId) {
+            foodTotals[r.foodId] = (foodTotals[r.foodId] || 0) + (Number(r.qty) || 1);
+          }
+          if (r.costumeId) {
+            costumes.push({ costumeId: r.costumeId, tier: entry.tier });
+          }
+        }
+        const rows = [];
+        for (const c of costumes) {
+          const isHel = c.costumeId === 'helaine_forest';
+          const name = isHel
+            ? ((t.costumeNames && t.costumeNames.helaine && t.costumeNames.helaine.forest_guardian) || 'Muhafız Helaine')
+            : ((t.costumeNames && t.costumeNames.ban && t.costumeNames.ban.chef_ban) || 'Aşçı Ban');
+          rows.push({
+            img: isHel
+              ? './assets/game/costumes/helaine_forest_avatar.webp?v=3'
+              : './assets/game/costumes/chef_ban_avatar.webp?v=1',
+            customName: name,
+            customSub: t.packRoyalPassCostumeBonus || '+%5 ATK · +%5 DEF',
+            customSub2: t.packRoyalPassCostumeTag || 'Kalıcı Destansı Kostüm',
+            badgeText: typeof t.packRoyalPassTierBadge === 'function' ? t.packRoyalPassTierBadge(c.tier) : `SVY ${c.tier}`,
+            isCostume: true
+          });
+        }
+        if (totalGold > 0) {
+          rows.push({
+            img: REWARD_ART.gold,
+            qty: totalGold,
+            isGold: true,
+            labelKey: 'packGoldGift',
+            customSub: t.packRoyalPassGoldSub || ''
+          });
+        }
+        if (totalSummons > 0) {
+          rows.push({
+            img: './assets/game/rewards/quest_summon_egg.webp',
+            qty: totalSummons,
+            labelKey: 'packSummonUnit',
+            customSub: t.packRoyalPassSummonSub || ''
+          });
+        }
+        ['heart_elixir', 'elixir', 'steak', 'berry'].forEach((fid) => {
+          if (foodTotals[fid] > 0) {
+            rows.push({ img: REWARD_ART[fid], qty: foodTotals[fid], foodId: fid });
+          }
+        });
+        return rows;
+      }
+
+      const ROYAL_PASS_PACKAGE = {
+        id: 'royal_pass',
+        isRoyalPass: true,
+        iconImg: './assets/game/rewards/rp_crest_emblem_v2.webp?v=2',
+        qtyKey: 'packRoyalPassTitle',
+        descKey: 'packRoyalPassDesc',
+        contentsTitleKey: 'packRoyalPassContentsTitle',
+        noteKey: 'packRoyalPassInstantNote',
+        price: ROYAL_PASS_PRICE_TL,
+        cls: 'royalpass',
+        oneTime: false,
+        bg: './assets/game/packs/bg_welcome.webp',
+        getContents: buildRoyalPassContents,
+        grant: () => {
+          state.hasRoyalPass = true;
+          if (typeof syncOwnedCostumesFromRoyalPass === 'function') syncOwnedCostumesFromRoyalPass();
+        }
+      };
+
       function getResolvedPackView(pkg) {
         if (!pkg) return null;
+        if (pkg.isRoyalPass) {
+          return {
+            pkg,
+            billingId: pkg.id,
+            qtyKey: pkg.qtyKey,
+            subKey: pkg.subKey,
+            descKey: pkg.descKey,
+            tagKey: '',
+            price: pkg.price,
+            oldPrice: pkg.oldPrice || '',
+            discountPct: pkg.discountPct || 0,
+            badgeKey: '',
+            pillKey: '',
+            oneTime: true,
+            isOwned: Boolean(state.hasRoyalPass),
+            stage: null
+          };
+        }
         if (pkg.id !== 'welcome_pack') {
           return {
             pkg,
@@ -2138,7 +2434,7 @@
         {
           id: 'welcome_pack',
           isStagedWelcome: true,
-          iconImg: './assets/game/packs/welcome_chest_clean.jpg?v=2',
+          iconImg: './assets/game/packs/welcome_chest_clean.webp?v=2',
           iconFit: 'cover',
           qtyKey: 'packWelcome',
           subKey: 'packWelcomeShort',
@@ -2148,10 +2444,10 @@
           discountPct: 70,
           cls: 'welcome',
           oneTime: false,
-          bg: './assets/game/packs/bg_welcome.jpg',
-          cardArt: './assets/game/packs/pack_welcome.jpg',
+          bg: './assets/game/packs/bg_welcome.webp',
+          cardArt: './assets/game/packs/pack_welcome.webp',
           contents: [
-            { img: './assets/aistudio/image_78345340_7023af3c.jpg', qty: 1000, isGold: true, labelKey: 'packGoldGift', subKey: 'packGoldGiftDesc' },
+            { img: './assets/aistudio/image_78345340_7023af3c.webp', qty: 1000, isGold: true, labelKey: 'packGoldGift', subKey: 'packGoldGiftDesc' },
             { img: './assets/game/rewards/quest_summon_egg.webp', qty: 10, labelKey: 'packSummonUnit', subKey: 'packSummonUnitDesc' },
             { img: REWARD_ART.heart_elixir, qty: 3, foodId: 'heart_elixir' },
             { img: REWARD_ART.elixir, qty: 5, foodId: 'elixir' },
@@ -2184,7 +2480,7 @@
           descKey: 'packSummonDesc',
           price: '99.99 TL',
           cls: 'summon',
-          bg: './assets/game/packs/bg_summon.jpg',
+          bg: './assets/game/packs/bg_summon.webp',
           cardArt: './assets/game/packs/pack_summon10.jpg',
           directPurchase: true,
           ownedFn: () => state.freeSummons || 0,
@@ -2204,8 +2500,8 @@
           descKey: 'packElixirDesc',
           price: '99.99 TL',
           cls: 'elixir',
-          bg: './assets/game/packs/bg_elixir.jpg',
-          cardArt: './assets/game/packs/pack_elixir.jpg?v=2',
+          bg: './assets/game/packs/bg_elixir.webp',
+          cardArt: './assets/game/packs/pack_elixir.webp?v=2',
           contents: [
             { img: REWARD_ART.heart_elixir, qty: 3, foodId: 'heart_elixir' },
             { img: REWARD_ART.elixir, qty: 5, foodId: 'elixir' },
@@ -2219,7 +2515,7 @@
         },
         {
           id: 'no_ads',
-          iconImg: './assets/game/packs/ico_noads.jpg',
+          iconImg: './assets/game/packs/ico_noads.webp',
           iconFit: 'cover',
           qtyKey: 'packNoAds',
           subKey: 'packNoAdsSub',
@@ -2229,8 +2525,8 @@
           oneTime: true,
           permanent: true,
           purchasedKey: 'noAdsPurchased',
-          bg: './assets/game/packs/bg_noads.jpg',
-          cardArt: './assets/game/packs/pack_noads.jpg',
+          bg: './assets/game/packs/bg_noads.webp',
+          cardArt: './assets/game/packs/pack_noads.webp',
           benefitsKey: 'packNoAdsBenefits',
           grant: () => {
             state.noAdsPurchased = true;
@@ -2378,6 +2674,14 @@
           try { syncHeroChangeBtnLabel(); } catch (_) {}
         }
         sound.playAchievement();
+        if (pkg.isRoyalPass) {
+          haptic([24, 14, 34]);
+          if (typeof renderHeroTab === 'function') { try { renderHeroTab(); } catch (_) {} }
+          showToast(t.packRoyalPassTitle || 'ROYAL PASS', t.seasonRoyalActive || 'BİLET AKTİF');
+          closePackDetailModal();
+          if (typeof renderQuestsOverlay === 'function') renderQuestsOverlay();
+          return;
+        }
         showToast(t.packPurchaseSuccess(t[view.qtyKey]), resolved.price);
         closePackDetailModal();
         renderShopCards();
@@ -2452,9 +2756,9 @@
         if (panelEl) {
           panelEl.className = `market-aaa-panel pack-detail-panel theme-${pkg.cls}${hasSale ? ' has-sale' : ''}${isOwned ? ' is-owned' : ''}`;
         }
-        if (bannerImg) bannerImg.src = pkg.bg || './assets/game/packs/bg_welcome.jpg';
+        if (bannerImg) bannerImg.src = pkg.bg || './assets/game/packs/bg_welcome.webp';
         if (iconImg) {
-          iconImg.src = pkg.iconImg || './assets/game/packs/welcome_chest_clean.jpg?v=2';
+          iconImg.src = pkg.iconImg || './assets/game/packs/welcome_chest_clean.webp?v=2';
           iconImg.alt = t[view.qtyKey] || '';
         }
         if (saleBanner) {
@@ -2468,7 +2772,11 @@
         }
         if (titleEl) titleEl.textContent = String(t[view.qtyKey] || '').toLocaleUpperCase(state.lang === 'tr' ? 'tr-TR' : undefined);
         if (tagEl) {
-          if (isOwned) tagEl.textContent = t.packPurchased;
+          if (pkg.isRoyalPass) {
+            const sNum = getRoyalPassSeasonNumber();
+            const dLeft = typeof getSeasonDaysLeft === 'function' ? getSeasonDaysLeft() : 1;
+            tagEl.textContent = typeof t.packRoyalPassTag === 'function' ? t.packRoyalPassTag(sNum, dLeft) : `Sezon ${sNum} · ${dLeft} Gün`;
+          } else if (isOwned) tagEl.textContent = t.packPurchased;
           else if (view.tagKey && t[view.tagKey]) tagEl.textContent = t[view.tagKey];
           else if (pkg.permanent) tagEl.textContent = t.packPermanent;
           else if (view.oneTime) tagEl.textContent = t.packOneTime;
@@ -2479,7 +2787,9 @@
           descEl.hidden = !descEl.textContent;
         }
         if (secLabelEl) {
-          secLabelEl.textContent = pkg.benefitsKey ? t.packBenefitsTitle : t.packContentsTitle;
+          secLabelEl.textContent = (pkg.contentsTitleKey && t[pkg.contentsTitleKey])
+            ? t[pkg.contentsTitleKey]
+            : (pkg.benefitsKey ? t.packBenefitsTitle : t.packContentsTitle);
         }
         if (oldEl) {
           oldEl.textContent = hasSale ? resolved.oldPrice : '';
@@ -2506,28 +2816,38 @@
             </div>
           `).join('');
         } else {
-          itemsEl.innerHTML = (pkg.contents || []).map((c) => {
-            const name = c.foodId ? t.foodNames[c.foodId] : t[c.labelKey];
+          const list = typeof pkg.getContents === 'function' ? pkg.getContents() : (pkg.contents || []);
+          const rowsHtml = list.map((c) => {
+            const name = c.customName || (c.foodId ? t.foodNames[c.foodId] : t[c.labelKey]);
             const foodObj = c.foodId ? FOOD_MAP[c.foodId] : null;
-            const sub = foodObj
+            const sub = c.customSub || (foodObj
               ? `+${foodObj.exp} EXP`
-              : (c.subKey && t[c.subKey] ? t[c.subKey] : '');
-            const qtyText = c.isGold ? `+${fmtNum(c.qty)}` : `×${c.qty}`;
+              : (c.subKey && t[c.subKey] ? t[c.subKey] : ''));
+            const qtyText = c.badgeText || (c.isGold ? `+${fmtNum(c.qty)}` : `×${c.qty}`);
+            const rowCls = c.isCostume ? ' is-costume-bonus' : (c.isGold ? ' is-gold-bonus' : '');
+            const subCls = c.isCostume ? ' is-costume' : (foodObj ? ' is-exp' : (c.isGold ? ' is-gold' : ''));
             return `
-              <div class="pack-detail-row${c.isGold ? ' is-gold-bonus' : ''}">
-                <span class="pdr-ico"><img src="${c.img}" alt="${name}" referrerpolicy="no-referrer" /></span>
+              <div class="pack-detail-row${rowCls}">
+                <span class="pdr-ico${c.isCostume ? ' is-costume' : ''}"><img src="${c.img}" alt="${name}" loading="eager" decoding="sync" referrerpolicy="no-referrer" /></span>
                 <span class="pdr-meta">
                   <span class="pdr-name">${name}</span>
-                  ${sub ? `<span class="pdr-sub${foodObj ? ' is-exp' : (c.isGold ? ' is-gold' : '')}">${sub}</span>` : ''}
+                  ${sub ? `<span class="pdr-sub${subCls}">${sub}</span>` : ''}
+                  ${c.customSub2 ? `<span class="pdr-sub is-costume-tag">${c.customSub2}</span>` : ''}
                 </span>
-                <span class="pdr-qty">${qtyText}</span>
+                <span class="pdr-qty${c.isCostume ? ' is-tier-badge' : ''}">${qtyText}</span>
               </div>
             `;
           }).join('');
+          const noteHtml = (pkg.noteKey && t[pkg.noteKey])
+            ? `<div class="pack-detail-note">${t[pkg.noteKey]}</div>`
+            : '';
+          itemsEl.innerHTML = rowsHtml + noteHtml;
         }
 
         buyBtn.disabled = isOwned;
-        const buyLabelTxt = isOwned ? t.packPurchased : t.packBuyBtn(resolved.price);
+        const buyLabelTxt = isOwned
+          ? (pkg.isRoyalPass ? (t.packRoyalPassActiveBtn || t.seasonRoyalActive || 'BİLET AKTİF') : t.packPurchased)
+          : t.packBuyBtn(resolved.price);
         if (buyBtnLabel) buyBtnLabel.textContent = buyLabelTxt;
         else buyBtn.textContent = buyLabelTxt;
         sound.playPickup();
@@ -2579,7 +2899,7 @@
               <span class="sfx">+${f.exp} EXP</span>
               <span class="sf-owned">${t.foodOwned(state.foods[f.id] || 0)}</span>
               <span class="sfl ${rem <= 0 ? 'empty' : ''}">${t.foodLeftToday(rem, f.dailyLimit)}</span>
-              <button class="sfp" type="button" ${rem <= 0 ? 'disabled' : ''}><img class="sfp-coin" src="./assets/aistudio/image_78345340_7023af3c.jpg" alt="" referrerpolicy="no-referrer" />${f.cost}</button>
+              <button class="sfp" type="button" ${rem <= 0 ? 'disabled' : ''}><img class="sfp-coin" src="./assets/aistudio/image_78345340_7023af3c.webp" alt="" referrerpolicy="no-referrer" />${f.cost}</button>
             `;
             const buyBtn = card.querySelector('.sfp');
             if (buyBtn) {
@@ -2727,6 +3047,7 @@
             'welcome_pack',
             'starter_pack',
             'treasure_chest',
+            'royal_pass',
             ...SHOP_PACKAGES.filter((p) => p.id !== 'welcome_pack').map((p) => p.id)
           ]);
         }
@@ -3037,15 +3358,24 @@
           if (isCostumeStep) {
             artFrame.classList.add('is-costume');
             const npText = (step.label || '').trim();
-            if (npText) {
+            if (npText && !step.hasBakedNameplate) {
               artFrame.classList.add('has-nameplate');
-              const len = npText.length;
-              const npCqw = len <= 10 ? 4.75 : len <= 13 ? 4.0 : len <= 15 ? 3.45 : len <= 17 ? 3.15 : 2.85;
-              artFrame.style.setProperty('--np-cqw', npCqw + 'cqw');
-              if (nameplateSpan) nameplateSpan.innerHTML = wrapHeroNameLang(npText);
+              const dispNp = formatCostumePlaqueText(npText, step.cosTheme);
+              if (nameplateSpan) {
+                const langAttr = state.lang === 'tr' ? 'tr' : (state.lang || 'en');
+                const html = wrapHeroNameLang(dispNp);
+                nameplateSpan.setAttribute('lang', langAttr);
+                nameplateSpan.innerHTML = `<span class="np-layer np-stroke" aria-hidden="true">${html}</span><span class="np-layer np-fill">${html}</span>`;
+              }
+              requestAnimationFrame(() => {
+                if (nameplateEl && nameplateSpan) fitCostumeNameplate(artFrame, nameplateEl, nameplateSpan);
+              });
             } else {
               artFrame.style.removeProperty('--np-cqw');
-              if (nameplateSpan) nameplateSpan.textContent = '';
+              if (nameplateSpan) {
+                nameplateSpan.style.fontSize = '';
+                nameplateSpan.textContent = '';
+              }
             }
           } else {
             artFrame.style.removeProperty('--np-cqw');
@@ -3233,13 +3563,26 @@
         streakClaimVerifying = true;
         const claimBtns = document.querySelectorAll('#qDailyPane button[data-sday-today]');
         claimBtns.forEach((b) => { b.disabled = true; });
-        const verifyPromise = typeof syncServerClock === 'function' ? syncServerClock() : Promise.resolve(false);
-        verifyPromise.then((verified) => {
+        const verifyPromise = typeof syncServerClock === 'function' ? syncServerClock() : Promise.resolve(true);
+        Promise.resolve(verifyPromise).then((verified) => {
           streakClaimVerifying = false;
           if (!verified) {
             const msg = SERVER_TIME_ERR_COPY[state.lang] || SERVER_TIME_ERR_COPY.en;
             showToast(msg.title, msg.sub);
             renderQuestsOverlay();
+            try {
+              const existingNote = document.getElementById('lcalErrorBanner');
+              if (existingNote) existingNote.remove();
+              const pane = document.getElementById('qDailyPane');
+              if (pane) {
+                const note = document.createElement('div');
+                note.id = 'lcalErrorBanner';
+                note.style.cssText = 'margin:8px auto 0;max-width:340px;padding:7px 12px;border-radius:10px;background:rgba(120,24,24,0.92);border:1px solid rgba(255,130,110,0.65);color:#ffe8e2;font-size:12px;font-weight:700;text-align:center;';
+                note.textContent = msg.sub;
+                pane.prepend(note);
+                setTimeout(() => { note.remove(); }, 3400);
+              }
+            } catch (_) {}
             return;
           }
           ensureDailyMeta();
@@ -3254,6 +3597,9 @@
             return;
           }
           applyStreakDayReward(activeEntry, false);
+        }).catch(() => {
+          streakClaimVerifying = false;
+          renderQuestsOverlay();
         });
       }
 
@@ -3336,18 +3682,20 @@
             kicker,
             kind: 'costume',
             cosTheme: 'helaine_forest',
-            img: './assets/game/costumes/helaine_forest_full.webp?v=5',
+            hasBakedNameplate: false,
+            img: './assets/game/costumes/helaine_forest_full.webp?v=11',
             label: (t.costumeNames && t.costumeNames.helaine && t.costumeNames.helaine.forest_guardian) || 'Guardian Helaine',
             sub: statSub
           });
         }
-        if (!singleCostumeId || singleCostumeId === 'ban_prince') {
+        if (!singleCostumeId || singleCostumeId === 'ban_chef') {
           queue.push({
             kicker,
             kind: 'costume',
-            cosTheme: 'ban_prince',
-            img: './assets/game/costumes/ban_prince_full.webp?v=4',
-            label: (t.costumeNames && t.costumeNames.ban && t.costumeNames.ban.prince) || 'Prince Ban',
+            cosTheme: 'ban_chef',
+            hasBakedNameplate: false,
+            img: './assets/game/costumes/chef_ban_full.webp?v=3',
+            label: (t.costumeNames && t.costumeNames.ban && t.costumeNames.ban.chef_ban) || 'Chef Ban',
             sub: statSub
           });
         }
@@ -3367,6 +3715,27 @@
         showRewardRevealStep(0);
       }
 
+      function openSingleCostumeReveal(heroId, cosId) {
+        const t = tr();
+        const cosList = typeof getHeroCostumeList === 'function' ? getHeroCostumeList(heroId) : [];
+        const cos = cosList.find((c) => c.id === cosId);
+        if (!cos) return;
+        const cName = (t.costumeNames && t.costumeNames[heroId] && t.costumeNames[heroId][cosId]) || cosId;
+        const statSub = t.costumeStatBadge(Math.round((cos.atkPct || 0) * 100), Math.round((cos.defPct || 0) * 100), Math.round((cos.hpPct || 0) * 100));
+        const cosTheme = cosId === 'witch_helaine' ? 'helaine_witch' : cosId === 'forest_guardian' ? 'helaine_forest' : cosId === 'chef_ban' ? 'ban_chef' : cosId === 'rider_ban' ? 'ban_rider' : cosId === 'prince' ? 'ban_prince' : cosId;
+        rrQueue = [{
+          kicker: cos.unlockSource === 'costume_shards_50' ? (t.costumeEpicTag || '50 PARÇA') : t.costumeSectionTitle,
+          kind: 'costume',
+          cosTheme,
+          hasBakedNameplate: Boolean(cos.hasBakedNameplate),
+          img: cos.showcaseImg || cos.cardImg || cos.avatarImg,
+          label: cName,
+          sub: statSub
+        }];
+        rrIdx = 0;
+        showRewardRevealStep(0);
+      }
+
       function openPassRewardsReveal(bundles, kicker) {
         if (!Array.isArray(bundles) || bundles.length === 0) return;
         const t = tr();
@@ -3380,12 +3749,12 @@
         const costumes = [];
         for (const rew of bundles) {
           if (!rew) continue;
-          if (rew.costumeId === 'helaine_forest' || rew.costumeId === 'ban_prince') {
+          if (rew.costumeId === 'helaine_forest' || rew.costumeId === 'ban_chef') {
             if (!costumes.includes(rew.costumeId)) costumes.push(rew.costumeId);
           }
           if (rew.costumeBundle) {
             if (!costumes.includes('helaine_forest')) costumes.push('helaine_forest');
-            if (!costumes.includes('ban_prince')) costumes.push('ban_prince');
+            if (!costumes.includes('ban_chef')) costumes.push('ban_chef');
           }
           if (rew.gold) totalGold += rew.gold;
           if (rew.summons) totalSummons += rew.summons;
@@ -3402,11 +3771,12 @@
           queue.push({
             kicker: `ROYAL PASS · ${t.seasonLevelWord || 'LVL'} ${isHel ? '15' : '30'}`,
             kind: 'costume',
-            cosTheme: isHel ? 'helaine_forest' : 'ban_prince',
-            img: isHel ? './assets/game/costumes/helaine_forest_full.webp?v=5' : './assets/game/costumes/ban_prince_full.webp?v=4',
+            cosTheme: isHel ? 'helaine_forest' : 'ban_chef',
+            hasBakedNameplate: false,
+            img: isHel ? './assets/game/costumes/helaine_forest_full.webp?v=11' : './assets/game/costumes/chef_ban_full.webp?v=3',
             label: isHel
               ? ((t.costumeNames && t.costumeNames.helaine && t.costumeNames.helaine.forest_guardian) || 'Guardian Helaine')
-              : ((t.costumeNames && t.costumeNames.ban && t.costumeNames.ban.prince) || 'Prince Ban'),
+              : ((t.costumeNames && t.costumeNames.ban && t.costumeNames.ban.chef_ban) || 'Chef Ban'),
             sub: statSub
           });
         }
@@ -3463,6 +3833,67 @@
         return cosId === 'prince' ? 'ban-prince' : 'ban-classic';
       }
 
+      function formatCostumePlaqueText(str, cosId) {
+        const raw = String(str || '').trim();
+        if (!raw) return '';
+        if (cosId === 'mod_helaine' || /mod\s+helaine/i.test(raw)) return 'MoD HELAINE';
+        const isTr = (typeof state !== 'undefined' && state && state.lang === 'tr');
+        return raw
+          .toLocaleUpperCase(isTr ? 'tr-TR' : 'en-US')
+          .replace(/HELAİNE/g, 'HELAINE');
+      }
+
+      function fitCostumeNameplate(stageEl, plaqueEl, spanEl) {
+        if (!stageEl || !plaqueEl || !spanEl) return;
+        const applyFit = () => {
+          if (!plaqueEl.isConnected || !spanEl.textContent) return;
+          const stageW = stageEl.clientWidth;
+          // Exact inner clear span between left/right diamonds is 54% of card width
+          const maxW = (plaqueEl.clientWidth || (stageW * 0.54)) * 0.96;
+          const plaqueH = plaqueEl.clientHeight || (stageW * 0.09);
+          if (!stageW || !maxW) return;
+          // Refined Helaine Classic engraved cap height (~6.8cqw target, never chunky or overflowing)
+          let size = Math.min(40, plaqueH * 0.96, stageW * 0.068);
+          spanEl.style.fontSize = size.toFixed(2) + 'px';
+          const measureEl = spanEl.querySelector('.np-fill') || spanEl;
+          const prevW = measureEl.scrollWidth || spanEl.scrollWidth || spanEl.offsetWidth;
+          if (prevW > maxW && prevW > 0) {
+            size = Math.max(9.5, size * (maxW / prevW) * 0.985);
+            spanEl.style.fontSize = size.toFixed(2) + 'px';
+            const checkW = measureEl.scrollWidth || spanEl.scrollWidth || spanEl.offsetWidth;
+            if (checkW > maxW && checkW > 0) {
+              size = Math.max(9, size * (maxW / checkW) * 0.98);
+              spanEl.style.fontSize = size.toFixed(2) + 'px';
+            }
+          }
+        };
+        applyFit();
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(() => {
+            if (plaqueEl.isConnected) requestAnimationFrame(applyFit);
+          }).catch(() => {});
+        }
+        if (!fitCostumeNameplate._resizeBound) {
+          fitCostumeNameplate._resizeBound = true;
+          window.addEventListener('resize', () => {
+            const lb = document.getElementById('heroPortraitLightbox');
+            if (lb && lb.classList.contains('active')) {
+              const s = lb.querySelector('.hero-lightbox-stage.has-nameplate');
+              const p = lb.querySelector('.hero-lightbox-nameplate');
+              const sp = lb.querySelector('.hero-lightbox-nameplate span');
+              if (s && p && sp) fitCostumeNameplate(s, p, sp);
+            }
+            const rr = document.getElementById('rewardRevealOverlay');
+            if (rr && rr.classList.contains('active')) {
+              const s = rr.querySelector('.rr-art-frame.has-nameplate');
+              const p = document.getElementById('rrNameplate');
+              const sp = p ? p.querySelector('span') : null;
+              if (s && p && sp) fitCostumeNameplate(s, p, sp);
+            }
+          });
+        }
+      }
+
       function wrapHeroNameLang(str) {
         const esc = String(str || '')
           .replace(/&/g, '&amp;')
@@ -3482,11 +3913,11 @@
         const lang = (typeof state !== 'undefined' && state && state.lang) ? state.lang : 'en';
         if (rew.costumeId === 'helaine_forest') {
           const name = (t.costumeNames && t.costumeNames.helaine && t.costumeNames.helaine.forest_guardian) || 'Orman Muhafızı Helaine';
-          return { img: './assets/game/costumes/helaine_forest_full.webp?v=5', qty: '', label: name, shortLabel: 'Helaine', isCostume: true, isGold: false };
+          return { img: './assets/game/costumes/helaine_forest_full.webp?v=11', qty: '', label: name, shortLabel: 'Helaine', isCostume: true, isGold: false };
         }
-        if (rew.costumeId === 'ban_prince') {
-          const name = (t.costumeNames && t.costumeNames.ban && t.costumeNames.ban.prince) || 'Prince Ban';
-          return { img: './assets/game/costumes/ban_prince_full.webp?v=4', qty: '', label: name, shortLabel: name, isCostume: true, isGold: false };
+        if (rew.costumeId === 'ban_chef') {
+          const name = (t.costumeNames && t.costumeNames.ban && t.costumeNames.ban.chef_ban) || 'Chef Ban';
+          return { img: './assets/game/costumes/chef_ban_full.webp?v=3', qty: '', label: name, shortLabel: name, isCostume: true, isGold: false };
         }
         if (rew.foodId && rew.qty) {
           const art = REWARD_ART[rew.foodId] || REWARD_ART.berry;
@@ -3523,11 +3954,11 @@
         if (!rew) return '';
         const t = tr();
         const items = [];
-        if (rew.costumeId === 'helaine_forest' || rew.costumeId === 'ban_prince') {
+        if (rew.costumeId === 'helaine_forest' || rew.costumeId === 'ban_chef') {
           const isHel = rew.costumeId === 'helaine_forest';
           const lbl = isHel
             ? ((t.costumeNames && t.costumeNames.helaine && t.costumeNames.helaine.forest_guardian) || 'Guardian Helaine')
-            : ((t.costumeNames && t.costumeNames.ban && t.costumeNames.ban.prince) || 'Prince Ban');
+            : ((t.costumeNames && t.costumeNames.ban && t.costumeNames.ban.chef_ban) || 'Chef Ban');
           items.push(`<span class="pr-item">${lbl}</span>`);
         }
         if (rew.costumeBundle) {
@@ -3535,7 +3966,7 @@
             <span class="pr-item pr-costume-bundle">
               <span class="pr-cos-pair">
                 <img src="./assets/game/costumes/helaine_forest_avatar.webp" alt="Helaine" referrerpolicy="no-referrer" />
-                <img src="./assets/game/costumes/ban_prince_avatar.webp" alt="Ban" referrerpolicy="no-referrer" />
+                <img src="./assets/game/costumes/chef_ban_avatar.webp?v=1" alt="Ban" referrerpolicy="no-referrer" />
               </span>
               <span class="pr-cos-lbl">${t.costumeBundleTag || '2 SKINS'}</span>
             </span>
@@ -3560,20 +3991,20 @@
           if (!state.ownedCostumes.helaine) state.ownedCostumes.helaine = { default: true };
           state.ownedCostumes.helaine.forest_guardian = true;
           parts.push((t.costumeNames && t.costumeNames.helaine && t.costumeNames.helaine.forest_guardian) || 'Orman Muhafızı Helaine');
-        } else if (rew.costumeId === 'ban_prince') {
+        } else if (rew.costumeId === 'ban_chef') {
           if (!state.ownedCostumes || typeof state.ownedCostumes !== 'object') {
             state.ownedCostumes = { helaine: { default: true }, ban: { default: true } };
           }
           if (!state.ownedCostumes.ban) state.ownedCostumes.ban = { default: true };
-          state.ownedCostumes.ban.prince = true;
-          parts.push((t.costumeNames && t.costumeNames.ban && t.costumeNames.ban.prince) || 'Prince Ban');
+          state.ownedCostumes.ban.chef_ban = true;
+          parts.push((t.costumeNames && t.costumeNames.ban && t.costumeNames.ban.chef_ban) || 'Chef Ban');
         }
         if (rew.costumeBundle) {
           if (!state.ownedCostumes || typeof state.ownedCostumes !== 'object') {
             state.ownedCostumes = { helaine: { default: true }, ban: { default: true } };
           }
           state.ownedCostumes.helaine.forest_guardian = true;
-          state.ownedCostumes.ban.prince = true;
+          state.ownedCostumes.ban.chef_ban = true;
           parts.push(t.costumeBundleTag || '2 SKINS');
         }
         if (rew.gold) { addGold(rew.gold); parts.push(`+${fmtNum(rew.gold)}G`); }
@@ -3614,8 +4045,8 @@
         }
         if (state.seasonClaimedRoyal && state.seasonClaimedRoyal[30] && !(state.seasonRoyalFallback && state.seasonRoyalFallback[30])) {
           ensureBucket();
-          if (!state.ownedCostumes.ban.prince) {
-            state.ownedCostumes.ban.prince = true;
+          if (!state.ownedCostumes.ban.chef_ban) {
+            state.ownedCostumes.ban.chef_ban = true;
             changed = true;
           }
         }
@@ -3638,11 +4069,11 @@
         state.ownedCostumes.ban = {
           ...(state.ownedCostumes.ban && typeof state.ownedCostumes.ban === 'object' ? state.ownedCostumes.ban : {}),
           default: true,
-          prince: false
+          chef_ban: false
         };
         if (state.equippedCostumes && typeof state.equippedCostumes === 'object') {
           if (state.equippedCostumes.helaine === 'forest_guardian') state.equippedCostumes.helaine = 'default';
-          if (state.equippedCostumes.ban === 'prince') state.equippedCostumes.ban = 'default';
+          if (state.equippedCostumes.ban === 'chef_ban') state.equippedCostumes.ban = 'default';
         } else {
           state.equippedCostumes = { helaine: 'default', ban: 'default' };
         }
@@ -3991,7 +4422,7 @@
             <div class="lcal-wrap">
               <div class="lcal-frame">
                 <div class="lcal-header" aria-hidden="true">
-                  <img class="lcal-motif-img" src="./assets/game/ui/qo_ruby_crest.png" alt="" draggable="false" />
+                  <img class="lcal-motif-img" src="./assets/game/ui/qo_ruby_crest.webp" alt="" draggable="false" />
                 </div>
                 <div class="lcal-grid">
                   ${gridEntries.map(buildCardHtml).join('')}
@@ -4164,21 +4595,22 @@
             : 1;
           const daysLeft = typeof getSeasonDaysLeft === 'function' ? getSeasonDaysLeft() : 1;
           const seasonTimeLabel = typeof t.seasonTimeLeft === 'function' ? t.seasonTimeLeft(daysLeft) : `Kalan Süre: ${daysLeft} Gün`;
-          const crownSvg = `<svg class="rp-crown-ico" viewBox="0 0 28 24" fill="none" aria-hidden="true"><defs><linearGradient id="rpBtnCrownG" x1="2" y1="2" x2="26" y2="22" gradientUnits="userSpaceOnUse"><stop stop-color="#fff4b8"/><stop offset="0.5" stop-color="#e8b848"/><stop offset="1" stop-color="#9e6714"/></linearGradient></defs><path d="M3 17.5L1.6 6.4l6.2 4.8L14 2.8l6.2 8.4 6.2-4.8L25 17.5H3z" fill="url(#rpBtnCrownG)" stroke="#4f2d05" stroke-width="1.4" stroke-linejoin="round"/><rect x="3.8" y="17.8" width="20.4" height="3.2" rx="1.1" fill="url(#rpBtnCrownG)" stroke="#4f2d05" stroke-width="1.2"/><ellipse cx="14" cy="13.4" rx="2.1" ry="2.6" fill="#d92446" stroke="#ff9db0" stroke-width="0.6"/><circle cx="1.6" cy="5.8" r="1.3" fill="#fff2b0"/><circle cx="14" cy="2.3" r="1.5" fill="#fff2b0"/><circle cx="26.4" cy="5.8" r="1.3" fill="#fff2b0"/></svg>`;
+          const crownSvg = `<img class="rp-crown-ico" src="./assets/game/rewards/rp_btn_crown.webp?v=1" alt="" loading="eager" decoding="sync" referrerpolicy="no-referrer" />`;
           const clockSvg = `<svg class="rp-clock-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>`;
+          const rpTitleFlourishImg = (side) => `<img class="rp-title-flourish ${side}" src="./assets/game/rewards/rp_flourish_left.webp?v=1" alt="" loading="eager" decoding="sync" referrerpolicy="no-referrer" />`;
 
           const rpTitleText = t.seasonRoyalCol || 'ROYAL PASS';
           dom.qSeasonPane.innerHTML = `
             <div class="rp-shell" data-rp-theme="${rpTheme}">
               <svg width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true"><defs><linearGradient id="rpLockG" x1="0" y1="0" x2="20" y2="22" gradientUnits="userSpaceOnUse"><stop stop-color="#fff0a8"/><stop offset="0.5" stop-color="#e3b652"/><stop offset="1" stop-color="#9e6d1e"/></linearGradient><linearGradient id="rpStarGold" x1="6" y1="4" x2="38" y2="40" gradientUnits="userSpaceOnUse"><stop stop-color="#fff0a6"/><stop offset="0.48" stop-color="#d9a441"/><stop offset="1" stop-color="#875814"/></linearGradient></defs></svg>
-              <div class="rp-title-wrap"><div class="rp-title" data-text="${rpTitleText}">${rpTitleText}</div></div>
+              <div class="rp-title-wrap">${rpTitleFlourishImg('left')}<div class="rp-title" data-text="${rpTitleText}">${rpTitleText}</div>${rpTitleFlourishImg('right')}</div>
 
               <div class="rp-header">
                 <div class="rp-profile">
                   <div class="rp-crest-col">
                     <div class="rp-season-kicker">${t.seasonWord || 'SEZON'} ${seasonNum}</div>
                     <div class="rp-crest-wrap" aria-hidden="true">
-                      <img class="rp-crest-emblem-img" src="./assets/game/rewards/rp_crest_emblem.webp?v=1" alt="" referrerpolicy="no-referrer" />
+                      <img class="rp-crest-emblem-img" src="./assets/game/rewards/rp_crest_emblem_v2.webp?v=2" alt="" loading="eager" decoding="sync" referrerpolicy="no-referrer" />
                     </div>
                   </div>
                   <div class="rp-lvl-meta">
@@ -4265,18 +4697,11 @@
                 }
                 return;
               }
-              if (state.adminUnlocked) {
-                state.hasRoyalPass = true;
-                syncOwnedCostumesFromRoyalPass();
-                saveProgress();
-                sound.playAchievement();
-                haptic([24, 14, 34]);
-                showToast(rpTitleText, t.seasonRoyalActive || 'BİLET AKTİF');
-                renderQuestsOverlay();
-                return;
+              ensureBillingPriceUpdatesBound();
+              if (window.DragonsBillingPricing && typeof window.DragonsBillingPricing.refreshStorePrices === 'function') {
+                window.DragonsBillingPricing.refreshStorePrices(['royal_pass']);
               }
-              sound.playInvalid();
-              showToast(t.seasonUpgradeSoon || 'YAKINDA', t.seasonUpgradeNote);
+              openPackDetailModal(ROYAL_PASS_PACKAGE);
             });
           }
           const rpClaimAllBtn = document.getElementById('rpClaimAllBtn');
@@ -4568,6 +4993,12 @@
 
       let _rankingTab = 'score';
       let _rankingFetchSeq = 0;
+      let _rankUnsub = null;
+      let _rankTimerInterval = null;
+      let _rankResetTargetMs = 0;
+      let _rankUnclaimedList = [];
+      let _pendingShardGiftPopup = false;
+      let _craftSelectedKey = '';
 
       function formatResetCountdown(ms) {
         const totalMin = Math.max(0, Math.floor(ms / 60000));
@@ -4583,17 +5014,269 @@
         return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
       }
 
-      function getRankBracketHeader(rankNum) {
-        if (rankNum === 4) return { key: '4-10', label: '4 – 10', cls: 'b4' };
-        if (rankNum === 11) return { key: '10-25', label: '10 – 25', cls: 'b5' };
-        if (rankNum === 26) return { key: '25-50', label: '25 – 50', cls: 'b6' };
+      function getRankAvatarSrc(avatarId) {
+        const id = String(avatarId || 'helaine').toLowerCase();
+        if (id === 'helaine_forest' || id === 'forest_guardian') return './assets/game/costumes/helaine_forest_avatar.webp?v=3';
+        if (id === 'helaine_mod' || id === 'mod_helaine') return './assets/game/costumes/mod_helaine_avatar.webp?v=1';
+        if (id === 'helaine_witch' || id === 'witch_helaine') return './assets/game/costumes/witch_helaine_avatar.webp?v=1';
+        if (id === 'ban_chef' || id === 'chef_ban') return './assets/game/costumes/chef_ban_avatar.webp?v=1';
+        if (id === 'ban_rider' || id === 'rider_ban') return './assets/game/costumes/rider_ban_avatar.webp?v=1';
+        if (id === 'ban_prince' || id === 'prince') return './assets/game/costumes/ban_prince_avatar.webp?v=3';
+        if (id === 'ban') return './assets/game/ban_holding_egg.webp';
+        return './assets/game/helaine_holding_egg.webp';
+      }
+
+      function getMyRankAvatarId() {
+        const heroId = state.selectedHero === 'ban' ? 'ban' : 'helaine';
+        const eq = (state.equippedCostumes && state.equippedCostumes[heroId]) || 'default';
+        if (heroId === 'helaine' && eq === 'forest_guardian') return 'helaine_forest';
+        if (heroId === 'helaine' && eq === 'mod_helaine') return 'helaine_mod';
+        if (heroId === 'helaine' && eq === 'witch_helaine') return 'helaine_witch';
+        if (heroId === 'ban' && eq === 'chef_ban') return 'ban_chef';
+        if (heroId === 'ban' && eq === 'rider_ban') return 'ban_rider';
+        if (heroId === 'ban' && eq === 'prince') return 'ban_prince';
+        return heroId;
+      }
+
+      function getUnifiedRankRewardTier(rankNum) {
+        if (rankNum === 1) return WEEKLY_RANK_REWARDS.r1;
+        if (rankNum === 2) return WEEKLY_RANK_REWARDS.r2;
+        if (rankNum === 3) return WEEKLY_RANK_REWARDS.r3;
+        if (rankNum >= 4 && rankNum <= 10) return WEEKLY_RANK_REWARDS.r4_10;
         return null;
       }
 
-      async function renderRankingOverlay() {
+      function renderRankRewardChips(rankNum) {
+        const tier = getUnifiedRankRewardTier(rankNum);
+        if (!tier) return '';
+        const items = [];
+        if (tier.heart_elixir > 0) {
+          items.push(`<div class="rr-rew-item" title="Ejderha Yüreği İksiri"><img src="${REWARD_ART.heart_elixir}" alt="Ejderha Yüreği İksiri" referrerpolicy="no-referrer" /><span>x${tier.heart_elixir}</span></div>`);
+        }
+        if (tier.summon > 0) {
+          items.push(`<div class="rr-rew-item" title="Çağır"><img src="${REWARD_ART.summon}" alt="Çağır" referrerpolicy="no-referrer" /><span>x${tier.summon}</span></div>`);
+        }
+        if (tier.costume_shards > 0) {
+          items.push(`<div class="rr-rew-item is-shard" title="Kostüm Parçası"><img src="${REWARD_ART.costume_shard}" alt="Kostüm Parçası" referrerpolicy="no-referrer" /><span>x${tier.costume_shards}</span></div>`);
+        }
+        return `<div class="rr-rewards-col">${items.join('')}</div>`;
+      }
+
+      function renderRankMedalSvg(rankNum) {
+        const safeRank = rankNum === 1 || rankNum === 2 || rankNum === 3 ? rankNum : 3;
+        return `<img class="rr-medal-img m${safeRank}" src="./assets/game/ranks/rank_${safeRank}.webp?v=1" alt="${safeRank}" referrerpolicy="no-referrer" />`;
+      }
+
+      function buildRankTableMarkup(rows, opts) {
+        const t = tr();
+        const user = opts && opts.user ? opts.user : null;
+        const unitLabel = state.lang === 'tr' ? 'Puan' : 'Pts';
+        const openSlotTxt = state.lang === 'tr' ? 'Açık Sıra' : 'Open Slot';
+
+        let html = `<section class="rank-top3-box">
+          <div class="rank-top3-header">
+            <span class="rt3h-line"></span>
+            <span class="rt3h-title">SIRALAMA &amp; ÖDÜLLER</span>
+            <span class="rt3h-line"></span>
+          </div>
+          <div class="rank-top3-list">`;
+
+        for (let rankNum = 1; rankNum <= 3; rankNum++) {
+          const entry = rows[rankNum - 1] || null;
+          if (entry) {
+            const isMe = user && entry.uid === user.uid;
+            const val = Number(entry.score) || 0;
+            html += `
+              <div class="rank-row-top r${rankNum} ${isMe ? 'is-me' : ''}">
+                <div class="rr-medal-wrap">${renderRankMedalSvg(rankNum)}</div>
+                <div class="rr-avatar r${rankNum}"><img src="${getRankAvatarSrc(entry.avatarId)}" alt="" referrerpolicy="no-referrer" /></div>
+                <div class="rr-player-top">
+                  <div class="rr-nick-top">${escapeRankHtml(entry.username)}</div>
+                  <div class="rr-score-top">${fmtNum(val)} <span>${unitLabel}</span></div>
+                </div>
+                ${renderRankRewardChips(rankNum)}
+              </div>`;
+          } else {
+            html += `
+              <div class="rank-row-top r${rankNum} is-empty">
+                <div class="rr-medal-wrap">${renderRankMedalSvg(rankNum)}</div>
+                <div class="rr-avatar r${rankNum} is-empty"><span>?</span></div>
+                <div class="rr-player-top">
+                  <div class="rr-nick-top is-muted">${openSlotTxt}</div>
+                  <div class="rr-score-top is-muted">—</div>
+                </div>
+                ${renderRankRewardChips(rankNum)}
+              </div>`;
+          }
+        }
+        html += `</div></section>`;
+
+        // Single thin ornate gold horizontal divider (no extra header text)
+        html += `<div class="rank-mid-divider" aria-hidden="true"><span class="rmd-line"></span><span class="rmd-emblem"></span><span class="rmd-line"></span></div>`;
+        html += `<div class="rank-rest-list">`;
+
+        for (let rankNum = 4; rankNum <= 10; rankNum++) {
+          const entry = rows[rankNum - 1] || null;
+          if (entry) {
+            const isMe = user && entry.uid === user.uid;
+            const val = Number(entry.score) || 0;
+            html += `
+              <div class="rank-row-compact ${isMe ? 'is-me' : ''}">
+                <div class="rr-pos-num">${rankNum}</div>
+                <div class="rr-avatar-sm"><img src="${getRankAvatarSrc(entry.avatarId)}" alt="" referrerpolicy="no-referrer" /></div>
+                <div class="rr-player-sm">
+                  <div class="rr-nick-sm">${escapeRankHtml(entry.username)}</div>
+                  <div class="rr-score-sm">${fmtNum(val)} <span>${unitLabel}</span></div>
+                </div>
+                ${renderRankRewardChips(rankNum)}
+              </div>`;
+          } else {
+            html += `
+              <div class="rank-row-compact is-empty">
+                <div class="rr-pos-num">${rankNum}</div>
+                <div class="rr-avatar-sm is-empty"><span>·</span></div>
+                <div class="rr-player-sm">
+                  <div class="rr-nick-sm is-muted">${openSlotTxt}</div>
+                  <div class="rr-score-sm is-muted">—</div>
+                </div>
+                ${renderRankRewardChips(rankNum)}
+              </div>`;
+          }
+        }
+        html += `</div>`;
+        return html;
+      }
+
+      function renderRankUnclaimedBar() {
+        if (!dom.rankUnclaimedBar) return;
+        const list = Array.isArray(_rankUnclaimedList) ? _rankUnclaimedList.filter((r) => r && !r.claimed) : [];
+        if (!list.length) {
+          dom.rankUnclaimedBar.hidden = true;
+          dom.rankUnclaimedBar.innerHTML = '';
+          return;
+        }
+        const first = list[0];
+        const modeTxt = first.mode === 'arena_score' ? 'ARENA' : 'REKOR';
+        const parts = [];
+        if (first.rewards?.heart_elixir) parts.push(`${first.rewards.heart_elixir}× İksir`);
+        if (first.rewards?.summon) parts.push(`${first.rewards.summon}× Çağır`);
+        if (first.rewards?.costume_shards) parts.push(`${first.rewards.costume_shards}× Parça`);
+        dom.rankUnclaimedBar.hidden = false;
+        dom.rankUnclaimedBar.innerHTML = `
+          <div class="rub-info">
+            <span class="rub-title">${escapeRankHtml(first.weekId)} ${modeTxt} #${first.rank}</span>
+            <span class="rub-sub">${escapeRankHtml(parts.join(' · '))}</span>
+          </div>
+          <button id="rankClaimUnclaimedBtn" class="rub-btn" type="button">ÖDÜLÜ AL</button>
+        `;
+        const btn = document.getElementById('rankClaimUnclaimedBtn');
+        if (btn) {
+          btn.addEventListener('click', async () => {
+            btn.disabled = true;
+            const authApi = window.DragonsAuth;
+            const ok = authApi && typeof authApi.claimUnclaimedReward === 'function'
+              ? await authApi.claimUnclaimedReward(first.id)
+              : false;
+            if (ok) {
+              if (!state.foods) state.foods = { berry: 0, steak: 0, elixir: 0, heart_elixir: 0 };
+              if (first.rewards?.heart_elixir) state.foods.heart_elixir = (Number(state.foods.heart_elixir) || 0) + first.rewards.heart_elixir;
+              if (first.rewards?.summon) state.freeSummons = (Number(state.freeSummons) || 0) + first.rewards.summon;
+              if (first.rewards?.costume_shards) state.costumeShards = (Number(state.costumeShards) || 0) + first.rewards.costume_shards;
+              saveProgress();
+              if (authApi && typeof authApi.saveCloudSaveNow === 'function' && authApi.getUser()) {
+                authApi.saveCloudSaveNow(authApi.getUser().uid, buildCloudSavePayload()).catch(() => {});
+              }
+              sound.playCoin();
+              haptic([20, 12, 26]);
+              showToast('HAFTALIK ÖDÜL ALINDI!', parts.join(' · '));
+              _rankUnclaimedList = _rankUnclaimedList.filter((it) => it.id !== first.id);
+              renderRankUnclaimedBar();
+            } else {
+              btn.disabled = false;
+            }
+          });
+        }
+      }
+
+      function renderRankFooterBar(user, ownEntry, myRank) {
+        if (!dom.rankFooterMe) return;
+        const isArena = _rankingTab === 'arena';
+        const unitLabel = state.lang === 'tr' ? 'Puan' : 'Pts';
+        const ownScore = ownEntry
+          ? Number(ownEntry.score) || 0
+          : (isArena ? Math.max(0, Math.floor(Number(state.arenaPoints) || 0)) : Math.max(typeof getLocalWeeklyBestScore === 'function' ? getLocalWeeklyBestScore() : 0, Math.floor(Number(state.bestScore) || 0)));
+        const ownRankTxt = myRank ? `${myRank}.` : '—';
+        const ownName = (ownEntry && ownEntry.username) || (user && user.nickname) || (state.guestNickname || 'OYUNCU');
+        const ownAvatar = getRankAvatarSrc((ownEntry && ownEntry.avatarId) || getMyRankAvatarId());
+        dom.rankFooterMe.hidden = false;
+        dom.rankFooterMe.innerHTML = `
+          <div class="rfm-rank-col">
+            <span class="rfm-pos">${ownRankTxt}</span>
+            ${myRank ? '' : '<span class="rfm-sub">Yakında</span>'}
+          </div>
+          <div class="rfm-avatar"><img src="${ownAvatar}" alt="" referrerpolicy="no-referrer" /></div>
+          <div class="rfm-name">${escapeRankHtml(ownName)}</div>
+          <div class="rfm-score">${fmtNum(ownScore)} <span>${unitLabel}</span></div>
+        `;
+      }
+
+      function renderLiveLeaderboardView(snap) {
+        const t = tr();
+        const authApi = window.DragonsAuth;
+        const user = authApi && authApi.getUser ? authApi.getUser() : null;
+
+        if (dom.rankWeekBadge && snap.weekId) dom.rankWeekBadge.textContent = snap.weekId;
+        if (Number.isFinite(snap.resetInMs) && snap.resetInMs > 0) {
+          _rankResetTargetMs = Date.now() + snap.resetInMs;
+          if (dom.rankResetTimer) {
+            dom.rankResetTimer.textContent = `${t.rankResetLabel || 'Sıfırlanmaya'}: ${formatResetCountdown(snap.resetInMs)}`;
+          }
+        }
+
+        const rows = Array.isArray(snap.entries) ? snap.entries.slice(0, 10) : [];
+        let noticeHtml = '';
+
+        if (snap.errorCode === 'permission_denied') {
+          noticeHtml = `
+            <div class="rank-inline-strip warn">
+              <span>Canlı sıralama için güncel Firestore kurallarını yayınlayın.</span>
+              <button id="rankRetryBtn" class="rank-inline-btn" type="button">YENİLE</button>
+            </div>`;
+        } else if (snap.errorCode === 'error') {
+          noticeHtml = `
+            <div class="rank-inline-strip warn">
+              <span>${escapeRankHtml(t.rankLoadErr || 'Canlı bağlantı kurulamadı.')}</span>
+              <button id="rankRetryBtn" class="rank-inline-btn" type="button">YENİLE</button>
+            </div>`;
+        } else if (user && (!user.nickname || user.nickname.length < 3)) {
+          noticeHtml = `<div class="rank-inline-strip warn"><span>${escapeRankHtml(t.rankNoNickNotice || 'Sıralamaya girmek için takma ad belirle.')}</span></div>`;
+        }
+
+        if (dom.rankBody) {
+          dom.rankBody.innerHTML = noticeHtml + buildRankTableMarkup(rows, { user });
+          const rb = document.getElementById('rankRetryBtn');
+          if (rb) rb.addEventListener('click', () => startRankingStream());
+        }
+
+        renderRankFooterBar(user, snap.myEntry || null, snap.myRank || null);
+      }
+
+      function stopRankingStream() {
+        if (typeof _rankUnsub === 'function') {
+          try { _rankUnsub(); } catch (_) {}
+          _rankUnsub = null;
+        }
+      }
+
+      async function startRankingStream() {
+        stopRankingStream();
         const t = tr();
         const isArena = _rankingTab === 'arena';
-        if (dom.rankTitle) dom.rankTitle.textContent = t.rankTitle || 'SIRALAMA';
+        if (dom.rankingOverlay) {
+          dom.rankingOverlay.classList.toggle('is-arena', isArena);
+          dom.rankingOverlay.classList.toggle('is-record', !isArena);
+        }
+        if (dom.rankTitle) dom.rankTitle.textContent = 'SIRALAMALAR';
         if (dom.rankTabScoreBtn) {
           dom.rankTabScoreBtn.textContent = (t.rankTabs && t.rankTabs.score) || 'HAFTALIK REKOR';
           dom.rankTabScoreBtn.classList.toggle('active', !isArena);
@@ -4604,36 +5287,24 @@
           dom.rankTabArenaBtn.classList.toggle('active', isArena);
           dom.rankTabArenaBtn.setAttribute('aria-selected', String(isArena));
         }
-        if (dom.rankRewardsTitle) dom.rankRewardsTitle.textContent = t.rankRewardsTitle || 'DERECE ÖDÜLLERİ';
-        document.querySelectorAll('#rankingOverlay .rb-rew').forEach((el) => {
-          el.textContent = t.rankRewardsSoon || 'Yakında';
-        });
-        if (dom.rankArenaInfoStrip) dom.rankArenaInfoStrip.hidden = !isArena;
-        if (dom.rankArenaRulesTxt) dom.rankArenaRulesTxt.textContent = t.rankArenaInfo || '';
-        if (dom.rankArenaCapChip) {
-          dom.rankArenaCapChip.textContent = typeof t.rankArenaCap === 'function' ? t.rankArenaCap(0) : '0/10';
-        }
 
         const authApi = window.DragonsAuth;
         const weekId = (authApi && typeof authApi.getCurrentWeekId === 'function') ? authApi.getCurrentWeekId() : '—';
         const resetMs = (authApi && typeof authApi.getWeekResetRemainingMs === 'function') ? authApi.getWeekResetRemainingMs() : 0;
+        _rankResetTargetMs = Date.now() + Math.max(0, resetMs);
         if (dom.rankWeekBadge) dom.rankWeekBadge.textContent = weekId;
-        if (dom.rankResetTimer) {
-          dom.rankResetTimer.textContent = `${t.rankResetLabel || 'Sıfırlanmaya'}: ${formatResetCountdown(resetMs)}`;
-        }
-        if (dom.rankFooterMe) dom.rankFooterMe.hidden = true;
+        if (dom.rankResetTimer) dom.rankResetTimer.textContent = `${t.rankResetLabel || 'Sıfırlanmaya'}: ${formatResetCountdown(resetMs)}`;
 
         const user = authApi && authApi.getUser ? authApi.getUser() : null;
         if (!user) {
-          const localBest = typeof getLocalWeeklyBestScore === 'function' ? getLocalWeeklyBestScore() : 0;
+          if (dom.rankUnclaimedBar) dom.rankUnclaimedBar.hidden = true;
           if (dom.rankBody) {
             dom.rankBody.innerHTML = `
-              <div class="rank-notice-card">
-                <img class="rank-notice-ico" src="./assets/game/ranking_emblem.webp?v=1" alt="" referrerpolicy="no-referrer" />
-                <div class="rank-notice-txt">${escapeRankHtml(t.rankGuestNotice || '')}</div>
-                ${!isArena && localBest > 0 ? `<div class="rank-local-pill">${escapeRankHtml(t.rankMeLabel || 'SEN')}: <b>${fmtNum(localBest)}</b></div>` : ''}
-                <button id="rankSignInCta" class="rank-cta-btn" type="button">${escapeRankHtml(t.rankSignInBtn || 'GİRİŞ YAP')}</button>
+              <div class="rank-inline-strip">
+                <span>${escapeRankHtml(t.rankGuestNotice || 'Sıralamaya katılmak için giriş yap!')}</span>
+                <button id="rankSignInCta" class="rank-inline-btn gold" type="button">${escapeRankHtml(t.rankSignInBtn || 'GİRİŞ YAP')}</button>
               </div>
+              ${buildRankTableMarkup([], { user: null })}
             `;
             const cta = document.getElementById('rankSignInCta');
             if (cta) {
@@ -4643,120 +5314,63 @@
               });
             }
           }
+          renderRankFooterBar(null, null, null);
           return;
         }
 
-        // Sync local best score first if higher before querying
-        if (!isArena && typeof flushWeeklyScoreSync === 'function') {
-          const localSc = typeof getLocalWeeklyBestScore === 'function' ? getLocalWeeklyBestScore() : 0;
-          if (localSc > 0) {
-            try { await authApi.submitWeeklyScore(localSc, state.selectedHero === 'ban' ? 'ban' : 'helaine'); } catch (_) {}
-          }
-        }
-
+        // Paint the full 10-slot mockup frame immediately while live snapshot arrives
         if (dom.rankBody) {
-          dom.rankBody.innerHTML = `<div class="rank-loading">${escapeRankHtml(t.rankLoading || '...')}</div>`;
+          dom.rankBody.innerHTML = buildRankTableMarkup([], { user });
         }
+        renderRankFooterBar(user, null, null);
 
         const seq = ++_rankingFetchSeq;
-        let res;
-        try {
-          res = await authApi.fetchWeeklyLeaderboard(isArena ? 'arena' : 'score', 50);
-        } catch (_) {
-          res = { weekId, resetInMs: resetMs, entries: [], myEntry: null, myRank: null, errorCode: 'error' };
-        }
-        if (seq !== _rankingFetchSeq || state.modal !== 'RANKING') return;
+        const mode = isArena ? 'arena_score' : 'block_record';
 
-        if (dom.rankWeekBadge && res.weekId) dom.rankWeekBadge.textContent = res.weekId;
-        if (dom.rankResetTimer && Number.isFinite(res.resetInMs)) {
-          dom.rankResetTimer.textContent = `${t.rankResetLabel || 'Sıfırlanmaya'}: ${formatResetCountdown(res.resetInMs)}`;
-        }
-        if (isArena && dom.rankArenaCapChip) {
-          const todayKey = typeof authApi.getCurrentDayKey === 'function' ? authApi.getCurrentDayKey() : '';
-          const myDailyCount = (res.myEntry && res.myEntry.dayKey === todayKey) ? (res.myEntry.dailyCount || 0) : 0;
-          dom.rankArenaCapChip.textContent = typeof t.rankArenaCap === 'function'
-            ? t.rankArenaCap(myDailyCount)
-            : `${myDailyCount}/10`;
-        }
-
-        if (res.errorCode === 'permission_denied') {
-          if (dom.rankBody) {
-            dom.rankBody.innerHTML = `
-              <div class="rank-notice-card warn">
-                <div class="rank-notice-txt">${escapeRankHtml(t.rankPermErr || '')}</div>
-                <button id="rankRetryBtn" class="rank-cta-btn secondary" type="button">${escapeRankHtml(t.rankRetryBtn || 'YENİLE')}</button>
-              </div>
-            `;
-            const rb = document.getElementById('rankRetryBtn');
-            if (rb) rb.addEventListener('click', () => renderRankingOverlay());
-          }
-          return;
-        }
-        if (res.errorCode === 'error') {
-          if (dom.rankBody) {
-            dom.rankBody.innerHTML = `
-              <div class="rank-notice-card warn">
-                <div class="rank-notice-txt">${escapeRankHtml(t.rankLoadErr || '')}</div>
-                <button id="rankRetryBtn" class="rank-cta-btn secondary" type="button">${escapeRankHtml(t.rankRetryBtn || 'YENİLE')}</button>
-              </div>
-            `;
-            const rb = document.getElementById('rankRetryBtn');
-            if (rb) rb.addEventListener('click', () => renderRankingOverlay());
-          }
-          return;
-        }
-
-        const nickMissing = !user.nickname || user.nickname.length < 3;
-        const rows = Array.isArray(res.entries) ? res.entries : [];
-        let html = '';
-        if (nickMissing) {
-          html += `<div class="rank-inline-warn">${escapeRankHtml(t.rankNoNickNotice || '')}</div>`;
-        }
-
-        if (rows.length === 0) {
-          html += `<div class="rank-empty">${escapeRankHtml(t.rankEmpty || '')}</div>`;
-        } else {
-          html += '<div class="rank-list">';
-          rows.forEach((entry, idx) => {
-            const rankNum = idx + 1;
-            const br = getRankBracketHeader(rankNum);
-            if (br) {
-              html += `<div class="rank-group-divider ${br.cls}"><span>${br.label}</span><span>${escapeRankHtml(t.rankRewardsSoon || 'Yakında')}</span></div>`;
+        // Sync server UTC clock, unclaimed rewards, and local score in background
+        if (authApi && typeof authApi.fetchLeaderboardMeta === 'function') {
+          authApi.fetchLeaderboardMeta().then((meta) => {
+            if (seq !== _rankingFetchSeq || state.modal !== 'RANKING') return;
+            if (meta.weekId && dom.rankWeekBadge) dom.rankWeekBadge.textContent = meta.weekId;
+            if (Number.isFinite(meta.resetInMs)) {
+              _rankResetTargetMs = Date.now() + meta.resetInMs;
+              if (dom.rankResetTimer) dom.rankResetTimer.textContent = `${t.rankResetLabel || 'Sıfırlanmaya'}: ${formatResetCountdown(meta.resetInMs)}`;
             }
-            const isMe = entry.uid === user.uid;
-            const rankCls = rankNum === 1 ? 'r1' : rankNum === 2 ? 'r2' : rankNum === 3 ? 'r3' : '';
-            const heroBadge = entry.hero === 'ban' ? 'BAN' : 'HELAINE';
-            const valueNum = isArena ? (entry.points || 0) : (entry.score || 0);
-            const valueSub = isArena
-              ? (typeof t.rankArenaWLLbl === 'function' ? t.rankArenaWLLbl(entry.wins || 0, entry.losses || 0) : `${entry.wins || 0}G ${entry.losses || 0}M`)
-              : (t.rankRecordUnit || 'SKOR');
-            const unitTxt = isArena ? (t.rankScoreUnit || 'PUAN') : '';
-            html += `
-              <div class="rank-row ${rankCls} ${isMe ? 'is-me' : ''}">
-                <div class="rr-pos">${rankNum <= 3 ? `<span class="rr-medal m${rankNum}">${rankNum}</span>` : `#${rankNum}`}</div>
-                <div class="rr-player">
-                  <div class="rr-nick">${escapeRankHtml(entry.nickname)}${isMe ? `<span class="rr-me-tag">${escapeRankHtml(t.rankMeLabel || 'SEN')}</span>` : ''}</div>
-                  <div class="rr-hero ${entry.hero === 'ban' ? 'ban' : 'helaine'}">${heroBadge}</div>
-                </div>
-                <div class="rr-val-col">
-                  <div class="rr-score">${fmtNum(valueNum)}${unitTxt ? ` <small>${escapeRankHtml(unitTxt)}</small>` : ''}</div>
-                  <div class="rr-sub-stat">${escapeRankHtml(valueSub)}</div>
-                </div>
-              </div>
-            `;
-          });
-          html += '</div>';
+          }).catch(() => {});
         }
-        if (dom.rankBody) dom.rankBody.innerHTML = html;
 
-        if (dom.rankFooterMe && res.myEntry) {
-          const val = isArena ? (res.myEntry.points || 0) : (res.myEntry.score || 0);
-          dom.rankFooterMe.hidden = false;
-          dom.rankFooterMe.innerHTML = `
-            <span class="rfm-left">${escapeRankHtml(t.rankMeLabel || 'SEN')} · <b>${res.myRank ? `#${res.myRank}` : '50+'}</b> · ${escapeRankHtml(res.myEntry.nickname)}</span>
-            <span class="rfm-val">${fmtNum(val)}${isArena ? ` ${escapeRankHtml(t.rankScoreUnit || 'PUAN')}` : ''}</span>
-          `;
+        if (authApi && typeof authApi.submitLeaderboardValidated === 'function') {
+          const heroAvatar = getMyRankAvatarId();
+          if (isArena && state.arenaPoints > 0) {
+            authApi.submitLeaderboardValidated('arena_score', state.arenaPoints, heroAvatar, state.arenaMatchesToday || 0).catch(() => {});
+          } else if (!isArena) {
+            const localSc = typeof getLocalWeeklyBestScore === 'function' ? getLocalWeeklyBestScore() : 0;
+            const syncVal = Math.max(localSc, Math.floor(Number(state.bestScore) || 0));
+            if (syncVal > 0) {
+              authApi.submitLeaderboardValidated('block_record', syncVal, heroAvatar).catch(() => {});
+            }
+          }
         }
+
+        if (authApi && typeof authApi.checkAndQueueWeeklyRewards === 'function') {
+          authApi.checkAndQueueWeeklyRewards().then((items) => {
+            if (seq !== _rankingFetchSeq || state.modal !== 'RANKING') return;
+            _rankUnclaimedList = Array.isArray(items) ? items : [];
+            renderRankUnclaimedBar();
+          }).catch(() => {});
+        }
+
+        // Subscribe real-time Top 10 + dynamic own rank
+        if (authApi && typeof authApi.subscribeLiveLeaderboard === 'function') {
+          _rankUnsub = authApi.subscribeLiveLeaderboard(mode, (snap) => {
+            if (seq !== _rankingFetchSeq || state.modal !== 'RANKING') return;
+            renderLiveLeaderboardView(snap);
+          });
+        }
+      }
+
+      function renderRankingOverlay() {
+        startRankingStream();
       }
 
       function openRankingOverlay() {
@@ -4766,19 +5380,200 @@
         state.modal = 'RANKING';
         state.bombMode = false;
         if (dom.rankingOverlay) dom.rankingOverlay.classList.add('active');
-        renderRankingOverlay();
+        if (_rankTimerInterval) clearInterval(_rankTimerInterval);
+        _rankTimerInterval = setInterval(() => {
+          if (state.modal !== 'RANKING' || !dom.rankResetTimer) return;
+          const left = Math.max(0, _rankResetTargetMs - Date.now());
+          const t = tr();
+          dom.rankResetTimer.textContent = `${t.rankResetLabel || 'Sıfırlanmaya'}: ${formatResetCountdown(left)}`;
+        }, 30000);
+        startRankingStream();
       }
 
       function closeRankingOverlay() {
         _rankingFetchSeq++;
+        stopRankingStream();
+        if (_rankTimerInterval) {
+          clearInterval(_rankTimerInterval);
+          _rankTimerInterval = null;
+        }
         if (dom.rankingOverlay) dom.rankingOverlay.classList.remove('active');
         if (state.modal === 'RANKING') state.modal = 'NONE';
         sound.playPickup();
       }
 
+      // ── Costume Shard 1× Login Gift Popup ──
+      function openCostumeShardGiftOverlay() {
+        if (!dom.costumeShardGiftOverlay) return;
+        _pendingShardGiftPopup = false;
+        sound.playCoin();
+        haptic([24, 14, 30]);
+        state.modal = 'COSTUME_GIFT';
+        dom.costumeShardGiftOverlay.classList.add('active');
+      }
+
+      function closeCostumeShardGiftOverlay() {
+        if (dom.costumeShardGiftOverlay) dom.costumeShardGiftOverlay.classList.remove('active');
+        if (state.modal === 'COSTUME_GIFT') state.modal = 'NONE';
+        sound.playPickup();
+      }
+
+      function maybeGrantCostumeShardLoginGift(showImmediately = true) {
+        const authApi = window.DragonsAuth;
+        const user = authApi && authApi.getUser ? authApi.getUser() : null;
+        if (!user || !user.uid) return false;
+        if (state.costumeShardGiftClaimed) return false;
+        state.costumeShardGiftClaimed = true;
+        state.costumeShards = Math.max(0, Math.floor(Number(state.costumeShards) || 0)) + 1;
+        saveProgress();
+        if (typeof authApi.saveCloudSaveNow === 'function') {
+          authApi.saveCloudSaveNow(user.uid, buildCloudSavePayload()).catch(() => {});
+        }
+        if (showImmediately && state.screen === 'PLAYING' && state.introPhase === 'NONE') {
+          setTimeout(() => openCostumeShardGiftOverlay(), 320);
+        } else {
+          _pendingShardGiftPopup = true;
+        }
+        return true;
+      }
+
+      // ── Costume Shard Crafting Modal (10/10 BİRLEŞTİR) ──
+      function getUnownedCraftableCostumes() {
+        const list = [];
+        ['helaine', 'ban'].forEach((heroId) => {
+          const hero = HEROES[heroId];
+          const cosList = typeof getHeroCostumeList === 'function' ? getHeroCostumeList(heroId) : [];
+          cosList.forEach((cos) => {
+            if (cos.isDefault || cos.unlockSource === 'hero_level_100' || cos.unlockSource === 'costume_shards_50') return;
+            const owned = typeof isHeroCostumeOwned === 'function' ? isHeroCostumeOwned(heroId, cos.id) : false;
+            if (!owned) {
+              list.push({ heroId, heroName: hero.name, cos });
+            }
+          });
+        });
+        return list;
+      }
+
+      function closeCostumeCraftModal() {
+        _craftSelectedKey = '';
+        if (dom.costumeCraftOverlay) dom.costumeCraftOverlay.classList.remove('active');
+        if (state.modal === 'COSTUME_CRAFT') state.modal = 'NONE';
+        sound.playPickup();
+      }
+
+      function openCostumeCraftModal() {
+        const shards = Math.max(0, Math.floor(Number(state.costumeShards) || 0));
+        if (shards < COSTUME_SHARD_CRAFT_COST) {
+          showToast('YETERSİZ PARÇA', `${shards}/${COSTUME_SHARD_CRAFT_COST} Kostüm Parçası`);
+          return;
+        }
+        if (!dom.costumeCraftOverlay || !dom.costumeCraftGrid) return;
+        const t = tr();
+        const unowned = getUnownedCraftableCostumes();
+        _craftSelectedKey = unowned.length === 0 ? '__fallback__' : `${unowned[0].heroId}:${unowned[0].cos.id}`;
+
+        if (unowned.length === 0) {
+          if (dom.costumeCraftSub) dom.costumeCraftSub.textContent = 'Tüm kostümlere zaten sahipsin! 10 parçayı takas ödülüne dönüştür:';
+          dom.costumeCraftGrid.innerHTML = `
+            <button type="button" class="shard-craft-card is-selected is-fallback" data-craft-key="__fallback__">
+              <div class="scc-fallback-icons">
+                <img src="${REWARD_ART.gold}" alt="" referrerpolicy="no-referrer" />
+                <img src="${REWARD_ART.summon}" alt="" referrerpolicy="no-referrer" />
+              </div>
+              <div class="scc-name">3.000 Altın + 5× Çağır</div>
+              <div class="scc-stat">Takas Ödülü</div>
+            </button>
+          `;
+        } else {
+          if (dom.costumeCraftSub) dom.costumeCraftSub.textContent = '10× Kostüm Parçası harcayarak sahip olmadığın 1 kostümü seç ve aç!';
+          dom.costumeCraftGrid.innerHTML = unowned.map(({ heroId, heroName, cos }, idx) => {
+            const key = `${heroId}:${cos.id}`;
+            const cName = (t.costumeNames && t.costumeNames[heroId] && t.costumeNames[heroId][cos.id]) || cos.id;
+            const imgSrc = cos.cardImg || cos.showcaseImg || cos.avatarImg;
+            const bonus = (cos.atkPct > 0 || cos.defPct > 0) ? `+${Math.round(cos.atkPct * 100)}% ATK · +${Math.round(cos.defPct * 100)}% DEF` : '';
+            return `
+              <button type="button" class="shard-craft-card${idx === 0 ? ' is-selected' : ''}" data-craft-key="${key}">
+                <img class="scc-img" src="${imgSrc}" alt="${escapeRankHtml(cName)}" referrerpolicy="no-referrer" />
+                <div class="scc-hero">${escapeRankHtml(heroName)}</div>
+                <div class="scc-name">${escapeRankHtml(cName)}</div>
+                ${bonus ? `<div class="scc-stat">${bonus}</div>` : ''}
+              </button>
+            `;
+          }).join('');
+        }
+
+        if (dom.costumeCraftConfirmBtn) {
+          dom.costumeCraftConfirmBtn.disabled = !_craftSelectedKey;
+          dom.costumeCraftConfirmBtn.textContent = unowned.length === 0 ? 'ÖDÜLÜ AL (10 PARÇA)' : 'SEÇ VE AÇ (10 PARÇA)';
+        }
+
+        dom.costumeCraftGrid.querySelectorAll('[data-craft-key]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            _craftSelectedKey = btn.getAttribute('data-craft-key') || '';
+            dom.costumeCraftGrid.querySelectorAll('[data-craft-key]').forEach((el) => {
+              el.classList.toggle('is-selected', el.getAttribute('data-craft-key') === _craftSelectedKey);
+            });
+            if (dom.costumeCraftConfirmBtn) dom.costumeCraftConfirmBtn.disabled = !_craftSelectedKey;
+            sound.playPickup();
+          });
+        });
+
+        sound.unlock();
+        sound.playPageFlip();
+        markOverlayOpened();
+        state.modal = 'COSTUME_CRAFT';
+        dom.costumeCraftOverlay.classList.add('active');
+      }
+
+      function confirmCostumeCraft() {
+        const shards = Math.max(0, Math.floor(Number(state.costumeShards) || 0));
+        if (shards < COSTUME_SHARD_CRAFT_COST || !_craftSelectedKey) return;
+        state.costumeShards = shards - COSTUME_SHARD_CRAFT_COST;
+
+        if (_craftSelectedKey === '__fallback__') {
+          state.gold = (Number(state.gold) || 0) + 3000;
+          state.displayGold = state.gold;
+          state.freeSummons = (Number(state.freeSummons) || 0) + 5;
+          saveProgress();
+          const authApi = window.DragonsAuth;
+          if (authApi && authApi.getUser() && typeof authApi.saveCloudSaveNow === 'function') {
+            authApi.saveCloudSaveNow(authApi.getUser().uid, buildCloudSavePayload()).catch(() => {});
+          }
+          closeCostumeCraftModal();
+          renderBagModal();
+          sound.playCoin();
+          haptic([24, 14, 30]);
+          showToast('TAKAS ÖDÜLÜ!', '+3.000 Altın · +5× Çağır');
+          return;
+        }
+
+        const [heroId, cosId] = _craftSelectedKey.split(':');
+        if (!heroId || !cosId || (heroId === 'helaine' && (cosId === 'mod_helaine' || cosId === 'witch_helaine')) || (heroId === 'ban' && (cosId === 'rider_ban' || cosId === 'prince'))) return;
+        if (!state.ownedCostumes || typeof state.ownedCostumes !== 'object') {
+          state.ownedCostumes = { helaine: { default: true }, ban: { default: true } };
+        }
+        if (!state.ownedCostumes[heroId]) state.ownedCostumes[heroId] = { default: true };
+        state.ownedCostumes[heroId][cosId] = true;
+        saveProgress();
+        const authApi = window.DragonsAuth;
+        if (authApi && authApi.getUser() && typeof authApi.saveCloudSaveNow === 'function') {
+          authApi.saveCloudSaveNow(authApi.getUser().uid, buildCloudSavePayload()).catch(() => {});
+        }
+        const t = tr();
+        const cName = (t.costumeNames && t.costumeNames[heroId] && t.costumeNames[heroId][cosId]) || cosId;
+        closeCostumeCraftModal();
+        renderBagModal();
+        if (dom.heroOverlay && dom.heroOverlay.classList.contains('active')) renderHeroTab();
+        sound.playCoin();
+        haptic([24, 14, 34]);
+        showToast('KOSTÜM AÇILDI!', cName);
+      }
+
       function handleBackAction() {
         if (state.introMandatoryAuth && state.screen === 'AUTH') return true;
         if (state.screen === 'PLAYING' && state.introPhase !== 'NONE') return true;
+        if (state.modal === 'COSTUME_GIFT') { closeCostumeShardGiftOverlay(); return true; }
+        if (state.modal === 'COSTUME_CRAFT') { closeCostumeCraftModal(); return true; }
         if (state.modal === 'PRIVACY') { closePrivacyOverlay(); return true; }
         if (state.modal === 'PROMO') { closePromoOverlay(); return true; }
         const packOv = document.getElementById('packDetailOverlay');
@@ -4891,20 +5686,37 @@
           ensureAllGameplaySpritesStarted().forEach(pushLiveImg);
         }
         [
-          './assets/aistudio/image_7b53d465_799dc321.jpg',
-          './assets/aistudio/image_76bca4_42b6dc27.jpg',
+          './assets/game/costumes/helaine_classic_full.webp?v=1',
+          './assets/game/costumes/ban_classic_full.webp?v=1',
           './assets/aistudio/image_576f319d_4b0b92b7.jpg',
           './assets/game/helaine_holding_egg.webp',
           './assets/game/ban_holding_egg.webp',
           './assets/game/costumes/helaine_forest_egg.webp',
+          './assets/game/costumes/mod_helaine_egg.webp?v=1',
+          './assets/game/costumes/witch_helaine_egg.webp?v=1',
+          './assets/game/costumes/chef_ban_egg.webp?v=1',
+          './assets/game/costumes/rider_ban_egg.webp?v=1',
           './assets/game/costumes/ban_prince_egg.webp',
-          './assets/game/costumes/helaine_forest_full.webp?v=5',
-          './assets/game/costumes/ban_prince_full.webp?v=4',
+          './assets/game/costumes/helaine_forest_full.webp?v=11',
+          './assets/game/costumes/mod_helaine_full.webp?v=4',
+          './assets/game/costumes/witch_helaine_full.webp?v=4',
+          './assets/game/costumes/chef_ban_full.webp?v=3',
+          './assets/game/costumes/rider_ban_full.webp?v=2',
+          './assets/game/costumes/ban_prince_full.webp?v=5',
           './assets/game/costumes/helaine_forest_card.webp?v=3',
           './assets/game/costumes/ban_prince_card.webp?v=3',
           './assets/game/costumes/helaine_forest_avatar.webp?v=3',
+          './assets/game/costumes/mod_helaine_avatar.webp?v=1',
+          './assets/game/costumes/mod_helaine_hands_fg.webp?v=1',
+          './assets/game/costumes/witch_helaine_avatar.webp?v=1',
+          './assets/game/costumes/witch_helaine_hands_fg.webp?v=1',
+          './assets/game/costumes/chef_ban_avatar.webp?v=1',
+          './assets/game/costumes/chef_ban_hands_fg.webp?v=2',
+          './assets/game/costumes/rider_ban_avatar.webp?v=1',
+          './assets/game/costumes/rider_ban_hands_fg.webp?v=1',
           './assets/game/costumes/ban_prince_avatar.webp?v=3',
-          './assets/game/loading_splash_hd.jpg'
+          './assets/game/costumes/ban_prince_hands_fg.webp?v=2',
+          './assets/game/loading_splash_hd.webp'
         ].forEach(pushUrl);
 
         // 4. All 8 badge icons
@@ -4933,16 +5745,20 @@
           'quest_summon_egg.webp',
           'summon_eggs_pack.webp'
         ].forEach((f) => pushUrl(`./assets/game/rewards/${f}`));
-        pushUrl('./assets/aistudio/image_78345340_7023af3c.jpg');
-        pushUrl('./assets/aistudio/image_cd1a7fe7_e2bb7af0.jpg');
+        pushUrl('./assets/aistudio/image_78345340_7023af3c.webp');
+        pushUrl('./assets/aistudio/image_cd1a7fe7_e2bb7af0.webp');
 
         // 6. All 17 arena images, VFX sheets, and VS portraits
         [
           'arena_colosseum_bg.webp',
           'ban_sprite.webp',
           'ban_prince_sprite.webp',
+          'chef_ban_sprite.webp',
+          'rider_ban_sprite.webp',
           'helaine_sprite.webp',
           'helaine_forest_sprite.webp',
+          'mod_helaine_sprite.webp',
+          'witch_helaine_sprite.webp',
           'vfx/fire_blast.webp',
           'vfx/lightning_bolt.webp',
           'vfx/tornado_vortex.webp',
@@ -5387,6 +6203,10 @@
           if (origin === 'switch') {
             showToast(t.switchedAccountToast, user.nickname || user.email || user.displayName);
           }
+          maybeGrantCostumeShardLoginGift(!wasMandatoryAuth && Boolean(user.nickname && state.selectedHero && state.heroConfirmedV6));
+          if (authApi && typeof authApi.checkAndQueueWeeklyRewards === 'function') {
+            authApi.checkAndQueueWeeklyRewards().catch(() => {});
+          }
           if (wasMandatoryAuth) {
             applyLocalization();
             if (state.heroConfirmedV6 && user.nickname) {
@@ -5523,6 +6343,7 @@
             console.warn('Initial migrated cloud save failed:', saveErr);
           }
           if (guestSnapshot && migratedOk && typeof clearGuestSave === 'function') clearGuestSave();
+          maybeGrantCostumeShardLoginGift(false);
           applyLocalization();
           if (state.heroConfirmedV6 && user.nickname) {
             setScreen('PLAYING');
@@ -5543,6 +6364,10 @@
         }
         state.heroConfirmedV6 = true;
         saveProgress();
+        maybeGrantCostumeShardLoginGift(Boolean(user.nickname));
+        if (authApi && typeof authApi.checkAndQueueWeeklyRewards === 'function') {
+          authApi.checkAndQueueWeeklyRewards().catch(() => {});
+        }
         let initialOk = false;
         try {
           initialOk = Boolean(await authApi.saveCloudSaveNow(user.uid, buildCloudSavePayload()));
@@ -5778,7 +6603,8 @@
 
         // Sync DPR-aware living FX canvas
         const fxCanvas = document.getElementById('titleFxCanvas');
-        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const maxDpr = typeof MOBILE_MAX_DPR !== 'undefined' ? MOBILE_MAX_DPR : ((typeof IS_MOBILE_PERF !== 'undefined' && IS_MOBILE_PERF) ? 1.5 : 2);
+        const dpr = Math.min(maxDpr, window.devicePixelRatio || 1);
         titleFxState.offX = offX;
         titleFxState.offY = offY;
         titleFxState.rw = rw;
@@ -5802,11 +6628,16 @@
         titleFxState.rafId = 0;
         const tsEl = dom.titleScreen;
         const fxCanvas = document.getElementById('titleFxCanvas');
-        if (!tsEl || !tsEl.classList.contains('active') || !fxCanvas || REDUCED_MOTION) {
-          if (fxCanvas) {
+        if (!tsEl || !tsEl.classList.contains('active') || !fxCanvas || REDUCED_MOTION || (typeof document !== 'undefined' && document.visibilityState === 'hidden')) {
+          if (fxCanvas && (!tsEl || !tsEl.classList.contains('active'))) {
             const c0 = fxCanvas.getContext('2d');
             if (c0) c0.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
           }
+          return;
+        }
+        const elapsedMs = now - (titleFxState.lastTs || 0);
+        if (typeof IS_MOBILE_PERF !== 'undefined' && IS_MOBILE_PERF && elapsedMs > 0 && elapsedMs < 15.2) {
+          titleFxState.rafId = requestAnimationFrame(renderTitleFxFrame);
           return;
         }
         const dt = Math.min(0.05, Math.max(0.001, (now - (titleFxState.lastTs || now)) / 1000));
@@ -6102,6 +6933,9 @@
 
       window.addEventListener('resize', layoutTitlePlayHotspot);
       window.addEventListener('orientationchange', layoutTitlePlayHotspot);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') ensureTitleFxLoop();
+      });
       if (window.visualViewport) window.visualViewport.addEventListener('resize', layoutTitlePlayHotspot);
       const titleFrameEl = document.querySelector('#titleScreen .title-frame');
       if (titleFrameEl && typeof ResizeObserver === 'function') {
@@ -6724,6 +7558,7 @@
           qty: (n) => `x${n}`,
           empty: 'Çantanda henüz eşya bulunmuyor.',
           items: {
+            costume_shard:{ name: 'Kostüm Parçası', desc: 'Destansı ya da Efsanevi Kostüm alabilmek için gerekli parça' },
             heart_elixir: { name: 'Ejderha Yüreği İksiri', desc: 'Seçili kahraman ya da ejderhana +1.500 EXP kazandıran nadir iksir.' },
             elixir:       { name: 'Astral İksir', desc: 'Seçili ejderhana +650 EXP kazandıran mistik iksir.' },
             steak:        { name: 'Leviathan Kuyruğu', desc: 'Seçili ejderhana +260 EXP kazandıran yemek.' },
@@ -6740,6 +7575,7 @@
           qty: (n) => `x${n}`,
           empty: 'Your bag is currently empty.',
           items: {
+            costume_shard:{ name: 'Costume Shard', desc: 'Required shard to craft an Epic or Legendary Costume.' },
             heart_elixir: { name: 'Dragonheart Elixir', desc: 'Rare elixir granting +1,500 EXP to the selected hero or dragon.' },
             elixir:       { name: 'Astral Elixir', desc: 'Mystic elixir granting +650 EXP to the selected dragon.' },
             steak:        { name: 'Leviathan Tail', desc: 'Meal granting +260 EXP to the selected dragon.' },
@@ -6756,6 +7592,7 @@
           qty: (n) => `x${n}`,
           empty: 'Deine Tasche ist derzeit leer.',
           items: {
+            costume_shard:{ name: 'Kostümsplitter', desc: 'Benötigtes Fragment für ein episches oder legendäres Kostüm.' },
             heart_elixir: { name: 'Drachenherz-Elixier', desc: 'Seltenes Elixier: +1.500 EXP für deinen ausgewählten Helden oder Drachen.' },
             elixir:       { name: 'Astral-Elixier', desc: 'Mystisches Elixier: +650 EXP für deinen ausgewählten Drachen.' },
             steak:        { name: 'Leviathanschwanz', desc: 'Mahlzeit: +260 EXP für deinen ausgewählten Drachen.' },
@@ -6772,6 +7609,7 @@
           qty: (n) => `x${n}`,
           empty: 'Ton sac est actuellement vide.',
           items: {
+            costume_shard:{ name: 'Fragment de Costume', desc: 'Fragment nécessaire pour obtenir un Costume Épique ou Légendaire.' },
             heart_elixir: { name: 'Élixir Cœur-de-Dragon', desc: 'Élixir rare donnant +1 500 EXP au héros ou dragon sélectionné.' },
             elixir:       { name: 'Élixir Astral', desc: 'Élixir mystique donnant +650 EXP au dragon sélectionné.' },
             steak:        { name: 'Queue de Léviathan', desc: 'Repas donnant +260 EXP au dragon sélectionné.' },
@@ -6795,6 +7633,7 @@
       function collectBagItems() {
         const foods = (state && state.foods) || {};
         const defs = [
+          { id: 'costume_shard', count: Math.max(0, Math.floor(Number(state && state.costumeShards) || 0)), img: REWARD_ART.costume_shard },
           { id: 'heart_elixir', count: Math.max(0, Math.floor(Number(foods.heart_elixir) || 0)), img: REWARD_ART.heart_elixir },
           { id: 'elixir',       count: Math.max(0, Math.floor(Number(foods.elixir) || 0)),       img: REWARD_ART.elixir },
           { id: 'steak',        count: Math.max(0, Math.floor(Number(foods.steak) || 0)),        img: REWARD_ART.steak },
@@ -6818,6 +7657,10 @@
         const iconHtml = item.img
           ? `<img src="${item.img}" alt="" referrerpolicy="no-referrer" />`
           : (item.svg || '');
+        const craftReady = item.id === 'costume_shard' && item.count >= COSTUME_SHARD_CRAFT_COST;
+        const craftCtaHtml = item.id === 'costume_shard'
+          ? `<button id="bagCraftShardBtn" type="button" class="bag-craft-btn${craftReady ? ' is-ready' : ''}"${craftReady ? '' : ' disabled'}>BİRLEŞTİR (${item.count}/${COSTUME_SHARD_CRAFT_COST})</button>`
+          : '';
         dom.bagInfoPanel.innerHTML = `
           <div class="bag-info-icon">${iconHtml}</div>
           <div class="bag-info-body">
@@ -6826,8 +7669,15 @@
               <div class="bag-info-qty">${bt.qty(item.count)}</div>
             </div>
             <div class="bag-info-desc">${meta.desc}</div>
+            ${craftCtaHtml}
           </div>
         `;
+        const craftBtn = document.getElementById('bagCraftShardBtn');
+        if (craftBtn && craftReady) {
+          craftBtn.addEventListener('click', () => {
+            openCostumeCraftModal();
+          });
+        }
       }
 
       function renderBagModal() {
@@ -7007,6 +7857,7 @@
               } else if (hasLocalSave) {
                 applyLocalization();
               }
+              maybeGrantCostumeShardLoginGift(false);
             } catch (_) {
               if (hasLocalSave) applyLocalization();
             }
@@ -7092,6 +7943,19 @@
       if (dom.badgesOverlay) {
         dom.badgesOverlay.addEventListener('click', (e) => {
           if (e.target === dom.badgesOverlay && canBackdropCloseOverlay()) closeBadgesOverlay();
+        });
+      }
+      if (dom.shardGiftClaimBtn) dom.shardGiftClaimBtn.addEventListener('click', closeCostumeShardGiftOverlay);
+      if (dom.costumeShardGiftOverlay) {
+        dom.costumeShardGiftOverlay.addEventListener('click', (e) => {
+          if (e.target === dom.costumeShardGiftOverlay) closeCostumeShardGiftOverlay();
+        });
+      }
+      if (dom.costumeCraftCloseBtn) dom.costumeCraftCloseBtn.addEventListener('click', closeCostumeCraftModal);
+      if (dom.costumeCraftConfirmBtn) dom.costumeCraftConfirmBtn.addEventListener('click', confirmCostumeCraft);
+      if (dom.costumeCraftOverlay) {
+        dom.costumeCraftOverlay.addEventListener('click', (e) => {
+          if (e.target === dom.costumeCraftOverlay && canBackdropCloseOverlay()) closeCostumeCraftModal();
         });
       }
       if (dom.rankCloseBtn) dom.rankCloseBtn.addEventListener('click', closeRankingOverlay);

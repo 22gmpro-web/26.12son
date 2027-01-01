@@ -299,7 +299,7 @@
               sound.playOrbHit(state.combo || 1);
               spawnParticlesAt(layout.eggX, layout.eggY, [o.color, '#FFFFFF'], 4, 20);
 
-              if (!state.dragonCine) {
+              if (!state.dragonCine && state.introPhase === 'NONE') {
                 state.eggCharge += 1;
                 if (state.eggCharge >= state.eggMaxCharge && !state.hatchAnim) {
                   state.eggCharge -= state.eggMaxCharge;

@@ -68,6 +68,35 @@
         const activeHeroKey = state.selectedHero === 'ban' ? 'ban' : 'helaine';
         if (!state.stats.heroMaxLevels) state.stats.heroMaxLevels = { helaine: 1, ban: 1 };
         state.stats.heroMaxLevels[activeHeroKey] = Math.max(Number(state.stats.heroMaxLevels[activeHeroKey]) || 1, state.heroLevel);
+        if (activeHeroKey === 'helaine' && prev < 100 && state.heroLevel >= 100) {
+          if (!state.ownedCostumes || typeof state.ownedCostumes !== 'object') {
+            state.ownedCostumes = { helaine: { default: true }, ban: { default: true } };
+          }
+          if (!state.ownedCostumes.helaine || typeof state.ownedCostumes.helaine !== 'object') {
+            state.ownedCostumes.helaine = { default: true };
+          }
+          state.ownedCostumes.helaine.mod_helaine = true;
+          if (!silent) {
+            const tNow = tr();
+            showToast('MoD HELAINE', tNow.costumeStatBadge ? tNow.costumeStatBadge(10, 10) : '+10% ATK · +10% DEF');
+            if (typeof sound !== 'undefined' && sound && typeof sound.playAchievement === 'function') sound.playAchievement();
+          }
+        }
+        if (activeHeroKey === 'ban' && prev < 100 && state.heroLevel >= 100) {
+          if (!state.ownedCostumes || typeof state.ownedCostumes !== 'object') {
+            state.ownedCostumes = { helaine: { default: true }, ban: { default: true } };
+          }
+          if (!state.ownedCostumes.ban || typeof state.ownedCostumes.ban !== 'object') {
+            state.ownedCostumes.ban = { default: true };
+          }
+          state.ownedCostumes.ban.rider_ban = true;
+          if (!silent) {
+            const tNow = tr();
+            const rName = (tNow.costumeNames && tNow.costumeNames.ban && tNow.costumeNames.ban.rider_ban) || 'Rider Ban';
+            showToast(rName, tNow.costumeStatBadge ? tNow.costumeStatBadge(10, 10) : '+10% ATK · +10% DEF');
+            if (typeof sound !== 'undefined' && sound && typeof sound.playAchievement === 'function') sound.playAchievement();
+          }
+        }
         scheduleSaveProgress();
       }
 
@@ -862,6 +891,7 @@
 
       function startEggHatchSequence() {
         if (state.hatchAnim || state.dragonCine) return;
+        if (state.introPhase && state.introPhase !== 'NONE') return;
         const chosen = pickWeightedDragon();
         state.hatchAnim = {
           t: 0,

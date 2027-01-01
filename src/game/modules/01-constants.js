@@ -139,19 +139,28 @@
       const FOOD_AD_COOLDOWN_MS = 3 * 60 * 60 * 1000;
       const REWARD_ART = {
         calendarBg: './assets/game/rewards/calendar_bg.webp',
-        loginCalendarImg: './assets/aistudio/image_cd1a7fe7_e2bb7af0.jpg',
-        gold: './assets/aistudio/image_78345340_7023af3c.jpg',
+        loginCalendarImg: './assets/aistudio/image_cd1a7fe7_e2bb7af0.webp',
+        gold: './assets/aistudio/image_78345340_7023af3c.webp',
         berry: './assets/game/rewards/dragon_food_bowl.webp?v=2',
         steak: './assets/game/rewards/dragon_feast_steak.webp?v=2',
         elixir: './assets/game/rewards/astral_elixir_vial.webp?v=2',
-        heart_elixir: './assets/game/rewards/dragonheart_elixir.webp',
-        summon: './assets/game/rewards/summon_eggs_pack.webp',
+        heart_elixir: './assets/game/rewards/cut/heart_elixir.webp?v=2',
+        summon: './assets/game/rewards/cut/summon.webp?v=2',
         questSummon: './assets/game/rewards/quest_summon_egg.webp',
         ticket: './assets/game/rewards/icon_arena_ticket.webp',
         bomb: './assets/game/rewards/icon_arcane_bomb.webp',
         revive: './assets/game/rewards/icon_revive_crystal.webp',
-        crown: './assets/game/rewards/icon_royal_crown.webp'
+        crown: './assets/game/rewards/icon_royal_crown.webp',
+        costume_shard: './assets/game/rewards/cut/costume_shard.webp?v=1'
       };
+      // Unified weekly reward tiers (user requested Record rewards match Arena rewards)
+      const WEEKLY_RANK_REWARDS = {
+        r1: { heart_elixir: 5, summon: 10, costume_shards: 3 },
+        r2: { heart_elixir: 3, summon: 5,  costume_shards: 2 },
+        r3: { heart_elixir: 2, summon: 3,  costume_shards: 1 },
+        r4_10: { heart_elixir: 1, summon: 2, costume_shards: 0 }
+      };
+      const COSTUME_SHARD_CRAFT_COST = 10;
       const BADGE_ART = {
         blocks: './assets/game/badges/badge_block_breaker.webp?v=2',
         lines: './assets/game/badges/badge_line_master.webp?v=2',
@@ -227,11 +236,12 @@
         const a = normalizeAlloc(alloc, HERO_STAT_SOFT_CAP);
         const cBonus = (typeof getActiveCostumeBonus === 'function')
           ? getActiveCostumeBonus(key)
-          : { atkPct: 0, defPct: 0 };
+          : { atkPct: 0, defPct: 0, hpPct: 0 };
+        const baseHp  = b.hp[0]  + lv * b.hp[1]  + a.hp  * HERO_PT_GAIN.hp;
         const baseAtk = b.atk[0] + lv * b.atk[1] + a.atk * HERO_PT_GAIN.atk;
         const baseDef = b.def[0] + lv * b.def[1] + a.def * HERO_PT_GAIN.def;
         const stats = {
-          hp:  Math.round(b.hp[0]  + lv * b.hp[1]  + a.hp  * HERO_PT_GAIN.hp),
+          hp:  Math.round(baseHp  * (1 + (cBonus.hpPct  || 0))),
           atk: Math.round(baseAtk * (1 + (cBonus.atkPct || 0))),
           def: Math.round(baseDef * (1 + (cBonus.defPct || 0))),
           spd: Math.round(b.spd[0] + lv * b.spd[1] + a.spd * HERO_PT_GAIN.spd)

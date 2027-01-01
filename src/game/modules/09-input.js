@@ -100,7 +100,15 @@
         }
 
         // Ignore canvas clicks while DOM overlays are open
-        if (state.modal === 'ALBUM' || state.modal === 'HERO' || state.modal === 'SETTINGS' || state.modal === 'AD' || state.modal === 'PROMO' || state.modal === 'SHOP' || state.modal === 'PRIVACY' || state.modal === 'ARENA' || state.modal === 'QUESTS' || state.modal === 'BADGES' || state.modal === 'BAG') {
+        if (
+          state.modal === 'ALBUM' || state.modal === 'HERO' || state.modal === 'SETTINGS' ||
+          state.modal === 'AD' || state.modal === 'PROMO' || state.modal === 'SHOP' ||
+          state.modal === 'PRIVACY' || state.modal === 'ARENA' || state.modal === 'QUESTS' ||
+          state.modal === 'BADGES' || state.modal === 'BAG' || state.modal === 'RANKING' ||
+          state.modal === 'BLOCK_PICKER' || state.modal === 'COSTUME_CRAFT' ||
+          state.modal === 'COSTUME_GIFT' || state.modal === 'DELETE_ACCOUNT' ||
+          state.modal === 'RESTART_CONFIRM'
+        ) {
           return;
         }
 
@@ -360,15 +368,15 @@
               } else if (btn.id === 'unlock_costumes') {
                 const prev = (state.ownedCostumes && typeof state.ownedCostumes === 'object') ? state.ownedCostumes : {};
                 state.ownedCostumes = {
-                  helaine: { ...(prev.helaine || {}), default: true, forest_guardian: true },
-                  ban: { ...(prev.ban || {}), default: true, prince: true }
+                  helaine: { ...(prev.helaine || {}), default: true, forest_guardian: true, mod_helaine: true, witch_helaine: true },
+                  ban: { ...(prev.ban || {}), default: true, chef_ban: true, rider_ban: true, prince: true }
                 };
                 if (!state.equippedCostumes) state.equippedCostumes = { helaine: 'default', ban: 'default' };
                 saveProgress();
                 if (typeof renderHeroTab === 'function') { try { renderHeroTab(); } catch (_) {} }
                 if (typeof renderArenaPicker === 'function') { try { renderArenaPicker(); } catch (_) {} }
                 sound.playAchievement();
-                showToast('KOSTÜMLER AÇILDI', 'Muhafız Helaine & Prens Ban');
+                showToast('KOSTÜMLER AÇILDI', 'Muhafız Helaine, MoD HELAINE, Cadı Helaine, Aşçı Ban, Süvari Ban & Prens Ban');
               } else if (btn.id === 'lock_costumes') {
                 state.ownedCostumes = {
                   helaine: { default: true },
@@ -381,7 +389,7 @@
                 sound.playPickup();
                 showToast('KOSTÜMLER KİLİTLENDİ', 'Varsayılan görünüme dönüldü');
               } else if (btn.id === 'toggle_equip_costumes') {
-                const currentlyOn = Boolean(state.equippedCostumes && (state.equippedCostumes.helaine === 'forest_guardian' || state.equippedCostumes.ban === 'prince'));
+                const currentlyOn = Boolean(state.equippedCostumes && (state.equippedCostumes.helaine === 'forest_guardian' || state.equippedCostumes.ban === 'chef_ban' || state.equippedCostumes.ban === 'rider_ban' || state.equippedCostumes.ban === 'prince'));
                 if (currentlyOn) {
                   state.equippedCostumes = { helaine: 'default', ban: 'default' };
                   showToast('KLASİK GÖRÜNÜM', 'Helaine & Ban');
@@ -389,10 +397,10 @@
                   const prev = (state.ownedCostumes && typeof state.ownedCostumes === 'object') ? state.ownedCostumes : {};
                   state.ownedCostumes = {
                     helaine: { ...(prev.helaine || {}), default: true, forest_guardian: true },
-                    ban: { ...(prev.ban || {}), default: true, prince: true }
+                    ban: { ...(prev.ban || {}), default: true, chef_ban: true }
                   };
-                  state.equippedCostumes = { helaine: 'forest_guardian', ban: 'prince' };
-                  showToast('KOSTÜMLER GİYİLDİ', 'Muhafız Helaine & Prens Ban');
+                  state.equippedCostumes = { helaine: 'forest_guardian', ban: 'chef_ban' };
+                  showToast('KOSTÜMLER GİYİLDİ', 'Muhafız Helaine & Aşçı Ban');
                 }
                 saveProgress();
                 if (typeof renderHeroTab === 'function') { try { renderHeroTab(); } catch (_) {} }

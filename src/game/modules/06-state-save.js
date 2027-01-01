@@ -142,6 +142,8 @@
           helaine: 'default',
           ban: 'default'
         },
+        costumeShards: 0,
+        costumeShardGiftClaimed: false,
         heroSelectOrigin: 'ONBOARDING', // 'ONBOARDING' | 'SETTINGS'
         heroDraftId: null,
         authMode: 'signin', // 'signin' | 'signup'
@@ -710,10 +712,13 @@
               helaine: { default: true, ...(isPlainObj(rawOwned.helaine) ? rawOwned.helaine : {}) },
               ban: { default: true, ...(isPlainObj(rawOwned.ban) ? rawOwned.ban : {}) }
             };
-            const eqH = typeof rawEq.helaine === 'string' && state.ownedCostumes.helaine[rawEq.helaine] ? rawEq.helaine : 'default';
-            const eqB = typeof rawEq.ban === 'string' && state.ownedCostumes.ban[rawEq.ban] ? rawEq.ban : 'default';
-            state.equippedCostumes = { helaine: eqH, ban: eqB };
+            state.equippedCostumes = {
+              helaine: typeof rawEq.helaine === 'string' && rawEq.helaine ? rawEq.helaine : 'default',
+              ban: typeof rawEq.ban === 'string' && rawEq.ban ? rawEq.ban : 'default'
+            };
           }
+          state.costumeShards = safeInt(data.costumeShards, 0, 0, 100000);
+          state.costumeShardGiftClaimed = Boolean(data.costumeShardGiftClaimed);
           state.foodBoughtDate = typeof data.foodBoughtDate === 'string' ? data.foodBoughtDate : '';
           state.foodBoughtToday = sanitizeFoodsMap(data.foodBoughtToday);
           state.foodAdNextAt = Math.max(0, Number(data.foodAdNextAt) || 0);
@@ -762,6 +767,18 @@
               }
             };
           }
+          if (state.stats && state.stats.heroMaxLevels) {
+            if (state.stats.heroMaxLevels.helaine >= 100 || (state.heroProgress && state.heroProgress.helaine && state.heroProgress.helaine.level >= 100)) {
+              state.ownedCostumes.helaine.mod_helaine = true;
+            }
+            if (state.stats.heroMaxLevels.ban >= 100 || (state.heroProgress && state.heroProgress.ban && state.heroProgress.ban.level >= 100)) {
+              state.ownedCostumes.ban.rider_ban = true;
+            }
+          }
+          state.equippedCostumes = {
+            helaine: state.equippedCostumes.helaine !== 'default' && (state.ownedCostumes.helaine[state.equippedCostumes.helaine] || (typeof isHeroCostumeOwned === 'function' && isHeroCostumeOwned('helaine', state.equippedCostumes.helaine))) ? state.equippedCostumes.helaine : 'default',
+            ban: state.equippedCostumes.ban !== 'default' && (state.ownedCostumes.ban[state.equippedCostumes.ban] || (typeof isHeroCostumeOwned === 'function' && isHeroCostumeOwned('ban', state.equippedCostumes.ban))) ? state.equippedCostumes.ban : 'default'
+          };
           if (Array.isArray(data.pvpTeam)) {
             state.pvpTeam = data.pvpTeam.filter((id) => PET_MAP[id] && state.unlockedPets[id]).slice(0, 3);
           }
@@ -882,6 +899,7 @@
         state.freeRefreshes = Math.max(safeInt(state.freeRefreshes, 0), safeInt(guest.freeRefreshes, 0));
         state.freeSummons = Math.max(safeInt(state.freeSummons, 0), safeInt(guest.freeSummons, 0));
         state.freeRevives = Math.max(safeInt(state.freeRevives, 0), safeInt(guest.freeRevives, 0));
+        state.costumeShards = Math.max(safeInt(state.costumeShards, 0), safeInt(guest.costumeShards, 0));
         state.seasonXp = Math.max(safeInt(state.seasonXp, 0), safeInt(guest.seasonXp, 0));
         // Preserve ongoing guest match if the target account has no saved match
         if (!state.savedMatch && guestMatch) {
@@ -968,6 +986,8 @@
                 seasonMissions: Array.isArray(state.seasonMissions) ? state.seasonMissions : [],
                 ownedCostumes: state.ownedCostumes || { helaine: { default: true }, ban: { default: true } },
                 equippedCostumes: state.equippedCostumes || { helaine: 'default', ban: 'default' },
+                costumeShards: safeInt(state.costumeShards, 0, 0, 100000),
+                costumeShardGiftClaimed: Boolean(state.costumeShardGiftClaimed),
                 stats: state.stats || {},
                 pvpTeam: Array.isArray(state.pvpTeam) ? state.pvpTeam.slice(0, 3) : [],
                 pvpTeamDef: Array.isArray(state.pvpTeamDef) ? state.pvpTeamDef.slice(0, 3) : [],
@@ -1048,6 +1068,8 @@
             seasonMissions: state.seasonMissions,
             ownedCostumes: state.ownedCostumes,
             equippedCostumes: state.equippedCostumes,
+            costumeShards: safeInt(state.costumeShards, 0, 0, 100000),
+            costumeShardGiftClaimed: Boolean(state.costumeShardGiftClaimed),
             stats: state.stats,
             heroLevel: state.heroLevel,
             heroExp: state.heroExp,
@@ -1144,7 +1166,9 @@
           seasonXp: Math.max(0, Math.floor(Number(state.seasonXp) || 0)),
           welcomePackPurchased: Boolean(state.welcomePackPurchased),
           welcomePackStage: Math.min(2, Math.max(0, Math.floor(Number(state.welcomePackStage) || 0))),
-          noAdsPurchased: Boolean(state.noAdsPurchased)
+          noAdsPurchased: Boolean(state.noAdsPurchased),
+          costumeShards: Math.max(0, Math.floor(Number(state.costumeShards) || 0)),
+          costumeShardGiftClaimed: Boolean(state.costumeShardGiftClaimed)
         };
       }
 
@@ -1225,6 +1249,11 @@
           state.welcomePackStage = Math.max(localSt, cloudSt, state.welcomePackPurchased ? 1 : 0);
         }
         state.noAdsPurchased = Boolean(state.noAdsPurchased || cloud.noAdsPurchased);
+        state.costumeShards = Math.max(
+          Math.max(0, Math.floor(Number(state.costumeShards) || 0)),
+          Math.max(0, Math.floor(Number(cloud.costumeShards) || 0))
+        );
+        state.costumeShardGiftClaimed = Boolean(state.costumeShardGiftClaimed || cloud.costumeShardGiftClaimed);
         if (!state.stats || typeof state.stats !== 'object') {
           state.stats = {
             totalBlocks: 0, totalLines: 0, bestCombo: 0, totalFrostBroken: 0,
@@ -1340,6 +1369,8 @@
         state.seasonMissions = [];
         state.ownedCostumes = { helaine: { default: true }, ban: { default: true } };
         state.equippedCostumes = { helaine: 'default', ban: 'default' };
+        state.costumeShards = 0;
+        state.costumeShardGiftClaimed = false;
         state.claimedBadges = {};
         state.badgeTiers = {};
         state.maxLevelCleared = 0;
@@ -1663,10 +1694,13 @@
                 helaine: { default: true, ...(rawOwned.helaine && typeof rawOwned.helaine === 'object' ? rawOwned.helaine : {}) },
                 ban: { default: true, ...(rawOwned.ban && typeof rawOwned.ban === 'object' ? rawOwned.ban : {}) }
               };
-              const eqH = typeof rawEq.helaine === 'string' && state.ownedCostumes.helaine[rawEq.helaine] ? rawEq.helaine : 'default';
-              const eqB = typeof rawEq.ban === 'string' && state.ownedCostumes.ban[rawEq.ban] ? rawEq.ban : 'default';
-              state.equippedCostumes = { helaine: eqH, ban: eqB };
+              state.equippedCostumes = {
+                helaine: typeof rawEq.helaine === 'string' && rawEq.helaine ? rawEq.helaine : 'default',
+                ban: typeof rawEq.ban === 'string' && rawEq.ban ? rawEq.ban : 'default'
+              };
             }
+            state.costumeShards = safeInt(data.costumeShards, 0, 0, 100000);
+            state.costumeShardGiftClaimed = Boolean(data.costumeShardGiftClaimed);
             if (data.stats && typeof data.stats === 'object') {
               const rawHeroMax = (data.stats.heroMaxLevels && typeof data.stats.heroMaxLevels === 'object') ? data.stats.heroMaxLevels : {};
               state.stats = {
@@ -1703,6 +1737,18 @@
                 exp: Math.max(0, Number(rawHP.ban?.exp) || (activeH === 'ban' ? state.heroExp : 0)),
                 alloc: normalizeAlloc(rawHP.ban?.alloc || (activeH === 'ban' ? state.heroAlloc : null), HERO_STAT_SOFT_CAP)
               }
+            };
+            if (state.stats && state.stats.heroMaxLevels) {
+              if (state.stats.heroMaxLevels.helaine >= 100 || (state.heroProgress && state.heroProgress.helaine && state.heroProgress.helaine.level >= 100)) {
+                state.ownedCostumes.helaine.mod_helaine = true;
+              }
+              if (state.stats.heroMaxLevels.ban >= 100 || (state.heroProgress && state.heroProgress.ban && state.heroProgress.ban.level >= 100)) {
+                state.ownedCostumes.ban.rider_ban = true;
+              }
+            }
+            state.equippedCostumes = {
+              helaine: state.equippedCostumes.helaine !== 'default' && (state.ownedCostumes.helaine[state.equippedCostumes.helaine] || (typeof isHeroCostumeOwned === 'function' && isHeroCostumeOwned('helaine', state.equippedCostumes.helaine))) ? state.equippedCostumes.helaine : 'default',
+              ban: state.equippedCostumes.ban !== 'default' && (state.ownedCostumes.ban[state.equippedCostumes.ban] || (typeof isHeroCostumeOwned === 'function' && isHeroCostumeOwned('ban', state.equippedCostumes.ban))) ? state.equippedCostumes.ban : 'default'
             };
             if (data.foods && typeof data.foods === 'object') {
               state.foods = {
@@ -2509,8 +2555,14 @@
         const sc = Math.max(getLocalWeeklyBestScore(), Math.floor(Number(explicitScore != null ? explicitScore : state.score) || 0));
         if (sc <= 0) return;
         saveLocalWeeklyBestScore(sc);
-        if (window.DragonsAuth && typeof window.DragonsAuth.submitWeeklyScore === 'function' && window.DragonsAuth.getUser()) {
-          window.DragonsAuth.submitWeeklyScore(sc, state.selectedHero === 'ban' ? 'ban' : 'helaine').catch(() => {});
+        if (window.DragonsAuth && window.DragonsAuth.getUser()) {
+          const heroId = state.selectedHero === 'ban' ? 'ban' : 'helaine';
+          if (typeof window.DragonsAuth.submitWeeklyScore === 'function') {
+            window.DragonsAuth.submitWeeklyScore(sc, heroId).catch(() => {});
+          }
+          if (typeof window.DragonsAuth.submitLeaderboardValidated === 'function') {
+            window.DragonsAuth.submitLeaderboardValidated('block_record', sc, heroId).catch(() => {});
+          }
         }
       }
       function scheduleWeeklyScoreSync(sc) {

@@ -165,6 +165,14 @@
           "type": "integer",
           "description": "Current season XP."
         },
+        "costumeShards": {
+          "type": "integer",
+          "description": "Current Costume Shard (Kostüm Parçası) crafting inventory count."
+        },
+        "costumeShardGiftClaimed": {
+          "type": "boolean",
+          "description": "Whether the one-time 1x Costume Shard login gift has been claimed."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",
@@ -315,6 +323,105 @@
         }
       },
       "required": ["uid", "weekId", "nickname", "hero", "points", "wins", "losses", "dayKey", "dailyCount", "createdAt", "updatedAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public zero-PII real-time weekly leaderboard entry for block_record or arena_score.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Player Firebase Auth UID matching document ID."
+        },
+        "weekId": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 8,
+          "pattern": "^20[0-9]{2}-W[0-5][0-9]$",
+          "description": "UTC ISO week identifier (YYYY-Www)."
+        },
+        "username": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 20,
+          "pattern": "^[A-Za-z0-9_\\-]+$",
+          "description": "Public player display username (no PII)."
+        },
+        "avatarId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Selected guardian/costume avatar identifier."
+        },
+        "score": {
+          "type": "integer",
+          "description": "Weekly score (block_record best score or arena_score total points)."
+        },
+        "dailyCount": {
+          "type": "integer",
+          "description": "Optional arena daily ranked attack count (0-10)."
+        },
+        "dayKey": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^$|^20[0-9]{2}-[0-9]{2}-[0-9]{2}$",
+          "description": "Optional UTC date key (YYYY-MM-DD) for daily arena cap."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest validated submission."
+        }
+      },
+      "required": ["uid", "weekId", "username", "avatarId", "score", "updatedAt"]
+    },
+    "UnclaimedReward": {
+      "title": "UnclaimedReward",
+      "description": "Private weekly leaderboard reward mailbox item delivered to users/{userId}/unclaimed_rewards/{rewardId}.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "weekId": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 8,
+          "pattern": "^20[0-9]{2}-W[0-5][0-9]$",
+          "description": "Completed ISO week identifier."
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["block_record", "arena_score"],
+          "description": "Leaderboard mode that earned this reward."
+        },
+        "rank": {
+          "type": "integer",
+          "description": "Achieved weekly rank (1-10)."
+        },
+        "rewards": {
+          "type": "object",
+          "description": "Map of reward quantities (heart_elixir, summon, costume_shards)."
+        },
+        "claimed": {
+          "type": "boolean",
+          "description": "Whether the player has claimed this mailbox reward."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when mailbox entry was created."
+        }
+      },
+      "required": ["uid", "weekId", "mode", "rank", "rewards", "claimed", "createdAt"]
     }
   },
   "firestore": {
@@ -330,13 +437,25 @@
       "schema": { "$ref": "#/entities/GameSave" },
       "description": "Private player cloud game save document ('main') owned strictly by userId."
     },
+    "/users/{userId}/unclaimed_rewards/{rewardId}": {
+      "schema": { "$ref": "#/entities/UnclaimedReward" },
+      "description": "Private unclaimed weekly leaderboard reward mailbox entries owned strictly by userId."
+    },
     "/weeklyLeaderboards/{weekId}/scores/{userId}": {
       "schema": { "$ref": "#/entities/WeeklyScoreEntry" },
-      "description": "Weekly 8x8 high score leaderboard entries for ISO weekId (no PII, top 50 queried)."
+      "description": "Legacy weekly 8x8 high score leaderboard entries for ISO weekId."
     },
     "/weeklyLeaderboards/{weekId}/arena/{userId}": {
       "schema": { "$ref": "#/entities/WeeklyArenaEntry" },
-      "description": "Weekly Arena attack leaderboard entries for ISO weekId (+100 win / +20 loss, max 10/day, no PII)."
+      "description": "Legacy weekly Arena attack leaderboard entries for ISO weekId."
+    },
+    "/leaderboards/{weekId}/block_record/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Real-time weekly 8x8 Block Record leaderboard entries (no PII, top 10 live listener)."
+    },
+    "/leaderboards/{weekId}/arena_score/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Real-time weekly 4v4 Arena leaderboard entries (no PII, top 10 live listener)."
     }
   }
 }

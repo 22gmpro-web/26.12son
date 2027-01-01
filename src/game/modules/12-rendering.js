@@ -2623,7 +2623,11 @@
         // 2. Crisp custom-shaped portrait clip seated tightly behind the sculpted gold inner lip
         ctx.save();
         if (isTourBars) {
-          try { ctx.filter = 'grayscale(1) brightness(0.42)'; } catch (_) {}
+          if (typeof IS_MOBILE_PERF !== 'undefined' && IS_MOBILE_PERF) {
+            ctx.globalAlpha = 0.36;
+          } else {
+            try { ctx.filter = 'grayscale(1) brightness(0.42)'; } catch (_) {}
+          }
         }
         traceUnifiedHeroClip(ctx, hr, cx, cy);
         if (!HERO_BLEND_WITHOUT_BG) {
@@ -2661,7 +2665,11 @@
         if (isRingArcs) {
           ctx.save();
           if (isTourHero) {
-            try { ctx.filter = 'grayscale(1) brightness(0.38)'; } catch (_) {}
+            if (typeof IS_MOBILE_PERF !== 'undefined' && IS_MOBILE_PERF) {
+              ctx.globalAlpha = 0.34;
+            } else {
+              try { ctx.filter = 'grayscale(1) brightness(0.38)'; } catch (_) {}
+            }
           }
           popQueue = drawElementalRingArcs(hr, fx, fy, fw, fh, cx, cy, time);
           ctx.restore();
@@ -2695,7 +2703,11 @@
           const eggTargetY = cy + holeR * 0.42;
           ctx.save();
           if (isTourHero) {
-            try { ctx.filter = 'grayscale(1) brightness(0.38)'; } catch (_) {}
+            if (typeof IS_MOBILE_PERF !== 'undefined' && IS_MOBILE_PERF) {
+              ctx.globalAlpha = 0.34;
+            } else {
+              try { ctx.filter = 'grayscale(1) brightness(0.38)'; } catch (_) {}
+            }
           }
           popQueue = drawRelicElementBar(hr, cx, eggTargetY, wobbleX, time);
           ctx.restore();
@@ -5856,8 +5868,8 @@
         ctx.fillText('CAST DRAGON NOW', am.x + 14, am.y + 386);
         ctx.fillText('HERO COSTUMES (ROYAL PASS)', am.x + 14, am.y + 589);
 
-        const hasOwnedCos = Boolean(state.ownedCostumes && ((state.ownedCostumes.helaine && state.ownedCostumes.helaine.forest_guardian) || (state.ownedCostumes.ban && state.ownedCostumes.ban.prince)));
-        const hasEquippedCos = Boolean(state.equippedCostumes && (state.equippedCostumes.helaine === 'forest_guardian' || state.equippedCostumes.ban === 'prince'));
+        const hasOwnedCos = Boolean(state.ownedCostumes && ((state.ownedCostumes.helaine && (state.ownedCostumes.helaine.forest_guardian || state.ownedCostumes.helaine.mod_helaine || state.ownedCostumes.helaine.witch_helaine)) || (state.ownedCostumes.ban && (state.ownedCostumes.ban.chef_ban || state.ownedCostumes.ban.rider_ban || state.ownedCostumes.ban.prince))));
+        const hasEquippedCos = Boolean(state.equippedCostumes && (state.equippedCostumes.helaine === 'forest_guardian' || state.equippedCostumes.helaine === 'mod_helaine' || state.equippedCostumes.helaine === 'witch_helaine' || state.equippedCostumes.ban === 'chef_ban' || state.equippedCostumes.ban === 'rider_ban' || state.equippedCostumes.ban === 'prince'));
 
         for (const btn of am.btns) {
           const isInfActive = btn.id === 'toggle_inf' && state.unlimitedGold;
@@ -7428,7 +7440,7 @@
           ctx.restore();
         }
 
-        // Double gold-rimmed pill buttons matching reference image_52d7faf0.png faithfully in Cinzel
+        // Double gold-rimmed pill buttons matching reference image_52d7faf0.webp faithfully in Cinzel
         const bx = cx + padX;
         const bw = innerW;
         let nextY = sy + summaryBotGap;
@@ -7597,7 +7609,7 @@
         ctx.fillRect(gInner.x + gInner.w - 38, gInner.y, 38, gInner.h);
         ctx.restore();
 
-        // Dark emerald-black Cinzel text (faithful to image_52d7faf0.png)
+        // Dark emerald-black Cinzel text (faithful to image_52d7faf0.webp)
         ctx.textAlign = 'center';
         ctx.font = '900 16.5px "Cinzel", Georgia, serif';
         ctx.fillStyle = '#042617';

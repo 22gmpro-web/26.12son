@@ -783,6 +783,13 @@
       display: block;
     }
 
+    #heroOverlay .hero-art-frame.is-mod-helaine img,
+    #heroOverlay .hero-art-frame.is-witch-helaine img,
+    #heroOverlay .hero-art-frame.is-chef-ban img,
+    #heroOverlay .hero-art-frame.is-rider-ban img {
+      object-position: center center;
+    }
+
     .hero-portrait-lightbox {
       position: fixed;
       inset: 0;
@@ -791,7 +798,7 @@
       align-items: center;
       justify-content: center;
       padding: 18px;
-      background: rgba(4, 7, 16, 0.94);
+      background: radial-gradient(circle at 50% 48%, #2a5f94 0%, #183a5e 62%, #0f2640 100%);
       backdrop-filter: blur(8px);
       opacity: 0;
       pointer-events: none;
@@ -799,12 +806,36 @@
       cursor: zoom-out;
     }
 
+    .hero-portrait-lightbox[data-cos-theme="helaine_classic"] {
+      background: radial-gradient(circle at 50% 48%, #2a5f94 0%, #183a5e 62%, #0f2640 100%);
+    }
+
     .hero-portrait-lightbox[data-cos-theme="forest_guardian"] {
-      background: radial-gradient(circle at 50% 48%, rgba(16, 68, 52, 0.72) 0%, rgba(5, 16, 16, 0.95) 68%, rgba(3, 8, 10, 0.97) 100%);
+      background: radial-gradient(circle at 50% 48%, #296b45 0%, #19452c 62%, #102c1c 100%);
+    }
+
+    .hero-portrait-lightbox[data-cos-theme="mod_helaine"] {
+      background: radial-gradient(circle at 50% 48%, #9c623d 0%, #683e25 62%, #442716 100%);
+    }
+
+    .hero-portrait-lightbox[data-cos-theme="witch_helaine"] {
+      background: radial-gradient(circle at 50% 48%, #21576c 0%, #123344 62%, #0a1d28 100%);
+    }
+
+    .hero-portrait-lightbox[data-cos-theme="ban_classic"] {
+      background: radial-gradient(circle at 50% 48%, #946d25 0%, #5f4516 62%, #3d2b0c 100%);
+    }
+
+    .hero-portrait-lightbox[data-cos-theme="chef_ban"] {
+      background: radial-gradient(circle at 50% 48%, #7a4923 0%, #4a2a13 62%, #2b1709 100%);
+    }
+
+    .hero-portrait-lightbox[data-cos-theme="rider_ban"] {
+      background: radial-gradient(circle at 50% 48%, #635022 0%, #362c14 62%, #1a160c 100%);
     }
 
     .hero-portrait-lightbox[data-cos-theme="prince"] {
-      background: radial-gradient(circle at 50% 48%, rgba(84, 22, 24, 0.72) 0%, rgba(18, 7, 10, 0.95) 68%, rgba(8, 4, 7, 0.97) 100%);
+      background: radial-gradient(circle at 50% 48%, #8f2a2e 0%, #5a181c 62%, #3a0e11 100%);
     }
 
     .hero-portrait-lightbox.active {
@@ -815,10 +846,14 @@
     .hero-lightbox-stage {
       position: relative;
       container-type: inline-size;
-      width: min(calc(100vw - 36px), calc((100vh - 36px) * 0.74667), 460px);
-      aspect-ratio: 896 / 1200;
+      width: min(calc(100vw - 36px), calc((100vh - 36px) * 0.7391), 460px);
+      aspect-ratio: 847 / 1146;
       max-height: calc(100vh - 36px);
-      border-radius: 16px;
+      border-radius: 4px;
+      border: none;
+      overflow: hidden;
+      background: transparent;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.52);
       transform: scale(0.96);
       transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
     }
@@ -828,33 +863,87 @@
     }
 
     .hero-lightbox-img {
+      display: block;
       width: 100%;
       height: 100%;
       object-fit: cover;
+      border-radius: 4px;
+      border: none;
+      box-shadow: none;
+    }
+
+    .hero-lightbox-holo {
+      display: none;
+      position: absolute;
+      inset: -40%;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .hero-portrait-lightbox.active[data-cos-theme="prince"] .hero-lightbox-holo,
+    .hero-portrait-lightbox.active[data-cos-theme="mod_helaine"] .hero-lightbox-holo,
+    .hero-portrait-lightbox.active[data-cos-theme="rider_ban"] .hero-lightbox-holo {
       display: block;
-      border-radius: 16px;
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78), 0 0 0 1.5px rgba(255, 224, 130, 0.35);
+      background: linear-gradient(
+        118deg,
+        transparent 28%,
+        rgba(255, 255, 255, 0.08) 38%,
+        rgba(255, 235, 130, 0.52) 45%,
+        rgba(120, 240, 255, 0.42) 50%,
+        rgba(255, 138, 238, 0.38) 55%,
+        rgba(255, 255, 255, 0.1) 62%,
+        transparent 72%
+      );
+      mix-blend-mode: screen;
+      animation: rrHoloSweep 2.6s ease-in-out infinite;
     }
 
-    .hero-portrait-lightbox[data-cos-theme="forest_guardian"] .hero-lightbox-img {
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.82), 0 0 42px rgba(42, 214, 128, 0.26), 0 0 0 1.5px rgba(132, 238, 174, 0.44);
+    .hero-portrait-lightbox.active[data-cos-theme="witch_helaine"] .hero-lightbox-holo {
+      display: block;
+      background: linear-gradient(
+        118deg,
+        transparent 22%,
+        rgba(148, 86, 255, 0.14) 34%,
+        rgba(196, 128, 255, 0.54) 44%,
+        rgba(92, 244, 224, 0.52) 52%,
+        rgba(255, 232, 136, 0.38) 59%,
+        rgba(126, 200, 255, 0.12) 66%,
+        transparent 76%
+      );
+      mix-blend-mode: screen;
+      animation: rrHoloSweep 2.4s ease-in-out infinite;
     }
 
-    .hero-portrait-lightbox[data-cos-theme="prince"] .hero-lightbox-img {
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.82), 0 0 42px rgba(242, 72, 58, 0.28), 0 0 0 1.5px rgba(255, 168, 108, 0.44);
+    .hero-portrait-lightbox[data-cos-theme="forest_guardian"] .hero-lightbox-stage,
+    .hero-portrait-lightbox[data-cos-theme="chef_ban"] .hero-lightbox-stage,
+    .hero-portrait-lightbox[data-cos-theme="rider_ban"] .hero-lightbox-stage,
+    .hero-portrait-lightbox[data-cos-theme="prince"] .hero-lightbox-stage,
+    .hero-portrait-lightbox[data-cos-theme="mod_helaine"] .hero-lightbox-stage,
+    .hero-portrait-lightbox[data-cos-theme="witch_helaine"] .hero-lightbox-stage {
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.52);
+    }
+
+    .hero-portrait-lightbox[data-cos-theme="forest_guardian"] .hero-lightbox-img,
+    .hero-portrait-lightbox[data-cos-theme="chef_ban"] .hero-lightbox-img,
+    .hero-portrait-lightbox[data-cos-theme="rider_ban"] .hero-lightbox-img,
+    .hero-portrait-lightbox[data-cos-theme="prince"] .hero-lightbox-img,
+    .hero-portrait-lightbox[data-cos-theme="mod_helaine"] .hero-lightbox-img,
+    .hero-portrait-lightbox[data-cos-theme="witch_helaine"] .hero-lightbox-img {
+      box-shadow: none;
     }
 
     .hero-lightbox-nameplate {
       display: none;
       position: absolute;
-      left: 25.4%;
-      right: 25.4%;
-      top: 87.3%;
-      height: 6.2%;
+      left: 23%;
+      right: 23%;
+      top: 89.1%;
+      height: 6.9%;
       align-items: center;
       justify-content: center;
       pointer-events: none;
       user-select: none;
+      overflow: visible;
       z-index: 2;
     }
 
@@ -863,18 +952,51 @@
     }
 
     .hero-lightbox-nameplate > span {
+      position: relative;
+      display: inline-grid;
+      place-items: center;
       font-family: "Cinzel", Georgia, serif;
-      font-size: clamp(9.5px, var(--np-cqw, 3.6cqw), 26px);
-      font-weight: 900;
-      line-height: 1;
-      letter-spacing: 0.04em;
+      font-size: clamp(9.5px, var(--np-cqw, 5.4cqw), 40px);
+      font-weight: 700;
+      line-height: 1.25;
+      letter-spacing: 0.045em;
       white-space: nowrap;
-      padding: 0 2px;
-      background: linear-gradient(180deg, #fff6c9 0%, #f7d56e 48%, #c98f2e 100%);
+      overflow: visible;
+      text-rendering: geometricPrecision;
+      -webkit-font-smoothing: antialiased;
+    }
+    .hero-lightbox-nameplate > span .np-layer {
+      grid-area: 1 / 1;
+      display: inline-block;
+      padding: 0.24em 0.16em 0.20em;
+      overflow: visible;
+      font: inherit;
+      letter-spacing: inherit;
+      line-height: inherit;
+      white-space: nowrap;
+    }
+    /* Sampled directly from helaine_classic_full.webp baked HELAINE: delicate thin dark-bronze rim */
+    .hero-lightbox-nameplate > span .np-stroke {
+      color: #46311d;
+      -webkit-text-stroke: 0.038em #4e351e;
+      text-shadow:
+        0 0.04em 0 rgba(48, 30, 14, 0.72),
+        0 0.07em 0.13em rgba(0, 0, 0, 0.56);
+    }
+    .hero-portrait-lightbox[data-cos-theme="rider_ban"] .hero-lightbox-nameplate > span .np-stroke {
+      color: #4a2f12;
+      -webkit-text-stroke: 0.052em #4d3214;
+      text-shadow:
+        0 0.045em 0 rgba(44, 24, 6, 0.85),
+        0 0.08em 0.14em rgba(0, 0, 0, 0.62);
+    }
+    /* Sampled directly from helaine_classic_full.webp vertical stem RGB: #fff3d8 -> #ffe8b8 -> #f8d296 -> #f2c58b -> #d3a66f */
+    .hero-lightbox-nameplate > span .np-fill {
+      background: linear-gradient(180deg, #fff3d8 0%, #ffe8b8 28%, #f8d296 58%, #f2c58b 84%, #d3a66f 100%);
       -webkit-background-clip: text;
       background-clip: text;
       -webkit-text-fill-color: transparent;
-      filter: drop-shadow(0 1px 0 rgba(52, 24, 2, 0.96)) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.92));
+      filter: drop-shadow(0 -0.012em 0 rgba(255, 250, 232, 0.38));
     }
     .hero-lightbox-nameplate > span span[lang="en"] {
       display: inline;
@@ -1513,7 +1635,8 @@
       width: 24px;
       height: 24px;
       object-fit: contain;
-      mix-blend-mode: screen;
+      mix-blend-mode: normal;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.65));
       background: transparent;
     }
     .market-scroll-body {
@@ -2699,6 +2822,7 @@
 
     /* AAA Store Pack Details Modal (All Packs) */
     #packDetailOverlay {
+      z-index: 45;
       padding: max(10px, env(safe-area-inset-top, 0px)) 10px max(12px, env(safe-area-inset-bottom, 0px));
     }
     .pack-detail-panel {
@@ -2726,6 +2850,131 @@
     .pack-detail-panel.theme-noads {
       border-color: rgba(88, 232, 166, 0.82);
       box-shadow: 0 18px 46px rgba(0, 0, 0, 0.78), 0 0 26px rgba(48, 214, 146, 0.18);
+    }
+    .pack-detail-panel.theme-royalpass {
+      border-color: #d9ac56;
+      background: #1a070d;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.86), 0 0 32px rgba(196, 48, 62, 0.28), inset 0 0 0 1px rgba(255, 224, 148, 0.28);
+    }
+    .pack-detail-panel.theme-royalpass .pack-detail-hero {
+      background: radial-gradient(ellipse 95% 110% at 50% 0%, #6b1420 0%, #3d0a12 58%, #200509 100%);
+      border-bottom: 1.5px solid rgba(218, 174, 88, 0.56);
+    }
+    .pack-detail-panel.theme-royalpass .pack-detail-banner-img {
+      opacity: 0.24;
+      filter: saturate(1.15) contrast(1.08);
+    }
+    .pack-detail-panel.theme-royalpass .pack-detail-banner-scrim {
+      background: linear-gradient(180deg, rgba(64, 10, 18, 0.28) 0%, rgba(44, 6, 12, 0.68) 60%, rgba(26, 7, 13, 0.96) 100%);
+    }
+    .pack-detail-panel.theme-royalpass .pack-detail-emblem {
+      background: radial-gradient(circle at 50% 35%, rgba(128, 26, 34, 0.82), rgba(28, 6, 10, 0.94));
+      border-color: rgba(235, 190, 96, 0.85);
+      padding: 4px;
+    }
+    .pack-detail-panel.theme-royalpass .pack-detail-emblem img {
+      object-fit: contain;
+      transform: scale(1.04);
+      filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.72));
+    }
+    .pack-detail-panel.theme-royalpass .pack-detail-title {
+      background: linear-gradient(180deg, #fff7c8 0%, #f5c650 52%, #ba7a18 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.92));
+      font-size: clamp(15.5px, 4.7vw, 19px);
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .pack-detail-panel.theme-royalpass .pack-detail-tag {
+      color: #f4d68c;
+      white-space: nowrap;
+    }
+    .pack-detail-panel.theme-royalpass .pack-detail-sec-bar .shop-sec-label {
+      font-size: clamp(9.5px, 2.75vw, 10.8px);
+      white-space: nowrap;
+    }
+    .pack-detail-panel.theme-royalpass .pack-detail-items {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(224, 180, 92, 0.72) rgba(12, 6, 10, 0.25);
+      padding-right: 4px;
+    }
+    .pack-detail-panel.theme-royalpass .pack-detail-items::-webkit-scrollbar {
+      width: 4px;
+    }
+    .pack-detail-panel.theme-royalpass .pack-detail-items::-webkit-scrollbar-track {
+      background: rgba(12, 6, 10, 0.22);
+      border-radius: 999px;
+    }
+    .pack-detail-panel.theme-royalpass .pack-detail-items::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, #f2c866 0%, #a87424 100%);
+      border-radius: 999px;
+    }
+    .pack-detail-panel.theme-royalpass .pack-detail-body {
+      background: linear-gradient(180deg, #280910 0%, #14221a 68%, #0c261c 100%);
+    }
+    .pack-detail-panel.theme-royalpass .pack-detail-row {
+      background: linear-gradient(180deg, rgba(46, 14, 22, 0.9) 0%, rgba(24, 9, 14, 0.96) 100%);
+      border-color: rgba(224, 180, 92, 0.36);
+    }
+    .pack-detail-panel.theme-royalpass .pack-detail-row.is-gold-bonus {
+      background: linear-gradient(180deg, rgba(46, 14, 22, 0.9) 0%, rgba(24, 9, 14, 0.96) 100%);
+      border-color: rgba(224, 180, 92, 0.36);
+      box-shadow: none;
+    }
+    @keyframes rpHoloEmeraldShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    .pack-detail-panel.theme-royalpass .pack-detail-row.is-costume-bonus {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(
+        125deg,
+        #072e21 0%,
+        #0f5c41 24%,
+        #1ea674 44%,
+        #0d6b4c 62%,
+        #093c2a 82%,
+        #13805a 100%
+      );
+      background-size: 240% 240%;
+      animation: rpHoloEmeraldShift 6.5s ease-in-out infinite;
+      border: 1.5px solid rgba(114, 248, 192, 0.72);
+      box-shadow:
+        inset 0 1px 0 rgba(210, 255, 236, 0.42),
+        inset 0 -1px 0 rgba(6, 48, 34, 0.72),
+        0 4px 16px rgba(18, 196, 128, 0.28);
+    }
+    .pack-detail-panel.theme-royalpass .pack-detail-row.is-costume-bonus::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(
+        110deg,
+        rgba(255, 255, 255, 0) 20%,
+        rgba(148, 255, 224, 0.16) 44%,
+        rgba(182, 255, 238, 0.24) 50%,
+        rgba(104, 242, 192, 0.1) 56%,
+        rgba(255, 255, 255, 0) 80%
+      );
+      background-size: 220% 100%;
+      animation: rpHoloEmeraldShift 4.8s ease-in-out infinite;
+    }
+    .pack-detail-panel.theme-royalpass .pack-detail-row.is-costume-bonus > * {
+      position: relative;
+      z-index: 1;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .pack-detail-panel.theme-royalpass .pack-detail-row.is-costume-bonus,
+      .pack-detail-panel.theme-royalpass .pack-detail-row.is-costume-bonus::after {
+        animation: none !important;
+      }
     }
     .pack-detail-hero {
       position: relative;
@@ -2943,12 +3192,56 @@
       color: #ffe27c;
       font-weight: 800;
     }
+    .pack-detail-row .pdr-ico.is-costume {
+      border: 1.5px solid #f0c664;
+      background: #14080c;
+    }
+    .pack-detail-row .pdr-ico.is-costume img {
+      object-fit: cover;
+      object-position: 50% 18%;
+    }
+    .pack-detail-row .pdr-sub.is-costume {
+      color: #a8ffe0;
+      font-weight: 800;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+    }
+    .pack-detail-row .pdr-sub.is-costume-tag {
+      color: #e4fff3;
+      font-size: 9.8px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      opacity: 0.94;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
+    }
     .pack-detail-row .pdr-qty {
       font-size: 14px;
       font-weight: 900;
       color: #ffe27a;
       font-variant-numeric: tabular-nums;
       flex-shrink: 0;
+    }
+    .pack-detail-row .pdr-qty.is-tier-badge {
+      padding: 3px 7px;
+      border-radius: 6px;
+      font-size: 10px;
+      letter-spacing: 0.04em;
+      color: #2b1600;
+      background: linear-gradient(180deg, #fff0a8 0%, #e6b342 100%);
+      border: 1px solid #8c5c12;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
+    }
+    .pack-detail-note {
+      flex-shrink: 0;
+      margin-top: 2px;
+      padding: 6px 9px;
+      border-radius: 8px;
+      border: 1px solid rgba(72, 208, 144, 0.34);
+      background: rgba(14, 62, 42, 0.56);
+      color: rgba(212, 248, 228, 0.92);
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1.32;
+      text-align: center;
     }
     .pack-detail-price-box {
       flex-shrink: 0;

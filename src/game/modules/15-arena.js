@@ -183,7 +183,11 @@
             const pointsWin = Math.round((tierCfg.ptsMin + tierCfg.ptsMax) * 0.5);
             // Higher tiers frequently wear signature Royal Pass costumes so players see costumed rivals
             const wearsCostume = tierCfg.tier >= 3 || (tierCfg.tier === 2 && idx % 2 === 0) || (tierCfg.tier <= 1 && idx % 3 === 1);
-            const heroSkin = wearsCostume ? (hero === 'helaine' ? 'forest_guardian' : 'prince') : 'default';
+            const helSkins = ['forest_guardian', 'mod_helaine', 'witch_helaine'];
+            const banSkins = ['chef_ban', 'rider_ban', 'prince'];
+            const heroSkin = wearsCostume
+              ? (hero === 'helaine' ? helSkins[(idx + tierCfg.tier) % helSkins.length] : banSkins[(idx + tierCfg.tier) % banSkins.length])
+              : 'default';
             list.push({
               id,
               name,
@@ -533,6 +537,34 @@
           badgeColor: '#6ee7b7',
           theme: { label: 'ORMAN', bg1: '#052319', bg2: '#0f6a44', accent: '#6ee7b7', glow: 'rgba(110,231,183,0.72)', rim: '#d1fae5' }
         },
+        mod_helaine: {
+          label: 'MoD HELAINE',
+          art: './assets/game/arena/mod_helaine_sprite.webp',
+          elementOverride: null,
+          badgeColor: '#fde68a',
+          theme: { label: 'MASTER', bg1: '#24180d', bg2: '#8a5a2b', accent: '#fde68a', glow: 'rgba(253,230,138,0.75)', rim: '#fffbeb' }
+        },
+        witch_helaine: {
+          label: 'Cadı Helaine',
+          art: './assets/game/arena/witch_helaine_sprite.webp',
+          elementOverride: null,
+          badgeColor: '#67e8f9',
+          theme: { label: 'CADI', bg1: '#190b2e', bg2: '#4c1d95', accent: '#67e8f9', glow: 'rgba(103,232,249,0.72)', rim: '#ecfeff' }
+        },
+        chef_ban: {
+          label: 'Aşçı Ban',
+          art: './assets/game/arena/chef_ban_sprite.webp',
+          elementOverride: null,
+          badgeColor: '#fdba74',
+          theme: { label: 'ATEŞ', bg1: '#2b0d09', bg2: '#9a3412', accent: '#fb923c', glow: 'rgba(251,146,60,0.76)', rim: '#ffedd5' }
+        },
+        rider_ban: {
+          label: 'Süvari Ban',
+          art: './assets/game/arena/rider_ban_sprite.webp',
+          elementOverride: null,
+          badgeColor: '#fde047',
+          theme: { label: 'YILDIRIM', bg1: '#161b2e', bg2: '#854d0e', accent: '#fde047', glow: 'rgba(253,224,71,0.78)', rim: '#fef9c3' }
+        },
         prince: {
           label: 'Prens Ban',
           art: './assets/game/arena/ban_prince_sprite.webp',
@@ -565,8 +597,12 @@
         const urls = [
           './assets/game/arena/ban_sprite.webp',
           './assets/game/arena/ban_prince_sprite.webp',
+          './assets/game/arena/chef_ban_sprite.webp',
+          './assets/game/arena/rider_ban_sprite.webp',
           './assets/game/arena/helaine_sprite.webp',
           './assets/game/arena/helaine_forest_sprite.webp',
+          './assets/game/arena/mod_helaine_sprite.webp',
+          './assets/game/arena/witch_helaine_sprite.webp',
           './assets/game/bg/earth_bg.webp',
           './assets/game/bg/water_bg.webp',
           './assets/game/bg/fire_bg.webp',
@@ -794,7 +830,8 @@
             if (this.canvas) this.ctx = this.canvas.getContext('2d');
           }
           if (!this.canvas) return false;
-          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          const maxDpr = typeof MOBILE_MAX_DPR !== 'undefined' ? MOBILE_MAX_DPR : ((typeof IS_MOBILE_PERF !== 'undefined' && IS_MOBILE_PERF) ? 1.5 : 2);
+          const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
           const w = window.innerWidth;
           const h = window.innerHeight;
           if (this.canvas.width !== Math.round(w * dpr) || this.canvas.height !== Math.round(h * dpr)) {
@@ -828,7 +865,12 @@
           this.lastTs = performance.now();
           const tick = (now) => {
             if (!this.running) return;
-            const dt = Math.min(0.05, Math.max(0.001, (now - this.lastTs) / 1000));
+            const elapsedMs = now - this.lastTs;
+            if (typeof IS_MOBILE_PERF !== 'undefined' && IS_MOBILE_PERF && elapsedMs > 0 && elapsedMs < 15.2) {
+              this.rafId = requestAnimationFrame(tick);
+              return;
+            }
+            const dt = Math.min(0.05, Math.max(0.001, elapsedMs / 1000));
             this.lastTs = now;
             this.draw(dt);
             if (arenaState.active || this.fx.length || this.charges.length || this.particles.length) {
@@ -1760,7 +1802,8 @@
 
           const w = window.innerWidth;
           const h = window.innerHeight;
-          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          const maxDpr = typeof MOBILE_MAX_DPR !== 'undefined' ? MOBILE_MAX_DPR : ((typeof IS_MOBILE_PERF !== 'undefined' && IS_MOBILE_PERF) ? 1.5 : 2);
+          const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
           [backC, frontC].forEach((c, idx) => {
             if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
               c.width = Math.round(w * dpr);
@@ -3008,7 +3051,7 @@
           }
         }
         if (crestImg) {
-          crestImg.src = win ? './assets/game/arena/victory_crown.png?v=3' : './assets/game/arena/defeat_shield.png?v=2';
+          crestImg.src = win ? './assets/game/arena/victory_crown.webp?v=3' : './assets/game/arena/defeat_shield.webp?v=2';
         }
         if (title) title.textContent = win ? tacT.victoryTitle : tacT.defeatTitle;
         if (sub) sub.textContent = win ? tacT.victorySub(oppName) : tacT.defeatSub(oppName);
@@ -3036,8 +3079,19 @@
           rankLine.hidden = true;
           rankLine.textContent = '';
           const authApi = window.DragonsAuth;
-          if (authApi && authApi.getUser && authApi.getUser() && typeof authApi.recordWeeklyArenaResult === 'function') {
-            authApi.recordWeeklyArenaResult(win, state.selectedHero === 'ban' ? 'ban' : 'helaine', pointsReward).catch(() => {});
+          if (authApi && authApi.getUser && authApi.getUser()) {
+            const heroId = state.selectedHero === 'ban' ? 'ban' : 'helaine';
+            if (typeof authApi.recordWeeklyArenaResult === 'function') {
+              authApi.recordWeeklyArenaResult(win, heroId, pointsReward).catch(() => {});
+            }
+            if (typeof authApi.submitLeaderboardValidated === 'function') {
+              authApi.submitLeaderboardValidated(
+                'arena_score',
+                Math.max(0, Math.floor(Number(state.arenaPoints) || 0)),
+                heroId,
+                Math.max(0, Math.floor(Number(state.arenaMatchesToday) || 0))
+              ).catch(() => {});
+            }
           }
         }
         if (modal) modal.classList.add('active');

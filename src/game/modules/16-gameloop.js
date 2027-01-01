@@ -50,21 +50,51 @@
         }
       }
 
+      const LOOP_MIN_FRAME_MS = (typeof IS_MOBILE_PERF !== 'undefined' && IS_MOBILE_PERF) ? 15.2 : 0;
+      const LOOP_OPAQUE_MODALS = new Set([
+        'RANKING', 'ARENA', 'SETTINGS', 'SHOP', 'BAG', 'ALBUM', 'QUESTS',
+        'BADGES', 'HERO', 'BLOCK_PICKER', 'COSTUME_CRAFT', 'COSTUME_GIFT',
+        'PRIVACY', 'PROMO', 'DELETE_ACCOUNT', 'ADMIN'
+      ]);
+      let loopWasOccluded = false;
+
+      function isMainCanvasOccluded() {
+        try {
+          if (typeof state === 'undefined' || !state) return false;
+          if (state.screen && state.screen !== 'PLAYING') return true;
+          if (state.modal && LOOP_OPAQUE_MODALS.has(state.modal)) return true;
+        } catch (_) {}
+        return false;
+      }
+
       function loop(now) {
         rafId = 0;
         if (loopPaused || (typeof document !== 'undefined' && document.visibilityState === 'hidden')) {
           loopPaused = true;
           return;
         }
-        const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+        const elapsedMs = now - lastTime;
+        if (LOOP_MIN_FRAME_MS > 0 && elapsedMs < LOOP_MIN_FRAME_MS) {
+          if (!loopPaused) rafId = requestAnimationFrame(loop);
+          return;
+        }
+        const dt = Math.min(0.05, Math.max(0.001, elapsedMs / 1000));
         lastTime = now;
         try {
-          if (state.hitStopTimer > 0) {
-            state.hitStopTimer = Math.max(0, state.hitStopTimer - dt);
+          const occluded = isMainCanvasOccluded();
+          if (occluded) {
+            loopWasOccluded = true;
           } else {
-            update(dt);
+            if (state.hitStopTimer > 0) {
+              state.hitStopTimer = Math.max(0, state.hitStopTimer - dt);
+            } else {
+              update(dt);
+            }
+            if (loopWasOccluded) {
+              loopWasOccluded = false;
+            }
+            render();
           }
-          render();
           loopErrorCount = 0;
         } catch (err) {
           loopErrorCount++;

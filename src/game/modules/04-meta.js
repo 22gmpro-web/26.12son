@@ -54,7 +54,7 @@
       // 30-Tier Royal Pass using strictly real in-game items & costumes:
       // Free Track: Gold, Kabuk Güveci (berry), Leviathan Kuyruğu (steak), basic Summon
       // Royal Pass Track: High Gold, Astral İksir (elixir), Ejderha Yüreği İksiri (heart_elixir), Multi-Summon,
-      //                   Tier 15 Grand Reward: Orman Muhafızı Helaine, Tier 30 Grand Reward: Prince Ban
+      //                   Tier 15 Grand Reward: Orman Muhafızı Helaine, Tier 30 Grand Reward: Aşçı Ban
       const ROYAL_PASS_TIERS = [
         { tier: 1,  rarity: 'common',    free: { gold: 100 },                          royal: { gold: 350 } },
         { tier: 2,  rarity: 'common',    free: { foodId: 'berry', qty: 1 },            royal: { foodId: 'elixir', qty: 1 } },
@@ -85,7 +85,7 @@
         { tier: 27, rarity: 'rare',      free: { foodId: 'berry', qty: 5 },            royal: { foodId: 'elixir', qty: 3 } },
         { tier: 28, rarity: 'epic',      free: { foodId: 'steak', qty: 2 },            royal: { summons: 3 } },
         { tier: 29, rarity: 'epic',      free: { gold: 500 },                          royal: { summons: 3 } },
-        { tier: 30, rarity: 'legendary', milestone: true, free: { summons: 2 },        royal: { costumeId: 'ban_prince' } }
+        { tier: 30, rarity: 'legendary', milestone: true, free: { summons: 2 },        royal: { costumeId: 'ban_chef' } }
       ];
 
       // Pool for randomized monthly Season Missions (8 chosen deterministically per YYYY-MM)
@@ -236,11 +236,35 @@
       }
 
       function syncServerClock() {
-        if (typeof fetch !== 'function') return Promise.resolve(false);
+        const isNativeCap = (() => {
+          try {
+            return typeof window !== 'undefined' && (
+              (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()) ||
+              window.location?.protocol === 'capacitor:'
+            );
+          } catch (_) {
+            return false;
+          }
+        })();
+        if (isNativeCap || typeof fetch !== 'function') {
+          _serverClockSynced = true;
+          updateServerClockDOM();
+          return Promise.resolve(true);
+        }
         const reqStarted = Date.now();
         return fetch('/api/server-time', { cache: 'no-store' })
-          .then((r) => (r.ok ? r.json() : null))
+          .then((r) => {
+            const ct = r.headers.get('content-type') || '';
+            if (r.status === 404 || (r.ok && !ct.includes('application/json'))) {
+              // Static/serverless host without /api/server-time — fall back cleanly
+              _serverClockSynced = true;
+              updateServerClockDOM();
+              return { _fallback: true };
+            }
+            return r.ok && ct.includes('application/json') ? r.json() : null;
+          })
           .then((data) => {
+            if (data && data._fallback) return true;
             if (data && Number.isFinite(Number(data.nowMs))) {
               const rtt = Math.max(0, Date.now() - reqStarted);
               const serverNow = Number(data.nowMs) + Math.round(rtt * 0.5);

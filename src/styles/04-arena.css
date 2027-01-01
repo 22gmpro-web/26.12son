@@ -3852,3 +3852,68 @@
       gap: 7px;
     }
     .arena-launch-btn:active { transform: scale(0.97); }
+
+    /* Universal Mobile / Touch WebView GPU Performance: smooth 60 FPS on ALL Android & iOS devices */
+    @keyframes arenaLegendHoverMobile {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50%      { transform: translateY(-10px) rotate(1.4deg); }
+    }
+    @keyframes arenaLegendHoverEnemyMobile {
+      0%, 100% { transform: scaleX(-1) translateY(0px) rotate(0deg); }
+      50%      { transform: scaleX(-1) translateY(-10px) rotate(1.4deg); }
+    }
+    @keyframes rpGemPulseMobile {
+      0%, 100% { transform: scale(0.92); opacity: 0.85; }
+      50%      { transform: scale(1.16); opacity: 1; }
+    }
+
+    @media (pointer: coarse) {
+      *, *::before, *::after {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+      }
+      button, [role="button"], .ui-btn, .rank-tab {
+        touch-action: manipulation;
+      }
+      #gameCanvas, #titleFxCanvas, #arenaVfxCanvas {
+        transform: translateZ(0);
+        will-change: transform;
+      }
+      .fantasy-backdrop {
+        background: rgba(4, 7, 18, 0.94);
+      }
+      .intro-summon-overlay {
+        background: radial-gradient(circle at 50% 44%, rgba(28, 56, 94, 0.78), rgba(4, 7, 18, 0.95));
+      }
+      .shard-gift-overlay {
+        background: rgba(4, 6, 16, 0.92);
+      }
+      /* Eliminate heavy GPU blur overdraw on mobile WebViews */
+      .dq-orb,
+      .avi-dragon-aura,
+      .loading-splash-bg {
+        filter: none !important;
+      }
+      .dq-orb {
+        mix-blend-mode: normal !important;
+        opacity: 0.28 !important;
+      }
+      .avi-dragon-aura {
+        opacity: 0.38;
+      }
+      .loading-splash-bg {
+        opacity: 0.22;
+      }
+      /* Keep float motion crisp without recomputing 3-pass drop-shadow blurs every frame */
+      .aunit.evo-legend .aunit-sprite {
+        filter: drop-shadow(0 0 10px rgba(255, 206, 62, 0.72)) saturate(1.12) brightness(1.06) !important;
+        animation-name: arenaLegendHoverMobile !important;
+      }
+      .aunit.enemy.evo-legend .aunit-sprite {
+        animation-name: arenaLegendHoverEnemyMobile !important;
+      }
+      .rp-card-state.is-ready-dot {
+        animation-name: rpGemPulseMobile !important;
+      }
+    }
+

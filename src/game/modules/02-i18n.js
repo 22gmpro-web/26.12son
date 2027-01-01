@@ -2,7 +2,7 @@
         helaine: {
           id: 'helaine',
           name: 'Helaine',
-          cardImg: './assets/aistudio/image_7b53d465_799dc321.jpg',
+          cardImg: './assets/game/costumes/helaine_classic_full.webp?v=1',
           eggImg: './assets/game/helaine_holding_egg.webp',
           accent: '#59d7ff',
           ring: '#7ce6ff',
@@ -15,7 +15,7 @@
         ban: {
           id: 'ban',
           name: 'Ban',
-          cardImg: './assets/aistudio/image_76bca4_42b6dc27.jpg',
+          cardImg: './assets/game/costumes/ban_classic_full.webp?v=1',
           eggImg: './assets/game/ban_holding_egg.webp',
           accent: '#ffd859',
           ring: '#ffe47a',
@@ -35,8 +35,8 @@
             isDefault: true,
             rarity: 'classic',
             eggImg: './assets/game/helaine_holding_egg.webp',
-            cardImg: './assets/aistudio/image_7b53d465_799dc321.jpg',
-            showcaseImg: './assets/aistudio/image_7b53d465_799dc321.jpg',
+            cardImg: './assets/game/costumes/helaine_classic_full.webp?v=1',
+            showcaseImg: './assets/game/costumes/helaine_classic_full.webp?v=1',
             avatarImg: './assets/game/helaine_holding_egg.webp',
             atkPct: 0,
             defPct: 0,
@@ -49,14 +49,50 @@
             isDefault: false,
             rarity: 'royal',
             unlockSource: 'royal_pass_15',
+            hasBakedNameplate: false,
             eggImg: './assets/game/costumes/helaine_forest_egg.webp',
             cardImg: './assets/game/costumes/helaine_forest_card.webp?v=3',
-            showcaseImg: './assets/game/costumes/helaine_forest_full.webp?v=5',
+            showcaseImg: './assets/game/costumes/helaine_forest_full.webp?v=11',
             avatarImg: './assets/game/costumes/helaine_forest_avatar.webp?v=3',
             atkPct: 0.05,
             defPct: 0.05,
             handsFgKey: 'helaine_forest',
             eggBox: { ew: 138, eh: 162, topY: 279, handsX: 175, handsY: 270, handsW: 162, handsH: 175 }
+          },
+          {
+            id: 'mod_helaine',
+            heroId: 'helaine',
+            isDefault: false,
+            rarity: 'master',
+            unlockSource: 'hero_level_100',
+            hasBakedNameplate: true,
+            eggImg: './assets/game/costumes/mod_helaine_egg.webp?v=1',
+            cardImg: './assets/game/costumes/mod_helaine_avatar.webp?v=1',
+            showcaseImg: './assets/game/costumes/mod_helaine_full.webp?v=4',
+            avatarImg: './assets/game/costumes/mod_helaine_avatar.webp?v=1',
+            atkPct: 0.10,
+            defPct: 0.10,
+            handsFgKey: 'helaine_mod',
+            eggBox: { ew: 136, eh: 165, topY: 284, handsX: 175, handsY: 270, handsW: 162, handsH: 175 }
+          },
+          {
+            id: 'witch_helaine',
+            heroId: 'helaine',
+            isDefault: false,
+            rarity: 'epic',
+            unlockSource: 'costume_shards_50',
+            shardCost: 50,
+            hasBakedNameplate: false,
+            hasHolo: true,
+            eggImg: './assets/game/costumes/witch_helaine_egg.webp?v=1',
+            cardImg: './assets/game/costumes/witch_helaine_avatar.webp?v=1',
+            showcaseImg: './assets/game/costumes/witch_helaine_full.webp?v=4',
+            avatarImg: './assets/game/costumes/witch_helaine_avatar.webp?v=1',
+            atkPct: 0.10,
+            defPct: 0.10,
+            hpPct: 0.10,
+            handsFgKey: 'helaine_witch',
+            eggBox: { ew: 136, eh: 164, topY: 283, handsX: 175, handsY: 270, handsW: 162, handsH: 175 }
           }
         ],
         ban: [
@@ -66,28 +102,63 @@
             isDefault: true,
             rarity: 'classic',
             eggImg: './assets/game/ban_holding_egg.webp',
-            cardImg: './assets/aistudio/image_76bca4_42b6dc27.jpg',
-            showcaseImg: './assets/aistudio/image_76bca4_42b6dc27.jpg',
+            cardImg: './assets/game/costumes/ban_classic_full.webp?v=1',
+            showcaseImg: './assets/game/costumes/ban_classic_full.webp?v=1',
             avatarImg: './assets/game/ban_holding_egg.webp',
             atkPct: 0,
             defPct: 0,
             handsFgKey: 'ban',
-            eggBox: { ew: 136.8, eh: 154.6, topY: 287, handsX: 175, handsY: 270, handsW: 162, handsH: 175 }
+            eggBox: { ew: 134, eh: 150, topY: 287, handsX: 175, handsY: 270, handsW: 162, handsH: 175 }
+          },
+          {
+            id: 'chef_ban',
+            heroId: 'ban',
+            isDefault: false,
+            rarity: 'royal',
+            unlockSource: 'royal_pass_30',
+            hasBakedNameplate: false,
+            hasHolo: false,
+            eggImg: './assets/game/costumes/chef_ban_egg.webp?v=1',
+            cardImg: './assets/game/costumes/chef_ban_avatar.webp?v=1',
+            showcaseImg: './assets/game/costumes/chef_ban_full.webp?v=3',
+            avatarImg: './assets/game/costumes/chef_ban_avatar.webp?v=1',
+            atkPct: 0.05,
+            defPct: 0.05,
+            handsFgKey: 'ban_chef',
+            eggBox: { ew: 130, eh: 146, topY: 290, handsX: 175, handsY: 270, handsW: 162, handsH: 175 }
+          },
+          {
+            id: 'rider_ban',
+            heroId: 'ban',
+            isDefault: false,
+            rarity: 'master',
+            unlockSource: 'hero_level_100',
+            hasBakedNameplate: false,
+            eggImg: './assets/game/costumes/rider_ban_egg.webp?v=1',
+            cardImg: './assets/game/costumes/rider_ban_avatar.webp?v=1',
+            showcaseImg: './assets/game/costumes/rider_ban_full.webp?v=2',
+            avatarImg: './assets/game/costumes/rider_ban_avatar.webp?v=1',
+            atkPct: 0.10,
+            defPct: 0.10,
+            handsFgKey: 'ban_rider',
+            eggBox: { ew: 136, eh: 146, topY: 286, handsX: 175, handsY: 270, handsW: 162, handsH: 175 }
           },
           {
             id: 'prince',
             heroId: 'ban',
             isDefault: false,
-            rarity: 'royal',
-            unlockSource: 'royal_pass_30',
+            rarity: 'epic',
+            unlockSource: 'costume_shards_50',
+            shardCost: 50,
+            hasHolo: true,
             eggImg: './assets/game/costumes/ban_prince_egg.webp',
             cardImg: './assets/game/costumes/ban_prince_card.webp?v=3',
-            showcaseImg: './assets/game/costumes/ban_prince_full.webp?v=4',
+            showcaseImg: './assets/game/costumes/ban_prince_full.webp?v=5',
             avatarImg: './assets/game/costumes/ban_prince_avatar.webp?v=3',
             atkPct: 0.05,
             defPct: 0.05,
             handsFgKey: 'ban_prince',
-            eggBox: { ew: 136, eh: 150, topY: 325, handsX: 175, handsY: 312, handsW: 162, handsH: 175 }
+            eggBox: { ew: 128, eh: 146, topY: 330, handsX: 175, handsY: 312, handsW: 162, handsH: 175 }
           }
         ]
       };
@@ -96,9 +167,39 @@
         return HERO_COSTUMES[heroId === 'ban' ? 'ban' : 'helaine'] || HERO_COSTUMES.helaine;
       }
 
+      function getHeroSavedLevel(heroId) {
+        const h = heroId === 'ban' ? 'ban' : 'helaine';
+        const cur = (typeof state !== 'undefined' && state && state.selectedHero === h) ? (Number(state.heroLevel) || 1) : 1;
+        const prog = (typeof state !== 'undefined' && state && state.heroProgress && state.heroProgress[h]) ? (Number(state.heroProgress[h].level) || 1) : 1;
+        const maxL = (typeof state !== 'undefined' && state && state.stats && state.stats.heroMaxLevels) ? (Number(state.stats.heroMaxLevels[h]) || 1) : 1;
+        return Math.max(1, cur, prog, maxL);
+      }
+
       function isHeroCostumeOwned(heroId, costumeId) {
         if (!costumeId || costumeId === 'default') return true;
         const h = heroId === 'ban' ? 'ban' : 'helaine';
+        if (h === 'helaine' && costumeId === 'mod_helaine') {
+          if (getHeroSavedLevel('helaine') >= 100) return true;
+          return Boolean(
+            typeof state !== 'undefined' &&
+            state &&
+            state.adminUnlocked &&
+            state.ownedCostumes &&
+            state.ownedCostumes.helaine &&
+            state.ownedCostumes.helaine.mod_helaine
+          );
+        }
+        if (h === 'ban' && costumeId === 'rider_ban') {
+          if (getHeroSavedLevel('ban') >= 100) return true;
+          return Boolean(
+            typeof state !== 'undefined' &&
+            state &&
+            state.adminUnlocked &&
+            state.ownedCostumes &&
+            state.ownedCostumes.ban &&
+            state.ownedCostumes.ban.rider_ban
+          );
+        }
         if (typeof state === 'undefined' || !state || !state.ownedCostumes) return false;
         const bucket = state.ownedCostumes[h];
         return Boolean(bucket && bucket[costumeId]);
@@ -136,7 +237,8 @@
         return {
           costumeId: cos ? cos.id : 'default',
           atkPct: cos && cos.atkPct > 0 ? cos.atkPct : 0,
-          defPct: cos && cos.defPct > 0 ? cos.defPct : 0
+          defPct: cos && cos.defPct > 0 ? cos.defPct : 0,
+          hpPct: cos && cos.hpPct > 0 ? cos.hpPct : 0
         };
       }
 
@@ -612,7 +714,7 @@
           seasonTierLabel: (lvl) => `TIER ${lvl}`,
           seasonFreeCol: 'FREE PASS',
           seasonRoyalCol: 'ROYAL PASS',
-          seasonUpgradeBtn: 'ROYAL PASS · 149.99 TL',
+          seasonUpgradeBtn: 'ROYAL PASS · 299.99 TL',
           seasonUpgradeSoon: 'SOON',
           seasonUpgradeNote: 'Google Play Store billing is not connected yet. Free track is fully active!',
           seasonRoyalActive: 'PASS ACTIVE',
@@ -632,27 +734,45 @@
           seasonWord: 'SEASON',
           seasonBuyBtn: 'BUY PASS',
           seasonTimeLeft: (d) => `Time Left: ${d}d`,
+          packRoyalPassTitle: 'ROYAL PASS',
+          packRoyalPassTag: (s, d) => `Season ${s} · ${d}d Left`,
+          packRoyalPassDesc: '2 Permanent Epic Costumes, gold, dragon summons & elixirs — unlock all 30 Royal rewards. Already reached tiers unlock instantly!',
+          packRoyalPassContentsTitle: 'ALL ROYAL PASS REWARDS',
+          packRoyalPassActiveBtn: 'PASS ACTIVE',
+          packRoyalPassCostumeBonus: '+5% ATK · +5% DEF',
+          packRoyalPassCostumeTag: 'Permanent Epic Costume',
+          packRoyalPassTierBadge: (lvl) => `LV ${lvl}`,
+          packRoyalPassGoldSub: 'Total across all 30 tiers',
+          packRoyalPassSummonSub: 'Total across all 30 tiers',
+          packRoyalPassInstantNote: 'One-time purchase for this season. Reached rewards unlock immediately!',
           costumeBadgeWord: 'SKIN',
           costumeSectionTitle: 'COSTUMES',
           costumeNonStackNote: 'Only the equipped costume bonus is active (non-stacking).',
           costumeClassicTag: 'CLASSIC',
           costumeRoyalTag: 'ROYAL PASS',
+          costumeMasterTag: 'LV. 100',
           costumeEquipBtn: 'EQUIP',
           costumeEquippedBtn: 'EQUIPPED',
           costumeLockedBtn: 'TIER 30 LOCKED',
           costumeLockedBtn15: 'ROYAL PASS LEVEL 15',
-          costumeStatBadge: (a, d) => `+${a}% ATK · +${d}% DEF`,
+          costumeLockedBtn100: 'LEVEL 100 ONLY',
+          costumeEpicTag: '50 SHARDS',
+          costumeShardUnlockBtn: (cost) => `UNLOCK · ${cost}`,
+          costumeShardLockedBtn: (cur, cost) => `${cur}/${cost} SHARDS`,
+          costumeShardLockedToast: (cur, cost) => `Requires ${cost} Costume Shards (${cur}/${cost})!`,
+          costumeStatBadge: (a, d, h) => h > 0 ? `+${a}% ATK · +${d}% DEF · +${h}% HP` : `+${a}% ATK · +${d}% DEF`,
           costumeNoBonus: 'Base Look',
-          costumeLockedToast: 'Claim Guardian Helaine at Tier 15 & Prince Ban at Tier 30!',
+          costumeLockedToast: 'Claim Guardian Helaine at Tier 15 & Chef Ban at Tier 30!',
+          costumeLocked100Toast: (lvl) => `Only unlocks when Helaine reaches Level 100 (${lvl}/100)!`,
           costumeEquippedToast: (n) => `${n} equipped!`,
           costumeRevealKicker: 'ROYAL PASS · TIER 30',
           costumeRevealTitle: 'SIGNATURE COSTUMES UNLOCKED!',
-          costumeRevealSub: 'Guardian Helaine & Prince Ban (+5% ATK · +5% DEF)',
+          costumeRevealSub: 'Guardian Helaine & Chef Ban (+5% ATK · +5% DEF)',
           costumeBundleTag: '2 SKINS',
           costumeAdminUnlock: 'UNLOCK SKINS',
           costumeNames: {
-            helaine: { default: 'Helaine', forest_guardian: 'Guardian Helaine' },
-            ban: { default: 'Ban', prince: 'Prince Ban' }
+            helaine: { default: 'Helaine', forest_guardian: 'Guardian Helaine', mod_helaine: 'MoD HELAINE', witch_helaine: 'Witch Helaine' },
+            ban: { default: 'Ban', chef_ban: 'Chef Ban', rider_ban: 'Rider Ban', prince: 'Prince Ban' }
           },
           seasonMissionLabel: (m, t) => {
             if (m.type === 'blocks') return `Place ${fmtNum(m.target)} Blocks`;
@@ -669,7 +789,7 @@
           badgeClaimedBtn: 'DONE',
           badgeLockedBtn: 'LOCKED',
           badgeMasterBtn: 'MAX ★',
-          badgesTitle: 'SANCTUARY BADGES',
+          badgesTitle: 'ACHIEVEMENTS',
           badgeTierLabels: ['BRONZE', 'SILVER', 'GOLD', 'DIAMOND', 'SHINING DIAMOND'],
           badgeCatNames: {
             blocks: 'Block Breaker',
@@ -1185,7 +1305,7 @@
           seasonTierLabel: (lvl) => `SVY ${lvl}`,
           seasonFreeCol: 'ÜCRETSİZ',
           seasonRoyalCol: 'SEZON BİLETİ',
-          seasonUpgradeBtn: 'SEZON BİLETİ · 149,99 ₺',
+          seasonUpgradeBtn: 'SEZON BİLETİ · 299,99 ₺',
           seasonUpgradeSoon: 'YAKINDA',
           seasonUpgradeNote: 'Google Play Store ödemesi henüz bağlı değil. Ücretsiz sürüm tamamen aktif!',
           seasonRoyalActive: 'BİLET AKTİF',
@@ -1205,27 +1325,45 @@
           seasonWord: 'SEZON',
           seasonBuyBtn: 'BİLET AL',
           seasonTimeLeft: (d) => `Kalan Süre: ${d} Gün`,
+          packRoyalPassTitle: 'SEZON BİLETİ',
+          packRoyalPassTag: (s, d) => `Sezon ${s} · ${d} Gün Kaldı`,
+          packRoyalPassDesc: '2 Kalıcı Destansı Kostüm, altın, ejderha çağrısı ve iksirler dahil 30 seviyenin tüm Sezon ödüllerini aç. Ulaştığın seviyeler anında açılır!',
+          packRoyalPassContentsTitle: 'TÜM SEZON BİLETİ ÖDÜLLERİ',
+          packRoyalPassActiveBtn: 'BİLET AKTİF',
+          packRoyalPassCostumeBonus: '+%5 ATK · +%5 DEF',
+          packRoyalPassCostumeTag: 'Kalıcı Destansı Kostüm',
+          packRoyalPassTierBadge: (lvl) => `SVY ${lvl}`,
+          packRoyalPassGoldSub: '30 seviye boyunca toplam',
+          packRoyalPassSummonSub: '30 seviye boyunca toplam',
+          packRoyalPassInstantNote: 'Bu sezon için tek seferlik satın alım. Ulaştığın ödüller anında alınabilir!',
           costumeBadgeWord: 'KOSTÜM',
           costumeSectionTitle: 'KOSTÜMLER',
           costumeNonStackNote: 'Sadece o an giyili kostümün bonusu aktiftir (birikmez).',
           costumeClassicTag: 'KLASİK',
           costumeRoyalTag: 'SEZON BİLETİ',
+          costumeMasterTag: 'SVY 100',
           costumeEquipBtn: 'KUŞAN',
           costumeEquippedBtn: 'KUŞANILDI',
           costumeLockedBtn: 'SVY 30 KİLİTLİ',
           costumeLockedBtn15: 'SEZON BİLETİ 15. SEVİYE',
-          costumeStatBadge: (a, d) => `+%${a} ATK · +%${d} DEF`,
+          costumeLockedBtn100: 'SADECE LV. 100',
+          costumeEpicTag: '50 PARÇA',
+          costumeShardUnlockBtn: (cost) => `${cost} PARÇA İLE AÇ`,
+          costumeShardLockedBtn: (cur, cost) => `${cur}/${cost} PARÇA`,
+          costumeShardLockedToast: (cur, cost) => `Sadece ${cost} Kostüm Parçası ile açılır (${cur}/${cost})!`,
+          costumeStatBadge: (a, d, h) => h > 0 ? `+%${a} ATK · +%${d} DEF · +%${h} HP` : `+%${a} ATK · +%${d} DEF`,
           costumeNoBonus: 'Temel Görünüm',
-          costumeLockedToast: 'Sezon Bileti’nde Seviye 15 (Helaine) ve Seviye 30 (Prens Ban) ödüllerinden açılır!',
+          costumeLockedToast: 'Sezon Bileti’nde Seviye 15 (Helaine) ve Seviye 30 (Aşçı Ban) ödüllerinden açılır!',
+          costumeLocked100Toast: (lvl) => `Sadece Helaine 100. seviyeye ulaştığında açılır (${lvl}/100)!`,
           costumeEquippedToast: (n) => `${n} kuşanıldı!`,
           costumeRevealKicker: 'SEZON BİLETİ · SEVİYE 30',
           costumeRevealTitle: 'İMZA KOSTÜMLER AÇILDI!',
-          costumeRevealSub: 'Muhafız Helaine ve Prens Ban (+%5 ATK · +%5 DEF)',
+          costumeRevealSub: 'Muhafız Helaine ve Aşçı Ban (+%5 ATK · +%5 DEF)',
           costumeBundleTag: '2 KOSTÜM',
           costumeAdminUnlock: 'KOSTÜM AÇ',
           costumeNames: {
-            helaine: { default: 'Helaine', forest_guardian: 'Muhafız Helaine' },
-            ban: { default: 'Ban', prince: 'Prens Ban' }
+            helaine: { default: 'Helaine', forest_guardian: 'Muhafız Helaine', mod_helaine: 'MoD HELAINE', witch_helaine: 'Cadı Helaine' },
+            ban: { default: 'Ban', chef_ban: 'Aşçı Ban', rider_ban: 'Süvari Ban', prince: 'Prens Ban' }
           },
           seasonMissionLabel: (m, t) => {
             if (m.type === 'blocks') return `${fmtNum(m.target)} Blok Yerleştir`;
@@ -1242,7 +1380,7 @@
           badgeClaimedBtn: 'ALINDI',
           badgeLockedBtn: 'DEVAM',
           badgeMasterBtn: 'ZİRVE ★',
-          badgesTitle: 'TAPINAK ROZETLERİ',
+          badgesTitle: 'BAŞARIMLAR',
           badgeTierLabels: ['BRONZ', 'GÜMÜŞ', 'ALTIN', 'ELMAS', 'PARILTILI ELMAS'],
           badgeCatNames: {
             blocks: 'Blok Kırıcı',
@@ -1758,7 +1896,7 @@
           seasonTierLabel: (lvl) => `STUFE ${lvl}`,
           seasonFreeCol: 'GRATIS',
           seasonRoyalCol: 'SAISONPASS',
-          seasonUpgradeBtn: 'SAISONPASS · 149,99 TL',
+          seasonUpgradeBtn: 'SAISONPASS · 299,99 TL',
           seasonUpgradeSoon: 'BALD',
           seasonUpgradeNote: 'Google Play-Zahlung noch nicht verbunden. Gratis-Pfad ist aktiv!',
           seasonRoyalActive: 'PASS AKTIV',
@@ -1778,27 +1916,45 @@
           seasonWord: 'SAISON',
           seasonBuyBtn: 'PASS KAUFEN',
           seasonTimeLeft: (d) => `Verbleibend: ${d} Tg.`,
+          packRoyalPassTitle: 'SAISONPASS',
+          packRoyalPassTag: (s, d) => `Saison ${s} · ${d} Tg. übrig`,
+          packRoyalPassDesc: '2 dauerhafte epische Kostüme, Gold, Beschwörungen & Elixiere — alle 30 Saison-Belohnungen freischalten. Erreichte Stufen sofort!',
+          packRoyalPassContentsTitle: 'SAISONPASS-BELOHNUNGEN',
+          packRoyalPassActiveBtn: 'PASS AKTIV',
+          packRoyalPassCostumeBonus: '+5% ATK · +5% DEF',
+          packRoyalPassCostumeTag: 'Dauerhaftes Episches Kostüm',
+          packRoyalPassTierBadge: (lvl) => `ST ${lvl}`,
+          packRoyalPassGoldSub: 'Gesamt über alle 30 Stufen',
+          packRoyalPassSummonSub: 'Gesamt über alle 30 Stufen',
+          packRoyalPassInstantNote: 'Einmaliger Kauf für diese Saison. Erreichte Belohnungen sofort verfügbar!',
           costumeBadgeWord: 'SKIN',
           costumeSectionTitle: 'KOSTÜME',
           costumeNonStackNote: 'Nur der ausgerüstete Kostüm-Bonus ist aktiv (nicht stapelbar).',
           costumeClassicTag: 'KLASSISCH',
           costumeRoyalTag: 'SAISONPASS',
+          costumeMasterTag: 'ST. 100',
           costumeEquipBtn: 'AUSRÜSTEN',
           costumeEquippedBtn: 'AKTIV',
           costumeLockedBtn: 'STUFE 30',
           costumeLockedBtn15: 'SAISONPASS STUFE 15',
-          costumeStatBadge: (a, d) => `+${a}% ATK · +${d}% DEF`,
+          costumeLockedBtn100: 'NUR STUFE 100',
+          costumeEpicTag: '50 SPLITTER',
+          costumeShardUnlockBtn: (cost) => `FREISCHALTEN · ${cost}`,
+          costumeShardLockedBtn: (cur, cost) => `${cur}/${cost} SPLITTER`,
+          costumeShardLockedToast: (cur, cost) => `Nur mit ${cost} Kostüm-Splittern freischaltbar (${cur}/${cost})!`,
+          costumeStatBadge: (a, d, h) => h > 0 ? `+${a}% ATK · +${d}% DEF · +${h}% HP` : `+${a}% ATK · +${d}% DEF`,
           costumeNoBonus: 'Standard-Look',
-          costumeLockedToast: 'Im Saisonpass auf Stufe 15 (Helaine) & Stufe 30 (Prinz Ban) abholbar!',
+          costumeLockedToast: 'Im Saisonpass auf Stufe 15 (Helaine) & Stufe 30 (Koch Ban) abholbar!',
+          costumeLocked100Toast: (lvl) => `Nur freigeschaltet, wenn Helaine Stufe 100 erreicht (${lvl}/100)!`,
           costumeEquippedToast: (n) => `${n} ausgerüstet!`,
           costumeRevealKicker: 'SAISONPASS · STUFE 30',
           costumeRevealTitle: 'SIGNATUR-KOSTÜME FREIGESCHALTET!',
-          costumeRevealSub: 'Wächterin Helaine & Prinz Ban (+5% ATK · +5% DEF)',
+          costumeRevealSub: 'Wächterin Helaine & Koch Ban (+5% ATK · +5% DEF)',
           costumeBundleTag: '2 SKINS',
           costumeAdminUnlock: 'SKINS FREI',
           costumeNames: {
-            helaine: { default: 'Helaine', forest_guardian: 'Wächterin Helaine' },
-            ban: { default: 'Ban', prince: 'Prinz Ban' }
+            helaine: { default: 'Helaine', forest_guardian: 'Wächterin Helaine', mod_helaine: 'MoD HELAINE', witch_helaine: 'Hexe Helaine' },
+            ban: { default: 'Ban', chef_ban: 'Koch Ban', rider_ban: 'Reiter Ban', prince: 'Prinz Ban' }
           },
           seasonMissionLabel: (m, t) => {
             if (m.type === 'blocks') return `${fmtNum(m.target)} Blöcke setzen`;
@@ -1815,7 +1971,7 @@
           badgeClaimedBtn: 'FERTIG',
           badgeLockedBtn: 'AKTIV',
           badgeMasterBtn: 'MAX ★',
-          badgesTitle: 'HEILIGTUM-ORDEN',
+          badgesTitle: 'ERFOLGE',
           badgeTierLabels: ['BRONZE', 'SILBER', 'GOLD', 'DIAMANT', 'BRILLANT'],
           badgeCatNames: {
             blocks: 'Blockbrecher',
@@ -2331,7 +2487,7 @@
           seasonTierLabel: (lvl) => `PALIER ${lvl}`,
           seasonFreeCol: 'GRATUIT',
           seasonRoyalCol: 'PASS SAISON',
-          seasonUpgradeBtn: 'PASS SAISON · 149,99 TL',
+          seasonUpgradeBtn: 'PASS SAISON · 299,99 TL',
           seasonUpgradeSoon: 'BIENTÔT',
           seasonUpgradeNote: 'Facturation Google Play non connectée. La voie gratuite est active !',
           seasonRoyalActive: 'PASS ACTIF',
@@ -2351,27 +2507,45 @@
           seasonWord: 'SAISON',
           seasonBuyBtn: 'ACHETER PASS',
           seasonTimeLeft: (d) => `Restant : ${d} j`,
+          packRoyalPassTitle: 'PASS SAISON',
+          packRoyalPassTag: (s, d) => `Saison ${s} · ${d} j restants`,
+          packRoyalPassDesc: '2 costumes épiques permanents, or, invocations et élixirs : débloquez les 30 récompenses de saison. Paliers atteints débloqués aussitôt !',
+          packRoyalPassContentsTitle: 'RÉCOMPENSES DU PASS',
+          packRoyalPassActiveBtn: 'PASS ACTIF',
+          packRoyalPassCostumeBonus: '+5% ATK · +5% DEF',
+          packRoyalPassCostumeTag: 'Costume Épique Permanent',
+          packRoyalPassTierBadge: (lvl) => `NV ${lvl}`,
+          packRoyalPassGoldSub: 'Total sur les 30 paliers',
+          packRoyalPassSummonSub: 'Total sur les 30 paliers',
+          packRoyalPassInstantNote: 'Achat unique pour cette saison. Les paliers atteints sont débloqués immédiatement !',
           costumeBadgeWord: 'TENUE',
           costumeSectionTitle: 'COSTUMES',
           costumeNonStackNote: 'Seul le bonus du costume équipé est actif (non cumulable).',
           costumeClassicTag: 'CLASSIQUE',
           costumeRoyalTag: 'PASS SAISON',
+          costumeMasterTag: 'NIV. 100',
           costumeEquipBtn: 'ÉQUIPER',
           costumeEquippedBtn: 'ÉQUIPÉ',
           costumeLockedBtn: 'PALIER 30',
           costumeLockedBtn15: 'PASS SAISON PALIER 15',
-          costumeStatBadge: (a, d) => `+${a}% ATK · +${d}% DEF`,
+          costumeLockedBtn100: 'NIV. 100 UNIQUEMENT',
+          costumeEpicTag: '50 FRAGMENTS',
+          costumeShardUnlockBtn: (cost) => `DÉBLOQUER · ${cost}`,
+          costumeShardLockedBtn: (cur, cost) => `${cur}/${cost} FRAGMENTS`,
+          costumeShardLockedToast: (cur, cost) => `Nécessite ${cost} fragments de costume (${cur}/${cost}) !`,
+          costumeStatBadge: (a, d, h) => h > 0 ? `+${a}% ATK · +${d}% DEF · +${h}% HP` : `+${a}% ATK · +${d}% DEF`,
           costumeNoBonus: 'Apparence de base',
-          costumeLockedToast: 'À récupérer au palier 15 (Helaine) et 30 (Prince Ban) du Pass Saison !',
+          costumeLockedToast: 'À récupérer au palier 15 (Helaine) et 30 (Ban Chef) du Pass Saison !',
+          costumeLocked100Toast: (lvl) => `Débloqué uniquement lorsque Helaine atteint le niveau 100 (${lvl}/100) !`,
           costumeEquippedToast: (n) => `${n} équipé !`,
           costumeRevealKicker: 'PASS SAISON · PALIER 30',
           costumeRevealTitle: 'COSTUMES SIGNATURE DÉBLOQUÉS !',
-          costumeRevealSub: 'Helaine Gardienne & Prince Ban (+5% ATK · +5% DEF)',
+          costumeRevealSub: 'Helaine Gardienne & Ban Chef (+5% ATK · +5% DEF)',
           costumeBundleTag: '2 SKINS',
           costumeAdminUnlock: 'DÉBLOQUER',
           costumeNames: {
-            helaine: { default: 'Helaine', forest_guardian: 'Helaine Gardienne' },
-            ban: { default: 'Ban', prince: 'Prince Ban' }
+            helaine: { default: 'Helaine', forest_guardian: 'Helaine Gardienne', mod_helaine: 'MoD HELAINE', witch_helaine: 'Helaine Sorcière' },
+            ban: { default: 'Ban', chef_ban: 'Ban Chef', rider_ban: 'Ban Cavalier', prince: 'Prince Ban' }
           },
           seasonMissionLabel: (m, t) => {
             if (m.type === 'blocks') return `Placer ${fmtNum(m.target)} blocs`;
@@ -2388,7 +2562,7 @@
           badgeClaimedBtn: 'FAIT',
           badgeLockedBtn: 'ACTIF',
           badgeMasterBtn: 'MAX ★',
-          badgesTitle: 'BADGES DU SANCTUAIRE',
+          badgesTitle: 'SUCCÈS',
           badgeTierLabels: ['BRONZE', 'ARGENT', 'OR', 'DIAMANT', 'DIAMANT ÉCLAT'],
           badgeCatNames: {
             blocks: 'Briseur de blocs',
@@ -2464,7 +2638,7 @@
           id: 'water_dragon',
           name: 'Water Dragon',
           enName: 'Water Dragon',
-          cardImg: './assets/aistudio/image_730b0e1b_880e3707.jpg',
+          cardImg: './assets/aistudio/image_730b0e1b_880e3707.webp',
           youngCardImg: './assets/game/water_young_card.webp?v=2',
           adultCardImg: './assets/game/water_adult_card.webp?v=2',
           buffedBy: 'helaine',
@@ -2548,7 +2722,7 @@
           id: 'lightning_dragon',
           name: 'Lightning Dragon',
           enName: 'Lightning Dragon',
-          cardImg: './assets/aistudio/image_fa037dc3_6b1d9536.jpg',
+          cardImg: './assets/aistudio/image_fa037dc3_6b1d9536.webp',
           youngCardImg: './assets/game/lightning_young_card.webp',
           adultCardImg: './assets/game/lightning_adult_card.webp',
           buffedBy: 'ban',
@@ -2611,6 +2785,10 @@
         helaineEmpty: new Image(),
         banEmpty: new Image(),
         helaine_forest: new Image(),
+        helaine_mod: new Image(),
+        helaine_witch: new Image(),
+        ban_chef: new Image(),
+        ban_rider: new Image(),
         ban_prince: new Image()
       };
 
@@ -2711,6 +2889,10 @@
         heroEggImages.helaineEmpty.src = './assets/game/helaine_empty_shoulder.webp';
         heroEggImages.banEmpty.src = './assets/game/ban_empty_shoulder.webp';
         heroEggImages.helaine_forest.src = './assets/game/costumes/helaine_forest_egg.webp';
+        heroEggImages.helaine_mod.src = './assets/game/costumes/mod_helaine_egg.webp?v=1';
+        heroEggImages.helaine_witch.src = './assets/game/costumes/witch_helaine_egg.webp?v=1';
+        heroEggImages.ban_chef.src = './assets/game/costumes/chef_ban_egg.webp?v=1';
+        heroEggImages.ban_rider.src = './assets/game/costumes/rider_ban_egg.webp?v=1';
         heroEggImages.ban_prince.src = './assets/game/costumes/ban_prince_egg.webp';
         Object.keys(dragonPerchMeta).forEach((id) => ensurePerchImg(id));
 
@@ -2756,6 +2938,10 @@
         addIfReady(heroEggImages.helaineEmpty, './assets/game/helaine_empty_shoulder.webp');
         addIfReady(heroEggImages.banEmpty, './assets/game/ban_empty_shoulder.webp');
         addIfReady(heroEggImages.helaine_forest, './assets/game/costumes/helaine_forest_egg.webp');
+        addIfReady(heroEggImages.helaine_mod, './assets/game/costumes/mod_helaine_egg.webp?v=1');
+        addIfReady(heroEggImages.helaine_witch, './assets/game/costumes/witch_helaine_egg.webp?v=1');
+        addIfReady(heroEggImages.ban_chef, './assets/game/costumes/chef_ban_egg.webp?v=1');
+        addIfReady(heroEggImages.ban_rider, './assets/game/costumes/rider_ban_egg.webp?v=1');
         addIfReady(heroEggImages.ban_prince, './assets/game/costumes/ban_prince_egg.webp');
 
         Object.keys(dragonPerchMeta).forEach((id) => {

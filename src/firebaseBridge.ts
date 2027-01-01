@@ -17,11 +17,15 @@ import {
   doc,
   collection,
   query,
+  where,
   orderBy,
   limit,
   getDoc,
   getDocs,
+  getCountFromServer,
+  onSnapshot,
   setDoc,
+  updateDoc,
   deleteDoc,
   runTransaction,
   getDocFromServer,
@@ -101,6 +105,44 @@ export interface CloudSavePayload {
   pvpTickets: number;
   seasonId: string;
   seasonXp: number;
+  costumeShards?: number;
+  costumeShardGiftClaimed?: boolean;
+}
+
+export type LeaderboardMode = 'block_record' | 'arena_score';
+
+export interface LiveLeaderboardRow {
+  uid: string;
+  weekId: string;
+  username: string;
+  avatarId: string;
+  score: number;
+  dailyCount?: number;
+  dayKey?: string;
+}
+
+export interface LiveLeaderboardSnapshot {
+  weekId: string;
+  mode: LeaderboardMode;
+  resetInMs: number;
+  entries: LiveLeaderboardRow[];
+  myEntry: LiveLeaderboardRow | null;
+  myRank: number | null;
+  errorCode?: 'no_auth' | 'permission_denied' | 'error';
+}
+
+export interface UnclaimedRewardRecord {
+  id: string;
+  uid: string;
+  weekId: string;
+  mode: LeaderboardMode;
+  rank: number;
+  rewards: {
+    heart_elixir: number;
+    summon: number;
+    costume_shards: number;
+  };
+  claimed: boolean;
 }
 
 export interface WeeklyScoreRow {
@@ -277,6 +319,8 @@ function sanitizeSavePayload(raw: Partial<CloudSavePayload>): CloudSavePayload {
     pvpTickets: clampInt(raw.pvpTickets, 0, 1000, 5),
     seasonId: clampStr(raw.seasonId, 32, ''),
     seasonXp: clampInt(raw.seasonXp, 0, 1000000, 0),
+    costumeShards: clampInt(raw.costumeShards, 0, 100000, 0),
+    costumeShardGiftClaimed: Boolean(raw.costumeShardGiftClaimed),
   };
 }
 
@@ -501,6 +545,30 @@ async function loadCloudSave(uid: string): Promise<CloudSavePayload | null> {
 }
 
 const inFlightSaveByUid = new Map<string, Promise<boolean>>();
+type SaveWriteMode = 'set_full' | 'set_no_shards' | 'update_full' | 'update_no_shards';
+let preferredSaveWriteMode: SaveWriteMode = 'set_full';
+let legacySaveFallbackWarned = false;
+
+function stripOptionalShardFields(payload: CloudSavePayload): Omit<CloudSavePayload, 'costumeShards' | 'costumeShardGiftClaimed'> {
+  const { costumeShards: _cs, costumeShardGiftClaimed: _csg, ...core } = payload;
+  void _cs;
+  void _csg;
+  return core;
+}
+
+function isPermissionDeniedError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const code = 'code' in err ? String((err as { code: unknown }).code) : '';
+  return code === 'permission-denied';
+}
+
+function warnLegacyFallback(mode: SaveWriteMode): void {
+  if (legacySaveFallbackWarned) return;
+  legacySaveFallbackWarned = true;
+  console.warn(
+    `Cloud save switched to compatibility mode (${mode}) because deployed firestore.rules rejected the full save schema. Publish firestore.rules in Firebase Console to restore full cloud sync.`
+  );
+}
 
 async function performWriteCloudSave(uid: string, rawPayload: Partial<CloudSavePayload>): Promise<boolean> {
   const user = auth.currentUser;
@@ -510,66 +578,143 @@ async function performWriteCloudSave(uid: string, rawPayload: Partial<CloudSaveP
   const savePath = `users/${uid}/saves/main`;
   const saveRef = doc(db, 'users', uid, 'saves', 'main');
   const clean = sanitizeSavePayload(rawPayload);
+  const core = stripOptionalShardFields(clean);
 
-  const attemptWrite = async (allowCachedCreatedAt: boolean): Promise<boolean> => {
-    let createdAt: Timestamp | null = allowCachedCreatedAt ? (knownCreatedAtSave.get(uid) || null) : null;
-    const usedCachedCreatedAt = Boolean(createdAt);
-
-    if (!createdAt) {
-      try {
-        const snap = await getDoc(saveRef);
-        if (snap.exists()) {
-          const existingCreated = snap.data()?.createdAt;
-          if (existingCreated instanceof Timestamp) {
-            knownCreatedAtSave.set(uid, existingCreated);
-            createdAt = existingCreated;
-          }
-        }
-      } catch (readErr) {
-        handleFirestoreError(readErr, OperationType.GET, savePath);
-      }
-    }
-
+  const readExistingMeta = async (): Promise<{ exists: boolean; createdAt: Timestamp | null; existingKeys: string[]; createdAtIsTimestamp: boolean; uidMatches: boolean }> => {
     try {
-      if (createdAt) {
-        await setDoc(saveRef, {
-          uid,
-          ...clean,
-          createdAt,
-          updatedAt: serverTimestamp(),
-        });
-        return true;
+      const snap = await getDoc(saveRef);
+      if (!snap.exists()) {
+        return { exists: false, createdAt: null, existingKeys: [], createdAtIsTimestamp: false, uidMatches: true };
       }
-
-      await setDoc(saveRef, {
-        uid,
-        ...clean,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-      try {
-        const createdSnap = await getDoc(saveRef);
-        const val = createdSnap.data()?.createdAt;
-        if (val instanceof Timestamp) {
-          knownCreatedAtSave.set(uid, val);
-        }
-      } catch {
-        // Non-fatal: the write itself succeeded; next write can re-read createdAt.
+      const d = snap.data() || {};
+      const existingCreated = d.createdAt;
+      const isTs = existingCreated instanceof Timestamp;
+      if (isTs) {
+        knownCreatedAtSave.set(uid, existingCreated);
       }
-      return true;
-    } catch (writeErr) {
-      const code = writeErr && typeof writeErr === 'object' && 'code' in writeErr
-        ? String((writeErr as { code: unknown }).code)
-        : '';
-      if (usedCachedCreatedAt && code === 'permission-denied') {
-        knownCreatedAtSave.delete(uid);
-        return attemptWrite(false);
-      }
-      handleFirestoreError(writeErr, OperationType.WRITE, savePath);
+      return {
+        exists: true,
+        createdAt: isTs ? existingCreated : null,
+        existingKeys: Object.keys(d).sort(),
+        createdAtIsTimestamp: isTs,
+        uidMatches: !('uid' in d) || d.uid === uid,
+      };
+    } catch (readErr) {
+      handleFirestoreError(readErr, OperationType.GET, savePath);
     }
   };
 
-  return attemptWrite(true);
+  let createdAt: Timestamp | null = knownCreatedAtSave.get(uid) || null;
+  let usedCachedCreatedAt = Boolean(createdAt);
+  let docMeta: { exists: boolean; createdAt: Timestamp | null; existingKeys: string[]; createdAtIsTimestamp: boolean; uidMatches: boolean } | null = null;
+
+  if (!createdAt) {
+    docMeta = await readExistingMeta();
+    createdAt = docMeta.createdAt;
+  }
+
+  const executeMode = async (mode: SaveWriteMode): Promise<void> => {
+    const body = mode === 'set_no_shards' || mode === 'update_no_shards' ? core : clean;
+    if (mode === 'update_full' || mode === 'update_no_shards') {
+      await updateDoc(saveRef, {
+        ...body,
+        updatedAt: serverTimestamp(),
+      });
+      return;
+    }
+
+    if (createdAt) {
+      await setDoc(saveRef, {
+        uid,
+        ...body,
+        createdAt,
+        updatedAt: serverTimestamp(),
+      });
+      return;
+    }
+
+    await setDoc(saveRef, {
+      uid,
+      ...body,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    try {
+      const createdSnap = await getDoc(saveRef);
+      const val = createdSnap.data()?.createdAt;
+      if (val instanceof Timestamp) {
+        knownCreatedAtSave.set(uid, val);
+      }
+    } catch {
+      // Non-fatal: the write itself succeeded; next write can re-read createdAt.
+    }
+  };
+
+  const modesToTry: SaveWriteMode[] = [preferredSaveWriteMode];
+  const fallbackOrder: SaveWriteMode[] = ['set_full', 'set_no_shards', 'update_full', 'update_no_shards'];
+  for (const m of fallbackOrder) {
+    if (!modesToTry.includes(m)) modesToTry.push(m);
+  }
+
+  let lastWriteErr: unknown = null;
+
+  for (let i = 0; i < modesToTry.length; i++) {
+    const mode = modesToTry[i];
+    if ((mode === 'update_full' || mode === 'update_no_shards') && !(docMeta?.exists ?? usedCachedCreatedAt)) {
+      continue;
+    }
+    try {
+      await executeMode(mode);
+      if (mode !== 'set_full') {
+        preferredSaveWriteMode = mode;
+        warnLegacyFallback(mode);
+      }
+      return true;
+    } catch (writeErr) {
+      lastWriteErr = writeErr;
+      if (!isPermissionDeniedError(writeErr)) {
+        handleFirestoreError(writeErr, OperationType.WRITE, savePath);
+      }
+
+      // If we relied on cached createdAt and got permission-denied, re-read the server doc once before continuing fallbacks.
+      if (usedCachedCreatedAt || !docMeta) {
+        usedCachedCreatedAt = false;
+        knownCreatedAtSave.delete(uid);
+        docMeta = await readExistingMeta();
+        createdAt = docMeta.createdAt;
+        if (docMeta.exists && (mode === 'set_full' || mode === 'set_no_shards')) {
+          try {
+            await executeMode(mode);
+            if (mode !== 'set_full') {
+              preferredSaveWriteMode = mode;
+              warnLegacyFallback(mode);
+            }
+            return true;
+          } catch (retryErr) {
+            lastWriteErr = retryErr;
+            if (!isPermissionDeniedError(retryErr)) {
+              handleFirestoreError(retryErr, OperationType.WRITE, savePath);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  console.warn('Cloud save rejected by deployed firestore.rules (all non-destructive write modes failed). Publish firestore.rules in Firebase Console.', {
+    docExists: docMeta?.exists ?? null,
+    uidMatches: docMeta?.uidMatches ?? null,
+    createdAtIsTimestamp: docMeta?.createdAtIsTimestamp ?? null,
+    existingKeys: docMeta?.existingKeys ?? [],
+    heroLevel: clean.heroLevel,
+    helaineLevel: clean.heroProgress.helaine.level,
+    banLevel: clean.heroProgress.ban.level,
+    unlockedPetCount: Object.keys(clean.unlockedPets).length,
+    pvpTeamLen: clean.pvpTeam.length,
+    pvpTeamDefLen: clean.pvpTeamDef.length,
+    seasonIdLen: clean.seasonId.length,
+  });
+  handleFirestoreError(lastWriteErr, OperationType.WRITE, savePath);
 }
 
 async function writeCloudSaveNow(uid: string, rawPayload: Partial<CloudSavePayload>): Promise<boolean> {
@@ -706,6 +851,8 @@ async function signOutUser(): Promise<void> {
   knownCreatedAtProfile.clear();
   knownCreatedAtSave.clear();
   knownNicknames.clear();
+  preferredSaveWriteMode = 'set_full';
+  legacySaveFallbackWarned = false;
   await signOut(auth);
   currentUserSummary = null;
   notifyAuthListeners();
@@ -1096,6 +1243,391 @@ async function fetchWeeklyLeaderboard(
   }
 }
 
+// Unified weekly rewards table (Record rewards match Arena rewards per user request)
+function computeWeeklyRewardForRank(rank: number): { heart_elixir: number; summon: number; costume_shards: number } | null {
+  if (rank === 1) return { heart_elixir: 5, summon: 10, costume_shards: 3 };
+  if (rank === 2) return { heart_elixir: 3, summon: 5, costume_shards: 2 };
+  if (rank === 3) return { heart_elixir: 2, summon: 3, costume_shards: 1 };
+  if (rank >= 4 && rank <= 10) return { heart_elixir: 1, summon: 2, costume_shards: 0 };
+  return null;
+}
+
+function getPreviousWeekId(date = new Date()): string {
+  return getCurrentWeekId(new Date(date.getTime() - 7 * 86400000));
+}
+
+let cachedMetaOffsetMs = 0;
+
+function isNativeCapacitorApp(): boolean {
+  try {
+    if (typeof window === 'undefined') return false;
+    const cap = (window as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
+    if (cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform()) {
+      return true;
+    }
+    return window.location?.protocol === 'capacitor:';
+  } catch {
+    return false;
+  }
+}
+
+async function fetchLeaderboardMeta(): Promise<{ weekId: string; previousWeekId: string; resetInMs: number }> {
+  if (!isNativeCapacitorApp()) {
+    try {
+      const resp = await fetch('/api/leaderboard/meta', { cache: 'no-store' });
+      const contentType = resp.headers.get('content-type') || '';
+      if (resp.ok && contentType.includes('application/json')) {
+        const data = await resp.json() as { nowMs?: number; weekId?: string; previousWeekId?: string; resetInMs?: number };
+        if (typeof data.nowMs === 'number') cachedMetaOffsetMs = data.nowMs - Date.now();
+        return {
+          weekId: typeof data.weekId === 'string' ? data.weekId : getCurrentWeekId(),
+          previousWeekId: typeof data.previousWeekId === 'string' ? data.previousWeekId : getPreviousWeekId(),
+          resetInMs: typeof data.resetInMs === 'number' ? data.resetInMs : getWeekResetRemainingMs(),
+        };
+      }
+    } catch {
+      // Fallback to client UTC calculation when offline or serverless
+    }
+  }
+  const adjusted = new Date(Date.now() + cachedMetaOffsetMs);
+  return {
+    weekId: getCurrentWeekId(adjusted),
+    previousWeekId: getPreviousWeekId(adjusted),
+    resetInMs: getWeekResetRemainingMs(adjusted),
+  };
+}
+
+function getServerAdjustedResetMs(): number {
+  return getWeekResetRemainingMs(new Date(Date.now() + cachedMetaOffsetMs));
+}
+
+async function submitLeaderboardValidated(
+  mode: LeaderboardMode,
+  rawScore: number,
+  rawAvatarId?: string,
+  dailyCount?: number
+): Promise<boolean> {
+  const user = auth.currentUser;
+  if (!user) return false;
+  const maxVal = mode === 'block_record' ? 50000000 : 500000;
+  const score = clampInt(rawScore, 0, maxVal, 0);
+  if (score <= 0) return false;
+
+  const avatarId = String(rawAvatarId || 'helaine').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32) || 'helaine';
+  const dayKey = getCurrentDayKey();
+  const safeDaily = clampInt(dailyCount, 0, WEEKLY_ARENA_DAILY_CAP, 0);
+
+  let weekId = getCurrentWeekId(new Date(Date.now() + cachedMetaOffsetMs));
+  let validatedScore = score;
+
+  let fetchedNick = '';
+  try {
+    fetchedNick = await ensureUserProfile(user);
+  } catch (profileErr) {
+    console.warn(`Live leaderboard profile check failed (leaderboards/${weekId}/${mode}):`, profileErr);
+    return false;
+  }
+
+  const nicknameRaw = (knownNicknames.get(user.uid) || fetchedNick || currentUserSummary?.nickname || '').trim();
+  const cleanUser = nicknameRaw.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 20);
+  const safeUsername = cleanUser.length >= 2 ? cleanUser : 'PLAYER';
+
+  // Validate submission on server.ts when available (web). Native Capacitor APKs have no Express server,
+  // so skip the dead fetch and rely on Firestore Security Rules validation directly.
+  if (!isNativeCapacitorApp()) {
+    try {
+      const idToken = await user.getIdToken();
+      const resp = await fetch('/api/leaderboard/submit', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({
+          mode,
+          score,
+          username: safeUsername,
+          avatarId,
+        }),
+      });
+      const contentType = resp.headers.get('content-type') || '';
+      if (resp.ok && contentType.includes('application/json')) {
+        const payload = (await resp.json()) as {
+          ok?: boolean;
+          weekId?: string;
+          score?: number;
+          resetInMs?: number;
+        };
+        if (!payload.ok) return false;
+        if (typeof payload.weekId === 'string' && /^20\d{2}-W[0-5]\d$/.test(payload.weekId)) {
+          weekId = payload.weekId;
+        }
+        if (typeof payload.score === 'number') {
+          validatedScore = clampInt(payload.score, 0, maxVal, 0);
+        }
+      } else if (contentType.includes('application/json') && (resp.status === 400 || resp.status === 401 || resp.status === 429)) {
+        // Explicit server rejection (bad input, unauth, or rate limit)
+        return false;
+      }
+      // Note: if 404 or non-JSON SPA HTML fallback (static/Capacitor hosting), fall through to direct Firestore write.
+    } catch {
+      // Serverless/offline/Capacitor fallback: continue to Firestore write enforced by firestore.rules.
+    }
+  }
+
+  const entryRef = doc(db, 'leaderboards', weekId, mode, user.uid);
+  try {
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(entryRef);
+      if (snap.exists()) {
+        const prev = snap.data();
+        const prevScore = clampInt(prev?.score, 0, maxVal, 0);
+        if (validatedScore < prevScore) return;
+        const patch: Record<string, unknown> = {
+          score: validatedScore,
+          username: safeUsername,
+          avatarId,
+          updatedAt: serverTimestamp(),
+        };
+        if (mode === 'arena_score') {
+          patch.dailyCount = safeDaily;
+          patch.dayKey = dayKey;
+        }
+        tx.update(entryRef, patch);
+      } else {
+        const docBody: Record<string, unknown> = {
+          uid: user.uid,
+          weekId,
+          username: safeUsername,
+          avatarId,
+          score: validatedScore,
+          updatedAt: serverTimestamp(),
+        };
+        if (mode === 'arena_score') {
+          docBody.dailyCount = safeDaily;
+          docBody.dayKey = dayKey;
+        }
+        tx.set(entryRef, docBody);
+      }
+    });
+    return true;
+  } catch (err) {
+    console.warn(`Live leaderboard write skipped (leaderboards/${weekId}/${mode}):`, err);
+    return false;
+  }
+}
+
+function subscribeLiveLeaderboard(
+  mode: LeaderboardMode,
+  onUpdate: (snap: LiveLeaderboardSnapshot) => void
+): () => void {
+  const user = auth.currentUser;
+  const weekId = getCurrentWeekId(new Date(Date.now() + cachedMetaOffsetMs));
+  const resetInMs = getServerAdjustedResetMs();
+  if (!user) {
+    onUpdate({ weekId, mode, resetInMs, entries: [], myEntry: null, myRank: null, errorCode: 'no_auth' });
+    return () => {};
+  }
+
+  const colPath = `leaderboards/${weekId}/${mode}`;
+  const colRef = collection(db, 'leaderboards', weekId, mode);
+  const topQuery = query(colRef, where('weekId', '==', weekId), orderBy('score', 'desc'), limit(10));
+  let unsubscribed = false;
+
+  const unsubscribe = onSnapshot(
+    topQuery,
+    (snapshot) => {
+      if (unsubscribed) return;
+      const entries: LiveLeaderboardRow[] = [];
+      let myEntry: LiveLeaderboardRow | null = null;
+      let myRank: number | null = null;
+
+      snapshot.forEach((docSnap) => {
+        const d = docSnap.data();
+        const row: LiveLeaderboardRow = {
+          uid: String(d?.uid || docSnap.id),
+          weekId: String(d?.weekId || weekId),
+          username: clampStr(d?.username, 20, 'PLAYER'),
+          avatarId: clampStr(d?.avatarId, 32, 'helaine'),
+          score: clampInt(d?.score, 0, mode === 'block_record' ? 50000000 : 500000, 0),
+          dailyCount: typeof d?.dailyCount === 'number' ? clampInt(d.dailyCount, 0, WEEKLY_ARENA_DAILY_CAP, 0) : undefined,
+          dayKey: typeof d?.dayKey === 'string' ? d.dayKey : undefined,
+        };
+        entries.push(row);
+        if (row.uid === user.uid) {
+          myEntry = row;
+          myRank = entries.length;
+        }
+      });
+
+      // Emit immediately with Top 10
+      onUpdate({
+        weekId,
+        mode,
+        resetInMs: getServerAdjustedResetMs(),
+        entries,
+        myEntry,
+        myRank,
+      });
+
+      // If current player isn't in Top 10, fetch their own doc + count() exact rank dynamically
+      if (!myEntry) {
+        void (async () => {
+          try {
+            const ownSnap = await getDoc(doc(db, 'leaderboards', weekId, mode, user.uid));
+            if (unsubscribed || !ownSnap.exists()) return;
+            const d = ownSnap.data();
+            const ownScore = clampInt(d?.score, 0, mode === 'block_record' ? 50000000 : 500000, 0);
+            const resolvedOwn: LiveLeaderboardRow = {
+              uid: user.uid,
+              weekId: String(d?.weekId || weekId),
+              username: clampStr(d?.username, 20, 'PLAYER'),
+              avatarId: clampStr(d?.avatarId, 32, 'helaine'),
+              score: ownScore,
+              dailyCount: typeof d?.dailyCount === 'number' ? clampInt(d.dailyCount, 0, WEEKLY_ARENA_DAILY_CAP, 0) : undefined,
+              dayKey: typeof d?.dayKey === 'string' ? d.dayKey : undefined,
+            };
+            let computedRank: number | null = null;
+            try {
+              const higherQ = query(colRef, where('weekId', '==', weekId), where('score', '>', ownScore));
+              const countSnap = await getCountFromServer(higherQ);
+              computedRank = Number(countSnap.data().count) + 1;
+            } catch {
+              computedRank = null;
+            }
+            if (!unsubscribed) {
+              onUpdate({
+                weekId,
+                mode,
+                resetInMs: getServerAdjustedResetMs(),
+                entries,
+                myEntry: resolvedOwn,
+                myRank: computedRank,
+              });
+            }
+          } catch {
+            // Non-fatal
+          }
+        })();
+      }
+    },
+    (err) => {
+      if (unsubscribed) return;
+      const code = err && typeof err === 'object' && 'code' in err ? String((err as { code: unknown }).code) : '';
+      const isPerm = code === 'permission-denied' || String(err).includes('permission');
+      console.warn('Live leaderboard snapshot error:', colPath, err);
+      onUpdate({
+        weekId,
+        mode,
+        resetInMs: getServerAdjustedResetMs(),
+        entries: [],
+        myEntry: null,
+        myRank: null,
+        errorCode: isPerm ? 'permission_denied' : 'error',
+      });
+    }
+  );
+
+  return () => {
+    unsubscribed = true;
+    unsubscribe();
+  };
+}
+
+async function fetchUnclaimedRewards(): Promise<UnclaimedRewardRecord[]> {
+  const user = auth.currentUser;
+  if (!user) return [];
+  try {
+    const q = query(
+      collection(db, 'users', user.uid, 'unclaimed_rewards'),
+      where('uid', '==', user.uid),
+      where('claimed', '==', false),
+      limit(20)
+    );
+    const snap = await getDocs(q);
+    const items: UnclaimedRewardRecord[] = [];
+    snap.forEach((docSnap) => {
+      const d = docSnap.data();
+      const rew = (d?.rewards && typeof d.rewards === 'object') ? (d.rewards as Record<string, unknown>) : {};
+      items.push({
+        id: docSnap.id,
+        uid: String(d?.uid || user.uid),
+        weekId: String(d?.weekId || ''),
+        mode: d?.mode === 'arena_score' ? 'arena_score' : 'block_record',
+        rank: clampInt(d?.rank, 1, 10, 10),
+        rewards: {
+          heart_elixir: clampInt(rew.heart_elixir, 0, 10, 0),
+          summon: clampInt(rew.summon, 0, 20, 0),
+          costume_shards: clampInt(rew.costume_shards, 0, 5, 0),
+        },
+        claimed: Boolean(d?.claimed),
+      });
+    });
+    return items;
+  } catch {
+    return [];
+  }
+}
+
+async function checkAndQueueWeeklyRewards(): Promise<UnclaimedRewardRecord[]> {
+  const user = auth.currentUser;
+  if (!user) return [];
+  try {
+    const meta = await fetchLeaderboardMeta();
+    const prevWeek = meta.previousWeekId;
+    if (!/^20\d{2}-W[0-5]\d$/.test(prevWeek)) return fetchUnclaimedRewards();
+
+    await ensureUserProfile(user);
+    for (const mode of ['block_record', 'arena_score'] as LeaderboardMode[]) {
+      const rewardDocId = `${prevWeek}_${mode}`;
+      const rewardRef = doc(db, 'users', user.uid, 'unclaimed_rewards', rewardDocId);
+      try {
+        const existingReward = await getDoc(rewardRef);
+        if (existingReward.exists()) continue;
+        const ownPrevSnap = await getDoc(doc(db, 'leaderboards', prevWeek, mode, user.uid));
+        if (!ownPrevSnap.exists()) continue;
+        const prevScore = clampInt(ownPrevSnap.data()?.score, 0, 50000000, 0);
+        if (prevScore <= 0) continue;
+        const higherQ = query(
+          collection(db, 'leaderboards', prevWeek, mode),
+          where('weekId', '==', prevWeek),
+          where('score', '>', prevScore)
+        );
+        const countSnap = await getCountFromServer(higherQ);
+        const rank = Number(countSnap.data().count) + 1;
+        const tier = computeWeeklyRewardForRank(rank);
+        if (!tier) continue;
+        await setDoc(rewardRef, {
+          uid: user.uid,
+          weekId: prevWeek,
+          mode,
+          rank,
+          rewards: tier,
+          claimed: false,
+          createdAt: serverTimestamp(),
+        });
+      } catch {
+        // Non-fatal if rules not yet published or previous week empty
+      }
+    }
+  } catch {
+    // Non-fatal
+  }
+  return fetchUnclaimedRewards();
+}
+
+async function claimUnclaimedReward(rewardId: string): Promise<boolean> {
+  const user = auth.currentUser;
+  if (!user || !/^[a-zA-Z0-9_-]{1,128}$/.test(rewardId)) return false;
+  try {
+    const rewardRef = doc(db, 'users', user.uid, 'unclaimed_rewards', rewardId);
+    await updateDoc(rewardRef, { claimed: true });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 const api = {
   isReady: () => isAuthReady,
   getUser: () => currentUserSummary,
@@ -1129,10 +1661,17 @@ const api = {
   flushCloudSave,
   getCurrentWeekId,
   getCurrentDayKey,
-  getWeekResetRemainingMs,
+  getWeekResetRemainingMs: getServerAdjustedResetMs,
   submitWeeklyScore,
   recordWeeklyArenaResult,
   fetchWeeklyLeaderboard,
+  fetchLeaderboardMeta,
+  submitLeaderboardValidated,
+  subscribeLiveLeaderboard,
+  checkAndQueueWeeklyRewards,
+  fetchUnclaimedRewards,
+  claimUnclaimedReward,
+  computeWeeklyRewardForRank,
 };
 
 declare global {
