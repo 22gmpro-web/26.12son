@@ -67,6 +67,52 @@
         el.style.setProperty('--arena-tint-bot', th.tintBot);
       }
 
+      // All 7 uploaded 9:16 floating rune platform arenas (Light & Darkness are visual-only test themes; no Light/Dark dragons added!)
+      const ARENA_STAGE_BG_ORDER = [
+        'fire_dragon',
+        'water_dragon',
+        'earth_dragon',
+        'air_dragon',
+        'lightning_dragon',
+        'light_preview',
+        'darkness_preview'
+      ];
+      const ARENA_STAGE_BGS = {
+        fire_dragon:      { url: './assets/game/arena/bg_fire.webp',      label: 'ATEŞ',     accent: '#ff9a52', glow: 'rgba(255,92,34,0.42)' },
+        water_dragon:     { url: './assets/game/arena/bg_water.webp',     label: 'SU',       accent: '#7cd8ff', glow: 'rgba(56,178,255,0.42)' },
+        earth_dragon:     { url: './assets/game/arena/bg_earth.webp',     label: 'TOPRAK',   accent: '#7cf2a6', glow: 'rgba(52,211,153,0.40)' },
+        air_dragon:       { url: './assets/game/arena/bg_air.webp',       label: 'HAVA',     accent: '#d6f0ff', glow: 'rgba(168,220,255,0.38)' },
+        lightning_dragon: { url: './assets/game/arena/bg_lightning.webp', label: 'YILDIRIM', accent: '#ffe878', glow: 'rgba(255,208,56,0.42)' },
+        light_preview:    { url: './assets/game/arena/bg_light.webp',     label: 'IŞIK',     accent: '#fff3b0', glow: 'rgba(255,232,128,0.45)' },
+        darkness_preview: { url: './assets/game/arena/bg_darkness.webp',  label: 'KARANLIK', accent: '#d8b4fe', glow: 'rgba(168,85,247,0.45)' }
+      };
+
+      function arenaApplyStageBg(bgKey) {
+        const key = (bgKey && ARENA_STAGE_BGS[bgKey]) ? bgKey : 'fire_dragon';
+        const info = ARENA_STAGE_BGS[key];
+        if (typeof arenaState === 'object' && arenaState) arenaState.bgPreviewKey = key;
+        const plat = document.getElementById('arenaPlatformBg');
+        if (plat) plat.src = info.url;
+        const amb = document.querySelector('#arenaCamera .arena-bg-img');
+        if (amb) amb.src = info.url;
+        const btn = document.getElementById('abArenaThemeBtn');
+        if (btn) {
+          btn.textContent = info.label;
+          btn.style.borderColor = info.accent;
+          btn.style.color = info.accent;
+          btn.style.boxShadow = `0 0 10px ${info.glow}`;
+        }
+        const ov = document.getElementById('arenaOverlay');
+        if (ov) ov.classList.add('battle-25d');
+      }
+
+      function arenaRestorePickerBg() {
+        const ov = document.getElementById('arenaOverlay');
+        if (ov) ov.classList.remove('battle-25d');
+        const amb = document.querySelector('#arenaCamera .arena-bg-img');
+        if (amb) amb.src = './assets/game/arena/arena_colosseum_bg.webp';
+      }
+
       function getArenaDailyMatchesStatus() {
         const prevDay = state && state.arenaMatchesDate;
         if (typeof ensureDailyMeta === 'function') ensureDailyMeta();
@@ -592,26 +638,68 @@
         return `./assets/game/fly/${prefix}_${stage}.webp`;
       }
 
+      const ARENA_HERO_FILE_MAP = {
+        helaine: {
+          default: 'helaine_classic',
+          forest_guardian: 'forest_guardian',
+          mod_helaine: 'mod_helaine',
+          witch_helaine: 'witch_helaine'
+        },
+        ban: {
+          default: 'ban_classic',
+          chef_ban: 'chef_ban',
+          rider_ban: 'rider_ban',
+          prince: 'prince'
+        }
+      };
+
+      function arenaBattleSpriteInfo(id, level, isHero, skinId = 'default', side = 'p', slot = 1) {
+        if (isHero || id === 'helaine' || id === 'ban') {
+          const heroId = id === 'ban' ? 'ban' : 'helaine';
+          const map = ARENA_HERO_FILE_MAP[heroId];
+          const key = (skinId && map[skinId]) ? map[skinId] : map.default;
+          const view = side === 'b' ? 'front' : 'back';
+          return {
+            url: `./assets/game/arena/heroes/${key}_${view}.webp`,
+            flip: false
+          };
+        }
+        const prefix = ARENA_FLY_PREFIX[id] || 'water';
+        const stage = getDragonFormStage(level); // 0=Baby, 1=Young, 2=Adult/Legend
+        let view = side === 'b' ? 'front' : 'back';
+        let flip = false;
+        if (slot === 0) {
+          view = side === 'b' ? 'front34' : 'back34';
+          flip = false; // All exported 3/4 views face RIGHT inward toward center!
+        } else if (slot === 2) {
+          view = side === 'b' ? 'front34' : 'back34';
+          flip = true; // Flip right-side flankers horizontally to face LEFT inward!
+        }
+        return {
+          url: `./assets/game/arena/dragons/${prefix}_${stage}_${view}.webp`,
+          flip
+        };
+      }
+
       const arenaPreloadedUrls = new Set();
       function arenaPreloadAssets() {
         const urls = [
-          './assets/game/arena/ban_sprite.webp',
-          './assets/game/arena/ban_prince_sprite.webp',
-          './assets/game/arena/chef_ban_sprite.webp',
-          './assets/game/arena/rider_ban_sprite.webp',
-          './assets/game/arena/helaine_sprite.webp',
-          './assets/game/arena/helaine_forest_sprite.webp',
-          './assets/game/arena/mod_helaine_sprite.webp',
-          './assets/game/arena/witch_helaine_sprite.webp',
-          './assets/game/bg/earth_bg.webp',
-          './assets/game/bg/water_bg.webp',
-          './assets/game/bg/fire_bg.webp',
-          './assets/game/bg/lightning_bg_gold.webp'
+          ...Object.values(ARENA_STAGE_BGS).map((b) => b.url),
+          ...Object.values(ARENA_HERO_FILE_MAP.helaine).flatMap((k) => [
+            `./assets/game/arena/heroes/${k}_front.webp`,
+            `./assets/game/arena/heroes/${k}_back.webp`
+          ]),
+          ...Object.values(ARENA_HERO_FILE_MAP.ban).flatMap((k) => [
+            `./assets/game/arena/heroes/${k}_front.webp`,
+            `./assets/game/arena/heroes/${k}_back.webp`
+          ])
         ];
         Object.values(ARENA_FLY_PREFIX).forEach((prefix) => {
-          urls.push(`./assets/game/fly/${prefix}_0.webp`);
-          urls.push(`./assets/game/fly/${prefix}_1.webp`);
-          urls.push(`./assets/game/fly/${prefix}_2.webp`);
+          [0, 1, 2].forEach((st) => {
+            ['front', 'back', 'front34', 'back34'].forEach((v) => {
+              urls.push(`./assets/game/arena/dragons/${prefix}_${st}_${v}.webp`);
+            });
+          });
         });
         urls.forEach((url) => {
           if (arenaPreloadedUrls.has(url)) return;
@@ -779,17 +867,13 @@
         const isEnemy = unitEl.classList.contains('enemy');
         const isHero = unitEl.classList.contains('is-hero');
         return {
-          x: r.left + r.width * (isEnemy ? (isHero ? 0.28 : 0.16) : (isHero ? 0.72 : 0.84)),
-          y: r.top + r.height * (isHero ? 0.44 : 0.42)
+          x: r.left + r.width * 0.5,
+          y: r.top + r.height * (isEnemy ? (isHero ? 0.56 : 0.62) : (isHero ? 0.36 : 0.34))
         };
       }
 
       function arenaTryLockLandscape() {
-        try {
-          if (screen.orientation && typeof screen.orientation.lock === 'function') {
-            screen.orientation.lock('landscape').catch(() => {});
-          }
-        } catch (_) {}
+        // Vertical 9:16 2.5D floating platform arena plays natively in portrait.
       }
 
       function arenaUnlockOrientation() {
@@ -2229,9 +2313,11 @@
         const pHeroSkin = (typeof getEquippedCostumeId === 'function')
           ? getEquippedCostumeId(pHeroId)
           : (state.equippedHeroSkin || 'default');
+        const pHeroBS = arenaBattleSpriteInfo(pHeroId, state.heroLevel, true, pHeroSkin, 'p', 3);
         units.push({
           uid: 'p_hero', side: 'p', id: pHeroId, isHero: true, slot: 3, level: state.heroLevel,
           skinId: pHeroSkin, art: arenaUnitArt(pHeroId, state.heroLevel, true, pHeroSkin),
+          battleArt: pHeroBS.url, flipX: pHeroBS.flip,
           maxHp: pHStats.hp, hp: pHStats.hp, atk: pHStats.atk, def: pHStats.def, spd: pHStats.spd,
           shield: 0, rage: 20, cd: 0, atb: Math.random() * 14,
           burn: 0, slow: 0, stun: 0, breakHits: 0, broken: 0, taunt: 0, atkBuff: 0, defBuff: 0, spdBuff: 0,
@@ -2241,9 +2327,11 @@
           const rec = getDragonRecord(pid);
           const s = computeDragonStats(pid, rec.level, rec.alloc);
           const dSkin = rec.equippedSkin || 'default';
+          const dBS = arenaBattleSpriteInfo(pid, rec.level, false, dSkin, 'p', idx);
           units.push({
             uid: `p_d${idx}`, side: 'p', id: pid, isHero: false, slot: idx, level: rec.level,
             skinId: dSkin, art: arenaUnitArt(pid, rec.level, false, dSkin),
+            battleArt: dBS.url, flipX: dBS.flip,
             maxHp: s.hp, hp: s.hp, atk: s.atk, def: s.def, spd: s.spd,
             shield: 0, rage: 20, cd: 0, atb: Math.random() * 14,
             burn: 0, slow: 0, stun: 0, breakHits: 0, broken: 0, taunt: 0, atkBuff: 0, defBuff: 0, spdBuff: 0,
@@ -2254,9 +2342,11 @@
         const { hLv: botHLv, dLvs: botDLvs } = arenaGetBotLevels(bot);
         const bHStats = computeHeroStatsWithSynergy(bot.hero, botHLv, arenaAllocForBotUnit(bot.hero, botHLv, bot), bot.team);
         const bHeroSkin = bot.heroSkin || 'default';
+        const bHeroBS = arenaBattleSpriteInfo(bot.hero, botHLv, true, bHeroSkin, 'b', 3);
         units.push({
           uid: 'b_hero', side: 'b', id: bot.hero, isHero: true, slot: 3, level: botHLv,
           skinId: bHeroSkin, art: arenaUnitArt(bot.hero, botHLv, true, bHeroSkin),
+          battleArt: bHeroBS.url, flipX: bHeroBS.flip,
           maxHp: Math.round(bHStats.hp * bot.scale), hp: Math.round(bHStats.hp * bot.scale),
           atk: Math.round(bHStats.atk * bot.scale), def: Math.round(bHStats.def * bot.scale), spd: Math.round(bHStats.spd * bot.scale),
           shield: 0, rage: 20, cd: 0, atb: Math.random() * 14,
@@ -2267,9 +2357,11 @@
           const dLv = botDLvs[idx] || 1;
           const s = computeDragonStats(pid, dLv, arenaAllocForBotUnit(pid, dLv, bot));
           const bSkin = (Array.isArray(bot.teamSkins) && bot.teamSkins[idx]) ? bot.teamSkins[idx] : 'default';
+          const bBS = arenaBattleSpriteInfo(pid, dLv, false, bSkin, 'b', idx);
           units.push({
             uid: `b_d${idx}`, side: 'b', id: pid, isHero: false, slot: idx, level: dLv,
             skinId: bSkin, art: arenaUnitArt(pid, dLv, false, bSkin),
+            battleArt: bBS.url, flipX: bBS.flip,
             maxHp: Math.round(s.hp * bot.scale), hp: Math.round(s.hp * bot.scale),
             atk: Math.round(s.atk * bot.scale), def: Math.round(s.def * bot.scale), spd: Math.round(s.spd * bot.scale),
             shield: 0, rage: 20, cd: 0, atb: Math.random() * 14,
@@ -2318,8 +2410,9 @@
         const isTauntLock = isTargeted && enemyTaunters.length > 0;
         const stateCls = u.gone ? 'gone' : (u.exiting ? 'dying' : '');
         const isLegend = !u.isHero && getDragonTier(u.level) >= 3;
+        const spriteSrc = u.battleArt || u.art;
         return `
-          <div class="aunit ${u.side === 'b' ? 'enemy' : 'player'} ${evo.cls} ${stateCls} ${isActing ? 'acting' : ''} ${isTargeted ? 'targeted' : ''} ${isTauntLock ? 'taunt-locked' : ''}" data-auid="${u.uid}" data-slot="${u.slot}" style="--unit-art:url('${u.art}');">
+          <div class="aunit ${u.side === 'b' ? 'enemy' : 'player'} ${evo.cls} ${stateCls} ${isActing ? 'acting' : ''} ${isTargeted ? 'targeted' : ''} ${isTauntLock ? 'taunt-locked' : ''}" data-auid="${u.uid}" data-slot="${u.slot}" data-flip="${u.flipX ? '1' : '0'}" style="--unit-art:url('${spriteSrc}');">
             ${u.side === 'b' ? `<svg class="aunit-target-arrow" viewBox="0 0 28 28" aria-hidden="true"><polygon points="14,26 3,8 14,13 25,8" fill="${isTauntLock ? '#4ade80' : '#ff5538'}" stroke="#fff4cc" stroke-width="2" stroke-linejoin="round"/></svg>` : ''}
             <div class="aunit-overhead">
               <div class="aunit-status-row">${statuses.slice(0, 3).join('')}</div>
@@ -2339,7 +2432,7 @@
               </div>
             </div>
             <div class="aunit-sprite-wrap">
-              <img class="aunit-sprite" src="${u.art}" alt="${arenaUnitShortName(u.id)}" referrerpolicy="no-referrer" />
+              <img class="aunit-sprite" src="${spriteSrc}" alt="${arenaUnitShortName(u.id)}" referrerpolicy="no-referrer" />
               <div class="aunit-shiny-gloss" aria-hidden="true"></div>
             </div>
             <div class="aunit-ground-ring"></div>
@@ -4090,6 +4183,7 @@
           abArenaBadge.textContent = (tacT.arenaNames && tacT.arenaNames[arenaElemId]) || '';
           abArenaBadge.hidden = !abArenaBadge.textContent;
         }
+        arenaApplyStageBg(arenaElemId);
 
         renderArenaBattlefield(true);
         arenaPlayVsIntro(bot, () => {
@@ -4338,12 +4432,20 @@
           arenaCameraReset();
           arenaHideSkillTooltip();
           arenaUnlockOrientation();
+          arenaRestorePickerBg();
           document.getElementById('arenaOverlay')?.classList.remove('cinema-bars');
           arenaState.active = false;
           arenaState.auto = false;
           document.getElementById('arenaBattleView')?.classList.remove('active');
           document.getElementById('arenaPickerView')?.classList.remove('hidden');
           renderArenaPicker();
+        });
+        document.getElementById('abArenaThemeBtn')?.addEventListener('click', () => {
+          const cur = arenaState.bgPreviewKey || getValidArenaElement(arenaState.arenaElement) || 'fire_dragon';
+          const idx = ARENA_STAGE_BG_ORDER.indexOf(cur);
+          const next = ARENA_STAGE_BG_ORDER[(idx + 1) % ARENA_STAGE_BG_ORDER.length];
+          arenaApplyStageBg(next);
+          sound.playPickup();
         });
         document.getElementById('abSpeedBtn')?.addEventListener('click', () => {
           arenaState.speed = arenaState.speed > 1.0 ? 1.0 : 1.5;
@@ -4403,6 +4505,7 @@
         });
         document.getElementById('arPickerBtn')?.addEventListener('click', () => {
           arenaState.auto = false;
+          arenaRestorePickerBg();
           document.getElementById('arenaResultModal')?.classList.remove('active');
           document.getElementById('arenaBattleView')?.classList.remove('active');
           document.getElementById('arenaPickerView')?.classList.remove('hidden');

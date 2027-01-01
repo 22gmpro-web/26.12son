@@ -63,6 +63,13 @@
         radial-gradient(ellipse 68% 58% at 50% 56%, rgba(255, 196, 102, 0.09) 0%, rgba(12, 8, 5, 0.44) 64%, rgba(5, 4, 2, 0.88) 100%),
         linear-gradient(180deg, rgba(10, 7, 4, 0.72) 0%, rgba(10, 7, 4, 0.08) 26%, rgba(10, 7, 4, 0.14) 72%, rgba(8, 5, 3, 0.90) 100%);
     }
+    #arenaOverlay.battle-25d .arena-bg-img {
+      filter: blur(22px) brightness(0.42) saturate(1.18);
+      transform: scale(1.14);
+    }
+    #arenaOverlay.battle-25d #arenaRotateHint {
+      display: none !important;
+    }
 
     /* Lingering Ground Decals (scorch craters, puddles, emerald fissures, burn rings) */
     #arenaGroundDecals {
@@ -2291,21 +2298,61 @@
     }
     .ab-turn-pip img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
-    /* Arena Battlefield Stage — HUGE Living Cardless Widescreen Perspective */
-    #arenaStage {
+    .ab-arena-theme-btn {
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      background: rgba(16, 12, 8, 0.90);
+      transition: filter 0.14s ease, transform 0.12s ease;
+    }
+    .ab-arena-theme-btn:hover { filter: brightness(1.18); }
+    .ab-arena-theme-btn:active { transform: scale(0.94); }
+
+    /* True 9:16 Floating Rune Platform Stage Container */
+    .arena-stage-outer {
       position: relative;
       z-index: 4;
       flex: 1;
       display: flex;
-      align-items: stretch;
-      justify-content: space-between;
+      align-items: center;
+      justify-content: center;
       width: 100%;
-      max-width: 1180px;
-      margin: 0 auto;
-      padding: clamp(6px, 2vh, 22px) clamp(2px, 1.5vw, 24px) clamp(8px, 2vh, 18px);
       min-height: 0;
+      overflow: hidden;
+      padding: 2px 4px;
+    }
+    #arenaStage.arena-stage-25d {
+      position: relative;
+      z-index: 4;
+      height: 100%;
+      max-height: 100%;
+      max-width: 100%;
+      aspect-ratio: 9 / 16;
+      margin: 0 auto;
+      padding: 0;
+      display: block;
       overflow: visible;
       pointer-events: auto;
+      box-shadow: 0 0 48px rgba(0, 0, 0, 0.72);
+    }
+    @media (max-aspect-ratio: 9/16) {
+      #arenaStage.arena-stage-25d {
+        width: 100%;
+        height: auto;
+      }
+    }
+    .arena-platform-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center center;
+      display: block;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-drag: none;
+      z-index: 0;
+      border-radius: 6px;
     }
     #arenaBattleView.shake-sm, #arenaStage.shake-sm { animation: arenaShakeSm 0.28s ease; }
     #arenaBattleView.shake-lg, #arenaStage.shake-lg { animation: arenaShakeLg 0.48s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
@@ -2346,13 +2393,12 @@
     }
 
     .arena-team {
-      position: relative;
-      flex: 1;
-      height: 100%;
-      min-height: 220px;
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
     }
 
-    /* Living Full-Scale Unit Rig (dynamic dash translate + dramatic evolution size!) */
+    /* Living 2.5D Floating Platform Unit Rig — grounded strictly at (left, top) rune tile feet! */
     .aunit {
       position: absolute;
       display: flex;
@@ -2360,51 +2406,41 @@
       align-items: center;
       justify-content: flex-end;
       cursor: pointer;
+      pointer-events: auto;
       transform-origin: center bottom;
-      --evo-scale: 0.92;
+      --evo-scale: 1;
       --depth-scale: 1;
       --dash-x: 0px;
       --dash-y: 0px;
-      --sprite-w: clamp(124px, 30vw, 212px);
-      width: var(--sprite-w);
-      margin-left: calc(var(--sprite-w) * -0.5);
-      transform: translate3d(var(--dash-x), var(--dash-y), 0) scale(calc(var(--evo-scale) * var(--depth-scale)));
+      --flip-x: 1;
+      width: 28%;
+      transform: translate(-50%, -100%) translate3d(var(--dash-x), var(--dash-y), 0) scale(calc(var(--evo-scale) * var(--depth-scale)));
       transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), filter 0.16s ease, opacity 0.25s ease;
       -webkit-tap-highlight-color: transparent;
-      z-index: 3;
+      z-index: 12;
       will-change: transform;
     }
+    .aunit[data-flip="1"] { --flip-x: -1; }
 
-    /* Portrait mobile depth-perspective spots (monumental dragons, easy-to-tap separation) */
-    .aunit.player[data-slot="2"] { left: 22%; bottom: 49%; --depth-scale: 0.84; z-index: 2; }
-    .aunit.player[data-slot="3"] { left: 20%; bottom: 11%; --depth-scale: 0.96; z-index: 4; }
-    .aunit.player[data-slot="0"] { left: 69%; bottom: 43%; --depth-scale: 0.92; z-index: 3; }
-    .aunit.player[data-slot="1"] { left: 65%; bottom: 4%;  --depth-scale: 1.04; z-index: 5; }
+    /* Exact pixel-aligned rune platform slots (measured directly on 756x1344 9:16 arenas!) */
+    /* Enemy Side (Top — Front + Front 3/4 V-Formation) */
+    .aunit.enemy[data-slot="3"]  { left: 50%;   top: 21.8%; --depth-scale: 0.90; width: 22%; z-index: 12; }
+    .aunit.enemy[data-slot="1"]  { left: 50%;   top: 35.6%; --depth-scale: 0.96; width: 32%; z-index: 14; }
+    .aunit.enemy[data-slot="0"]  { left: 21.5%; top: 43.2%; --depth-scale: 0.98; width: 31%; z-index: 16; }
+    .aunit.enemy[data-slot="2"]  { left: 78.5%; top: 43.2%; --depth-scale: 0.98; width: 31%; z-index: 16; }
 
-    .aunit.enemy[data-slot="0"]  { left: 31%; bottom: 43%; --depth-scale: 0.92; z-index: 3; }
-    .aunit.enemy[data-slot="1"]  { left: 35%; bottom: 4%;  --depth-scale: 1.04; z-index: 5; }
-    .aunit.enemy[data-slot="2"]  { left: 78%; bottom: 49%; --depth-scale: 0.84; z-index: 2; }
-    .aunit.enemy[data-slot="3"]  { left: 80%; bottom: 11%; --depth-scale: 0.96; z-index: 4; }
+    /* Player Side (Bottom — Back + Back 3/4 Λ-Formation) */
+    .aunit.player[data-slot="0"] { left: 21.5%; top: 67.5%; --depth-scale: 1.02; width: 32%; z-index: 20; }
+    .aunit.player[data-slot="2"] { left: 78.5%; top: 67.5%; --depth-scale: 1.02; width: 32%; z-index: 20; }
+    .aunit.player[data-slot="1"] { left: 50%;   top: 71.0%; --depth-scale: 1.04; width: 34%; z-index: 22; }
+    .aunit.player[data-slot="3"] { left: 50%;   top: 86.2%; --depth-scale: 1.06; width: 25%; z-index: 24; }
 
-    /* WIDESCREEN / LANDSCAPE MOVIE MODE — COLOSSAL dragons commanding the colosseum! */
-    @media (orientation: landscape), (min-width: 720px) {
-      .aunit { --sprite-w: clamp(166px, 24.5vw, 292px); }
-      .aunit.player[data-slot="2"] { left: 17%; bottom: 40%; --depth-scale: 0.84; z-index: 2; }
-      .aunit.player[data-slot="3"] { left: 17%; bottom: 6%;  --depth-scale: 0.95; z-index: 4; }
-      .aunit.player[data-slot="0"] { left: 56%; bottom: 35%; --depth-scale: 0.94; z-index: 3; }
-      .aunit.player[data-slot="1"] { left: 58%; bottom: 2%;  --depth-scale: 1.05; z-index: 5; }
-      .aunit.enemy[data-slot="0"]  { left: 44%; bottom: 35%; --depth-scale: 0.94; z-index: 3; }
-      .aunit.enemy[data-slot="1"]  { left: 42%; bottom: 2%;  --depth-scale: 1.05; z-index: 5; }
-      .aunit.enemy[data-slot="2"]  { left: 83%; bottom: 40%; --depth-scale: 0.84; z-index: 2; }
-      .aunit.enemy[data-slot="3"]  { left: 83%; bottom: 6%;  --depth-scale: 0.95; z-index: 4; }
-    }
-
-    /* Dramatic Dragon Evolution Scale Hierarchy (Baby < Young < Adult < Titan Lv.50!) */
-    .aunit.evo-baby   { --evo-scale: 0.56; }
-    .aunit.evo-young  { --evo-scale: 0.80; }
-    .aunit.evo-adult  { --evo-scale: 1.06; }
-    .aunit.evo-legend { --evo-scale: 1.34; }
-    .aunit.is-hero    { --evo-scale: 0.96; }
+    /* Dragon Evolution Scale Hierarchy (Baby < Young < Adult < Titan Lv.50!) */
+    .aunit.evo-baby   { --evo-scale: 0.64; }
+    .aunit.evo-young  { --evo-scale: 0.84; }
+    .aunit.evo-adult  { --evo-scale: 1.02; }
+    .aunit.evo-legend { --evo-scale: 1.16; }
+    .aunit.is-hero    { --evo-scale: 1.00; }
 
     /* True Death Exit: defeated units burst into embers & leave the arena floor */
     .aunit.dying {
@@ -2412,56 +2448,56 @@
       animation: arenaUnitExit 0.84s cubic-bezier(0.55, 0.05, 0.68, 0.19) forwards;
     }
     @keyframes arenaUnitExit {
-      0%   { opacity: 1; filter: brightness(3.0) saturate(0.2); transform: scale(calc(var(--evo-scale) * var(--depth-scale) * 1.12)) translateY(-10px); }
-      28%  { opacity: 0.9; filter: brightness(1.8) sepia(0.75) hue-rotate(-25deg); transform: scale(calc(var(--evo-scale) * var(--depth-scale) * 0.94)) translateY(6px) rotate(-14deg); }
-      100% { opacity: 0; filter: brightness(0.25) blur(5px); transform: scale(calc(var(--evo-scale) * var(--depth-scale) * 0.2)) translateY(48px) rotate(-32deg); }
+      0%   { opacity: 1; filter: brightness(3.0) saturate(0.2); transform: translate(-50%, -100%) scale(calc(var(--evo-scale) * var(--depth-scale) * 1.10)) translateY(-8px); }
+      28%  { opacity: 0.9; filter: brightness(1.8) sepia(0.75) hue-rotate(-25deg); transform: translate(-50%, -100%) scale(calc(var(--evo-scale) * var(--depth-scale) * 0.94)) translateY(5px) rotate(-12deg); }
+      100% { opacity: 0; filter: brightness(0.25) blur(5px); transform: translate(-50%, -100%) scale(calc(var(--evo-scale) * var(--depth-scale) * 0.2)) translateY(28px) rotate(-28deg); }
     }
     .aunit.enemy.dying {
       animation: arenaUnitExitEnemy 0.84s cubic-bezier(0.55, 0.05, 0.68, 0.19) forwards;
     }
     @keyframes arenaUnitExitEnemy {
-      0%   { opacity: 1; filter: brightness(3.0) saturate(0.2); transform: scale(calc(var(--evo-scale) * var(--depth-scale) * 1.12)) translateY(-10px); }
-      28%  { opacity: 0.9; filter: brightness(1.8) sepia(0.75) hue-rotate(-25deg); transform: scale(calc(var(--evo-scale) * var(--depth-scale) * 0.94)) translateY(6px) rotate(14deg); }
-      100% { opacity: 0; filter: brightness(0.25) blur(5px); transform: scale(calc(var(--evo-scale) * var(--depth-scale) * 0.2)) translateY(48px) rotate(32deg); }
+      0%   { opacity: 1; filter: brightness(3.0) saturate(0.2); transform: translate(-50%, -100%) scale(calc(var(--evo-scale) * var(--depth-scale) * 1.10)) translateY(-8px); }
+      28%  { opacity: 0.9; filter: brightness(1.8) sepia(0.75) hue-rotate(-25deg); transform: translate(-50%, -100%) scale(calc(var(--evo-scale) * var(--depth-scale) * 0.94)) translateY(5px) rotate(12deg); }
+      100% { opacity: 0; filter: brightness(0.25) blur(5px); transform: translate(-50%, -100%) scale(calc(var(--evo-scale) * var(--depth-scale) * 0.2)) translateY(28px) rotate(28deg); }
     }
     .aunit.gone { display: none !important; }
 
     /* Choreography states: Acting, Anticipation Charge, Dynamic Dash-to-Target, Recoil Hit */
     .aunit.acting {
-      z-index: 12 !important;
-      transform: translate3d(var(--dash-x), calc(var(--dash-y) - 6px), 0) scale(calc(var(--evo-scale) * var(--depth-scale) * 1.07));
+      z-index: 32 !important;
+      transform: translate(-50%, -100%) translate3d(var(--dash-x), calc(var(--dash-y) - 5px), 0) scale(calc(var(--evo-scale) * var(--depth-scale) * 1.06));
     }
     .aunit.charging {
-      z-index: 15 !important;
+      z-index: 35 !important;
       transition: transform 0.20s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .aunit.player.charging {
-      transform: translate3d(-16px, -10px, 0) scale(calc(var(--evo-scale) * var(--depth-scale) * 1.10)) rotate(-4deg);
+      transform: translate(-50%, -100%) translate3d(0px, 12px, 0) scale(calc(var(--evo-scale) * var(--depth-scale) * 1.08));
     }
     .aunit.enemy.charging {
-      transform: translate3d(16px, -10px, 0) scale(calc(var(--evo-scale) * var(--depth-scale) * 1.10)) rotate(4deg);
+      transform: translate(-50%, -100%) translate3d(0px, -12px, 0) scale(calc(var(--evo-scale) * var(--depth-scale) * 1.08));
     }
     .aunit.dashing {
-      z-index: 22 !important;
+      z-index: 40 !important;
       transition: transform 0.22s cubic-bezier(0.14, 0.92, 0.32, 1);
-      transform: translate3d(var(--dash-x), var(--dash-y), 0) scale(calc(var(--evo-scale) * var(--depth-scale) * 1.16));
+      transform: translate(-50%, -100%) translate3d(var(--dash-x), var(--dash-y), 0) scale(calc(var(--evo-scale) * var(--depth-scale) * 1.14));
     }
     .aunit.lunge-right {
-      z-index: 18 !important;
-      transform: translate3d(42px, -12px, 0) scale(calc(var(--evo-scale) * var(--depth-scale) * 1.14));
+      z-index: 38 !important;
+      transform: translate(-50%, -100%) translate3d(0px, -28px, 0) scale(calc(var(--evo-scale) * var(--depth-scale) * 1.12));
     }
     .aunit.lunge-left {
-      z-index: 18 !important;
-      transform: translate3d(-42px, -12px, 0) scale(calc(var(--evo-scale) * var(--depth-scale) * 1.14));
+      z-index: 38 !important;
+      transform: translate(-50%, -100%) translate3d(0px, 28px, 0) scale(calc(var(--evo-scale) * var(--depth-scale) * 1.12));
     }
     .aunit.recoil-hit {
       transition: transform 0.08s ease-out !important;
     }
     .aunit.player.recoil-hit {
-      transform: translate3d(-22px, 2px, 0) scale(calc(var(--evo-scale) * var(--depth-scale) * 0.96)) rotate(-6deg);
+      transform: translate(-50%, -100%) translate3d(0px, 14px, 0) scale(calc(var(--evo-scale) * var(--depth-scale) * 0.96));
     }
     .aunit.enemy.recoil-hit {
-      transform: translate3d(22px, 2px, 0) scale(calc(var(--evo-scale) * var(--depth-scale) * 0.96)) rotate(6deg);
+      transform: translate(-50%, -100%) translate3d(0px, -14px, 0) scale(calc(var(--evo-scale) * var(--depth-scale) * 0.96));
     }
     .aunit.hit-flash .aunit-sprite {
       filter: brightness(2.8) drop-shadow(0 0 22px #fff) !important;
@@ -2539,32 +2575,24 @@
       display: block;
       width: 100%;
       height: auto;
-      max-height: clamp(138px, 32vh, 250px);
       object-fit: contain;
-      filter: drop-shadow(0 12px 14px rgba(0, 0, 0, 0.78));
+      filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.72));
       transform-origin: center bottom;
       animation: arenaDragonHover 2.8s ease-in-out infinite;
       transition: filter 0.12s ease, transform 0.14s ease;
     }
-    @media (orientation: landscape) {
-      .aunit-sprite { max-height: clamp(164px, 46vh, 308px); }
-    }
     .aunit.is-hero .aunit-sprite {
-      max-height: clamp(136px, 30vh, 232px);
       animation: arenaHeroBreathe 3.2s ease-in-out infinite;
-    }
-    @media (orientation: landscape) {
-      .aunit.is-hero .aunit-sprite { max-height: clamp(154px, 44vh, 276px); }
     }
     /* Crisp floating target-lock reticle arrow above selected enemy */
     .aunit-target-arrow {
       display: none;
       position: absolute;
-      top: -28px;
+      top: -22px;
       left: 50%;
       transform: translateX(-50%);
-      width: 24px;
-      height: 24px;
+      width: 20px;
+      height: 20px;
       pointer-events: none;
       z-index: 25;
       filter: drop-shadow(0 0 8px rgba(255, 76, 48, 0.95));
@@ -2578,19 +2606,13 @@
     .aunit.enemy::before {
       content: '';
       position: absolute;
-      inset: -14px -8px 0;
+      inset: -12px -6px 0;
       pointer-events: auto;
       z-index: 1;
     }
     @keyframes arenaTargetBounce {
       0%, 100% { transform: translateX(-50%) translateY(0px) scale(1); }
-      50%      { transform: translateX(-50%) translateY(6px) scale(1.1); }
-    }
-    .aunit.enemy .aunit-sprite {
-      animation: arenaDragonHoverEnemy 2.8s ease-in-out infinite;
-    }
-    .aunit.enemy.is-hero .aunit-sprite {
-      animation: arenaHeroBreatheEnemy 3.2s ease-in-out infinite;
+      50%      { transform: translateX(-50%) translateY(5px) scale(1.1); }
     }
     .aunit[data-slot="1"] .aunit-sprite { animation-delay: -0.9s; }
     .aunit[data-slot="2"] .aunit-sprite { animation-delay: -1.7s; }
@@ -2600,13 +2622,10 @@
     .aunit.evo-legend .aunit-sprite {
       filter:
         drop-shadow(0 0 8px rgba(255, 244, 176, 0.92))
-        drop-shadow(0 0 22px rgba(255, 198, 42, 0.78))
-        drop-shadow(0 14px 18px rgba(0, 0, 0, 0.82))
+        drop-shadow(0 0 20px rgba(255, 198, 42, 0.78))
+        drop-shadow(0 10px 14px rgba(0, 0, 0, 0.80))
         saturate(1.18) brightness(1.08);
       animation: arenaLegendHover 2.6s ease-in-out infinite;
-    }
-    .aunit.enemy.evo-legend .aunit-sprite {
-      animation: arenaLegendHoverEnemy 2.6s ease-in-out infinite;
     }
     .aunit-shiny-gloss {
       display: none;
@@ -2638,10 +2657,8 @@
       mask-repeat: no-repeat;
       -webkit-mask-position: center bottom;
       mask-position: center bottom;
+      transform: scaleX(var(--flip-x, 1));
       animation: arenaShinySweep 2.8s ease-in-out infinite;
-    }
-    .aunit.enemy.evo-legend .aunit-shiny-gloss {
-      transform: scaleX(-1);
     }
     @keyframes arenaShinySweep {
       0%, 100% { background-position: 170% 0; opacity: 0.18; }
@@ -2649,37 +2666,25 @@
       60%      { background-position: -110% 0; opacity: 0; }
     }
     @keyframes arenaLegendHover {
-      0%, 100% { transform: translateY(0px) rotate(0deg); filter: drop-shadow(0 0 8px rgba(255,244,176,0.92)) drop-shadow(0 0 22px rgba(255,198,42,0.78)) drop-shadow(0 14px 18px rgba(0,0,0,0.82)) saturate(1.18) brightness(1.06); }
-      50%      { transform: translateY(-11px) rotate(1.6deg); filter: drop-shadow(0 0 12px rgba(255,250,210,1)) drop-shadow(0 0 32px rgba(255,210,64,0.95)) drop-shadow(0 14px 18px rgba(0,0,0,0.82)) saturate(1.26) brightness(1.15); }
-    }
-    @keyframes arenaLegendHoverEnemy {
-      0%, 100% { transform: scaleX(-1) translateY(0px) rotate(0deg); filter: drop-shadow(0 0 8px rgba(255,244,176,0.92)) drop-shadow(0 0 22px rgba(255,198,42,0.78)) drop-shadow(0 14px 18px rgba(0,0,0,0.82)) saturate(1.18) brightness(1.06); }
-      50%      { transform: scaleX(-1) translateY(-11px) rotate(1.6deg); filter: drop-shadow(0 0 12px rgba(255,250,210,1)) drop-shadow(0 0 32px rgba(255,210,64,0.95)) drop-shadow(0 14px 18px rgba(0,0,0,0.82)) saturate(1.26) brightness(1.15); }
+      0%, 100% { transform: scaleX(var(--flip-x, 1)) translateY(0px); filter: drop-shadow(0 0 8px rgba(255,244,176,0.92)) drop-shadow(0 0 20px rgba(255,198,42,0.78)) drop-shadow(0 10px 14px rgba(0,0,0,0.80)) saturate(1.18) brightness(1.06); }
+      50%      { transform: scaleX(var(--flip-x, 1)) translateY(-5px); filter: drop-shadow(0 0 12px rgba(255,250,210,1)) drop-shadow(0 0 26px rgba(255,210,64,0.95)) drop-shadow(0 10px 14px rgba(0,0,0,0.80)) saturate(1.26) brightness(1.15); }
     }
 
     @keyframes arenaDragonHover {
-      0%, 100% { transform: translateY(0px) rotate(0deg); }
-      50%      { transform: translateY(-9px) rotate(1.5deg); }
-    }
-    @keyframes arenaDragonHoverEnemy {
-      0%, 100% { transform: scaleX(-1) translateY(0px) rotate(0deg); }
-      50%      { transform: scaleX(-1) translateY(-9px) rotate(1.5deg); }
+      0%, 100% { transform: scaleX(var(--flip-x, 1)) translateY(0px); }
+      50%      { transform: scaleX(var(--flip-x, 1)) translateY(-4px); }
     }
     @keyframes arenaHeroBreathe {
-      0%, 100% { transform: scaleY(1) translateY(0); }
-      50%      { transform: scaleY(1.028) translateY(-2px); }
-    }
-    @keyframes arenaHeroBreatheEnemy {
-      0%, 100% { transform: scaleX(-1) scaleY(1) translateY(0); }
-      50%      { transform: scaleX(-1) scaleY(1.028) translateY(-2px); }
+      0%, 100% { transform: scaleX(var(--flip-x, 1)) scaleY(1) translateY(0); }
+      50%      { transform: scaleX(var(--flip-x, 1)) scaleY(1.022) translateY(-1px); }
     }
 
     .aunit-ground-shadow {
-      width: 68%;
-      height: 11px;
+      width: 64%;
+      height: 10px;
       margin-top: -6px;
       border-radius: 50%;
-      background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.28) 55%, transparent 78%);
+      background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.25) 56%, transparent 78%);
       pointer-events: none;
     }
 
