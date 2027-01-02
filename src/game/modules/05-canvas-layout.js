@@ -84,6 +84,7 @@
         restartBtn: { x: 0, y: 0, r: 17 },
         bagBtn: { x: 0, y: 0, r: 17 },
         badgesBtn: { x: 0, y: 0, r: 17 },
+        notifBtn: { x: 0, y: 0, r: 17 },
         promoBtn: { x: 0, y: 0, w: 58, h: 20 },
         shopBtn: { x: 0, y: 0, w: 58, h: 20 },
         adminBtn: { x: 0, y: 0, w: 58, h: 20 },
@@ -1312,13 +1313,14 @@
         layout.barX = (cw - layout.barW) / 2;
         layout.barY = layout.stageH - layout.barH - Math.max(2, usableH * 0.004);
 
-        // Top-right HUD buttons (Settings far right, Restart, Bag, Badges)
-        const btnR = Math.max(15, Math.min(18, cw * 0.043));
-        const gap = cw <= 380 ? 5 : 7;
+        // Top-right HUD buttons (Settings far right, Restart, Bag, Badges, Notifications)
+        const btnR = cw <= 365 ? 13 : (cw <= 400 ? 14 : Math.max(15, Math.min(18, cw * 0.043)));
+        const gap = cw <= 400 ? 4 : 6;
         layout.soundBtn = { x: cw - 12 - safeRight - btnR, y: layout.headerCenterY, r: btnR }; // Settings Gear (far right)
         layout.restartBtn = { x: layout.soundBtn.x - btnR * 2 - gap, y: layout.headerCenterY, r: btnR }; // Restart (left of Settings)
         layout.bagBtn = { x: layout.restartBtn.x - btnR * 2 - gap, y: layout.headerCenterY, r: btnR }; // Bag (left of Restart)
         layout.badgesBtn = { x: layout.bagBtn.x - btnR * 2 - gap, y: layout.headerCenterY, r: btnR }; // Badges (left of Bag)
+        layout.notifBtn = { x: layout.badgesBtn.x - btnR * 2 - gap, y: layout.headerCenterY, r: btnR }; // Notifications (left of Badges)
         layout.albumBtn = { x: -999, y: -999, r: 0 };
 
         // Bottom regions: 3-Joker Power Strip + 3-Piece Dock (keep safeBottom clear for gesture bar)

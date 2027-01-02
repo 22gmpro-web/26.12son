@@ -204,8 +204,27 @@
         }
       }
 
+      function formatServerDateDMY(nowMs) {
+        const ts = Number.isFinite(Number(nowMs)) ? Number(nowMs) : getServerNowMs();
+        try {
+          const parts = new Intl.DateTimeFormat('en-GB', {
+            timeZone: SERVER_CLOCK_TZ,
+            day: 'numeric',
+            month: '2-digit',
+            year: 'numeric'
+          }).formatToParts(new Date(ts));
+          const day = parts.find((p) => p.type === 'day')?.value || '1';
+          const month = parts.find((p) => p.type === 'month')?.value || '01';
+          const year = parts.find((p) => p.type === 'year')?.value || '2027';
+          return `${Number(day)}.${month}.${year}`;
+        } catch (_) {
+          const d = new Date(ts + 3 * 3600 * 1000);
+          return `${d.getUTCDate()}.${String(d.getUTCMonth() + 1).padStart(2, '0')}.${d.getUTCFullYear()}`;
+        }
+      }
+
       function formatServerClockText(nowMs) {
-        return `${formatServerClockHHmm(nowMs)} (UTC+3)`;
+        return `${formatServerDateDMY(nowMs)} · ${formatServerClockHHmm(nowMs)} (UTC+3)`;
       }
 
       function updateServerClockDOM() {

@@ -828,6 +828,20 @@
       </div>
     </div>
 
+    <!-- 9c. Standalone AAA Notifications Overlay (opened from HUD bell button beside Badges) -->
+    <div id="notificationsOverlay" class="ui-overlay fantasy-backdrop" role="dialog" aria-modal="true" aria-labelledby="notificationsTitle">
+      <div class="fantasy-panel notifications-theme">
+        <div class="panel-head">
+          <div class="panel-title" id="notificationsTitle">BİLDİRİMLER</div>
+          <div class="notif-head-actions">
+            <button id="notifClearBtn" class="notif-clear-btn" type="button">TEMİZLE</button>
+            <button id="notificationsCloseBtn" class="panel-close" type="button" aria-label="Close">×</button>
+          </div>
+        </div>
+        <div id="notifListPane" class="notif-list-pane"></div>
+      </div>
+    </div>
+
     <!-- 10. Cinematic Multi-Stage Daily Login Reward Reveal -->
     <div id="rewardRevealOverlay" role="dialog" aria-modal="true" aria-label="Reward">
       <div class="rr-rays" aria-hidden="true"></div>
@@ -1126,6 +1140,13 @@
                 </svg>
                 <span class="orb-ico-slot" id="abIcoUlti"></span>
                 <span class="orb-tier-tag" id="abTagUlti">ULTİ</span>
+              </button>
+              <button id="abBtnPotion" class="ab-orb potion" type="button" aria-label="Kırmızı İksir">
+                <span class="orb-ico-slot" id="abIcoPotion">
+                  <img class="orb-potion-img" src="/assets/game/arena/ui/red_potion.webp?v=1" alt="Kırmızı İksir" draggable="false" />
+                </span>
+                <span class="orb-cd-veil" id="abCdPotion"></span>
+                <span class="orb-tier-tag" id="abTagPotion">×2</span>
               </button>
             </div>
           </div>

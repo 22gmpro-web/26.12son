@@ -579,6 +579,13 @@
           if (typeof openBadgesOverlay === 'function') openBadgesOverlay();
           return;
         }
+        if (layout.notifBtn && layout.notifBtn.r > 0 && Math.hypot(pt.x - layout.notifBtn.x, pt.y - layout.notifBtn.y) <= layout.notifBtn.r + 6) {
+          e.preventDefault();
+          e.stopPropagation();
+          markCanvasOverlayOpened();
+          if (typeof openNotificationsOverlay === 'function') openNotificationsOverlay();
+          return;
+        }
 
         // Game Over: 2-ad cap -> Revive token / 49.99 TL Revive pack / Play Again (single-tap immediate!)
         if (state.modal === 'GAME_OVER') {

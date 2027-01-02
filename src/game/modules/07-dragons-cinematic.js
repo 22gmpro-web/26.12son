@@ -291,7 +291,6 @@
         if (state.heroLevel >= 100) return false;
         state.foods[foodId] -= 1;
         awardHeroExp(item.exp, false);
-        trackQuestAndAchievements('feed', 1);
         const t = tr();
         const heroId = state.selectedHero === 'ban' ? 'ban' : 'helaine';
         const hName = (HEROES[heroId] && HEROES[heroId].name) || 'Hero';

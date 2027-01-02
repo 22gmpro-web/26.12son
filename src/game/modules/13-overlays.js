@@ -100,6 +100,11 @@
         badgesTitle: document.getElementById('badgesTitle'),
         badgesCloseBtn: document.getElementById('badgesCloseBtn'),
         qBadgesPane: document.getElementById('qBadgesPane'),
+        notificationsOverlay: document.getElementById('notificationsOverlay'),
+        notificationsTitle: document.getElementById('notificationsTitle'),
+        notificationsCloseBtn: document.getElementById('notificationsCloseBtn'),
+        notifClearBtn: document.getElementById('notifClearBtn'),
+        notifListPane: document.getElementById('notifListPane'),
         rankingOverlay: document.getElementById('rankingOverlay'),
         rankTitle: document.getElementById('rankTitle'),
         rankCloseBtn: document.getElementById('rankCloseBtn'),
@@ -386,6 +391,8 @@
         if (dom.qTabDailyBtn) dom.qTabDailyBtn.textContent = t.questTabs.daily;
         if (dom.qTabSeasonBtn) dom.qTabSeasonBtn.textContent = t.questTabs.season;
         if (dom.badgesTitle) dom.badgesTitle.textContent = t.badgesTitle;
+        if (dom.notificationsTitle) dom.notificationsTitle.textContent = t.notifTitle || 'BİLDİRİMLER';
+        if (dom.notifClearBtn) dom.notifClearBtn.textContent = t.notifClear || 'TEMİZLE';
         if (dom.heroBackBtn) dom.heroBackBtn.textContent = `← ${t.backBtn}`;
         if (dom.heroEnterHint) dom.heroEnterHint.textContent = t.enterGameHint;
         if (dom.switchAccountBtn) dom.switchAccountBtn.textContent = t.switchAccount;
@@ -2451,7 +2458,8 @@
             { img: './assets/game/rewards/quest_summon_egg.webp', qty: 10, labelKey: 'packSummonUnit', subKey: 'packSummonUnitDesc' },
             { img: REWARD_ART.heart_elixir, qty: 3, foodId: 'heart_elixir' },
             { img: REWARD_ART.elixir, qty: 5, foodId: 'elixir' },
-            { img: REWARD_ART.berry, qty: 10, foodId: 'berry' }
+            { img: REWARD_ART.berry, qty: 10, foodId: 'berry' },
+            { img: REWARD_ART.costume_shard, qty: 3, labelKey: 'packCostumeShard', subKey: 'packCostumeShardSub' }
           ],
           grant: () => {
             if (typeof addGold === 'function') addGold(1000);
@@ -2460,6 +2468,7 @@
             state.foods.heart_elixir = (state.foods.heart_elixir || 0) + 3;
             state.foods.elixir = (state.foods.elixir || 0) + 5;
             state.foods.berry = (state.foods.berry || 0) + 10;
+            state.costumeShards = (Number(state.costumeShards) || 0) + 3;
             const curStage = getWelcomePackStage();
             if (curStage === 0) {
               state.welcomePackPurchased = true;
@@ -4961,6 +4970,90 @@
       function closeBadgesOverlay() {
         if (dom.badgesOverlay) dom.badgesOverlay.classList.remove('active');
         if (state.modal === 'BADGES') state.modal = 'NONE';
+        sound.playPickup();
+      }
+
+      function formatNotifTimestamp(timeMs) {
+        const ts = Number.isFinite(Number(timeMs)) ? Number(timeMs) : Date.now();
+        const hhmm = typeof formatServerClockHHmm === 'function'
+          ? formatServerClockHHmm(ts)
+          : new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+        if (typeof formatServerDateDMY !== 'function') return { time: hhmm, date: '' };
+        const todayStr = formatServerDateDMY();
+        const itemDate = formatServerDateDMY(ts);
+        return {
+          time: hhmm,
+          date: itemDate !== todayStr ? itemDate : ''
+        };
+      }
+
+      function renderNotificationsOverlay() {
+        const t = tr();
+        if (dom.notificationsTitle) dom.notificationsTitle.textContent = t.notifTitle || 'BİLDİRİMLER';
+        if (dom.notifClearBtn) dom.notifClearBtn.textContent = t.notifClear || 'TEMİZLE';
+        const pane = dom.notifListPane;
+        if (!pane) return;
+        const list = typeof loadNotifications === 'function' ? loadNotifications() : [];
+        if (dom.notifClearBtn) {
+          dom.notifClearBtn.disabled = list.length === 0;
+        }
+        const escHtml = (val) => String(val ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+
+        if (!list.length) {
+          pane.innerHTML = `
+            <div class="notif-empty-card">
+              <div class="notif-empty-ico" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                  <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                </svg>
+              </div>
+              <div class="notif-empty-title">${escHtml(t.notifEmpty || 'Henüz bildirim yok')}</div>
+              <div class="notif-empty-sub">${escHtml(t.notifEmptySub || 'Önemli ödüller ve oyun içi bildirimler burada görünecektir.')}</div>
+            </div>
+          `;
+          return;
+        }
+
+        const bellSvg = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>`;
+        pane.innerHTML = list.map((item) => {
+          const ts = formatNotifTimestamp(item.timeMs);
+          const unreadCls = item.read ? '' : ' is-unread';
+          return `
+            <div class="notif-card${unreadCls}">
+              <div class="notif-ico" aria-hidden="true">${bellSvg}</div>
+              <div class="notif-meta">
+                <div class="notif-title">${escHtml(item.title || '')}</div>
+                ${item.sub ? `<div class="notif-sub">${escHtml(item.sub)}</div>` : ''}
+              </div>
+              <div class="notif-time-col">
+                <span class="notif-time">${escHtml(ts.time)}</span>
+                ${ts.date ? `<span class="notif-date">${escHtml(ts.date)}</span>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function openNotificationsOverlay() {
+        sound.unlock();
+        sound.playPageFlip();
+        markOverlayOpened();
+        state.modal = 'NOTIFICATIONS';
+        state.bombMode = false;
+        renderNotificationsOverlay();
+        if (dom.notificationsOverlay) dom.notificationsOverlay.classList.add('active');
+        if (typeof markNotificationsRead === 'function') markNotificationsRead();
+      }
+
+      function closeNotificationsOverlay() {
+        if (dom.notificationsOverlay) dom.notificationsOverlay.classList.remove('active');
+        if (state.modal === 'NOTIFICATIONS') state.modal = 'NONE';
         sound.playPickup();
       }
 
@@ -7943,6 +8036,19 @@
       if (dom.badgesOverlay) {
         dom.badgesOverlay.addEventListener('click', (e) => {
           if (e.target === dom.badgesOverlay && canBackdropCloseOverlay()) closeBadgesOverlay();
+        });
+      }
+      if (dom.notificationsCloseBtn) dom.notificationsCloseBtn.addEventListener('click', closeNotificationsOverlay);
+      if (dom.notifClearBtn) {
+        dom.notifClearBtn.addEventListener('click', () => {
+          if (typeof clearNotifications === 'function') clearNotifications();
+          sound.playPickup();
+          renderNotificationsOverlay();
+        });
+      }
+      if (dom.notificationsOverlay) {
+        dom.notificationsOverlay.addEventListener('click', (e) => {
+          if (e.target === dom.notificationsOverlay && canBackdropCloseOverlay()) closeNotificationsOverlay();
         });
       }
       if (dom.shardGiftClaimBtn) dom.shardGiftClaimBtn.addEventListener('click', closeCostumeShardGiftOverlay);

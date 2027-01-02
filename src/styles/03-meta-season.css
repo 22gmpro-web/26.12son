@@ -2725,6 +2725,7 @@
 
     /* 5-Tier Evolving Badges (Bronze -> Silver -> Gold -> Diamond -> Sparkling Diamond) */
     #badgesOverlay .fantasy-panel.badges-theme,
+    #notificationsOverlay .fantasy-panel.notifications-theme,
     #questsOverlay .fantasy-panel.badges-theme {
       background:
         radial-gradient(ellipse 100% 34% at 50% 0%, rgba(226, 158, 62, 0.2) 0%, rgba(226, 158, 62, 0) 68%),
@@ -2733,6 +2734,237 @@
         linear-gradient(180deg, #21150c 0%, #140c07 48%, #0b0603 100%);
       border-color: rgba(232, 178, 86, 0.62);
       scrollbar-color: rgba(236, 178, 84, 0.55) rgba(18, 10, 5, 0.6);
+    }
+
+    #notificationsOverlay.fantasy-backdrop {
+      align-items: center;
+      justify-content: center;
+    }
+
+    #notificationsOverlay .fantasy-panel.notifications-theme {
+      width: min(94vw, 430px);
+      max-height: 78vh;
+      display: flex;
+      flex-direction: column;
+      border-radius: 18px;
+      border: 1.5px solid rgba(232, 178, 86, 0.62);
+      box-shadow:
+        0 24px 64px rgba(0, 0, 0, 0.78),
+        inset 0 1px 0 rgba(255, 228, 166, 0.28),
+        0 0 0 1px rgba(255, 214, 128, 0.12);
+      overflow: hidden;
+    }
+
+    #notificationsOverlay .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 16px;
+      background:
+        linear-gradient(180deg, rgba(44, 28, 14, 0.96) 0%, rgba(22, 13, 7, 0.96) 100%);
+      border-bottom: 1px solid rgba(232, 178, 86, 0.34);
+    }
+
+    #notificationsOverlay .panel-title {
+      font-family: 'Cinzel', Georgia, serif;
+      font-size: 15.5px;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      color: #ffe29a;
+      text-shadow: 0 2px 10px rgba(245, 196, 70, 0.35), 0 1px 2px rgba(0, 0, 0, 0.95);
+    }
+
+    .notif-head-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .notif-clear-btn {
+      appearance: none;
+      border: 1px solid rgba(232, 178, 86, 0.45);
+      background: linear-gradient(180deg, rgba(56, 36, 18, 0.92), rgba(28, 16, 8, 0.96));
+      color: #ffd885;
+      font-family: 'Cinzel', Georgia, serif;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.16s ease, opacity 0.16s ease;
+    }
+
+    .notif-clear-btn:hover:not(:disabled) {
+      border-color: rgba(255, 224, 146, 0.85);
+      background: linear-gradient(180deg, rgba(84, 54, 24, 0.96), rgba(44, 26, 12, 0.98));
+    }
+
+    .notif-clear-btn:active:not(:disabled) {
+      transform: scale(0.95);
+    }
+
+    .notif-clear-btn:disabled {
+      opacity: 0.38;
+      cursor: default;
+    }
+
+    .notif-list-pane {
+      padding: 12px 14px 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: calc(78vh - 64px);
+    }
+
+    .notif-card {
+      position: relative;
+      display: grid;
+      grid-template-columns: 34px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 11px;
+      padding: 11px 12px;
+      border-radius: 12px;
+      background:
+        linear-gradient(135deg, rgba(38, 24, 13, 0.92) 0%, rgba(20, 12, 7, 0.94) 100%);
+      border: 1px solid rgba(224, 168, 82, 0.24);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 226, 160, 0.09),
+        0 4px 12px rgba(0, 0, 0, 0.36);
+    }
+
+    .notif-card::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 10px;
+      bottom: 10px;
+      width: 3px;
+      border-radius: 0 3px 3px 0;
+      background: linear-gradient(180deg, #ffe28a, #b87a1c);
+      opacity: 0.55;
+    }
+
+    .notif-card.is-unread {
+      border-color: rgba(245, 196, 70, 0.58);
+      background:
+        linear-gradient(135deg, rgba(58, 36, 16, 0.96) 0%, rgba(26, 16, 8, 0.96) 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 232, 174, 0.22),
+        0 6px 18px rgba(0, 0, 0, 0.45),
+        0 0 14px rgba(245, 196, 70, 0.14);
+    }
+
+    .notif-card.is-unread::before {
+      opacity: 1;
+      box-shadow: 0 0 8px rgba(255, 214, 102, 0.65);
+    }
+
+    .notif-ico {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffd978;
+      background: radial-gradient(circle at 32% 28%, rgba(255, 218, 128, 0.26), rgba(92, 54, 14, 0.6));
+      border: 1px solid rgba(232, 178, 86, 0.46);
+      box-shadow: inset 0 1px 2px rgba(255, 240, 196, 0.25);
+    }
+
+    .notif-meta {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .notif-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #fff2cf;
+      line-height: 1.28;
+      letter-spacing: 0.01em;
+      overflow-wrap: anywhere;
+    }
+
+    .notif-sub {
+      font-size: 11px;
+      font-weight: 600;
+      color: rgba(232, 206, 158, 0.78);
+      line-height: 1.32;
+      overflow-wrap: anywhere;
+    }
+
+    .notif-time-col {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .notif-time {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      font-weight: 800;
+      color: #ffd978;
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: rgba(14, 9, 5, 0.72);
+      border: 1px solid rgba(228, 174, 84, 0.3);
+      letter-spacing: 0.02em;
+    }
+
+    .notif-date {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 9.5px;
+      font-weight: 700;
+      color: rgba(226, 194, 134, 0.68);
+      padding-right: 2px;
+    }
+
+    .notif-empty-card {
+      padding: 38px 22px;
+      border-radius: 14px;
+      border: 1px dashed rgba(232, 178, 86, 0.28);
+      background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(226, 158, 62, 0.09), rgba(14, 9, 5, 0.45));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 8px;
+    }
+
+    .notif-empty-ico {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(255, 214, 122, 0.62);
+      background: radial-gradient(circle, rgba(226, 158, 62, 0.14), rgba(18, 10, 5, 0.6));
+      border: 1px solid rgba(232, 178, 86, 0.28);
+      margin-bottom: 4px;
+    }
+
+    .notif-empty-title {
+      font-family: 'Cinzel', Georgia, serif;
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #ffe4a6;
+      letter-spacing: 0.06em;
+    }
+
+    .notif-empty-sub {
+      font-size: 11.5px;
+      color: rgba(224, 198, 154, 0.68);
+      max-width: 240px;
+      line-height: 1.4;
     }
 
     .q-section.q-section-badges {

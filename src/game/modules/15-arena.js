@@ -97,6 +97,9 @@
         if (amb) amb.src = info.url;
         const btn = document.getElementById('abArenaThemeBtn');
         if (btn) {
+          const isAdmin = Boolean(state && state.adminUnlocked);
+          btn.hidden = !isAdmin;
+          btn.style.display = isAdmin ? '' : 'none';
           btn.textContent = info.label;
           btn.style.borderColor = info.accent;
           btn.style.color = info.accent;
@@ -444,9 +447,9 @@
       }
 
       // Evolving crisp SVG elemental skill emblems (Baby -> Young -> Adult -> Legendary!)
-      function arenaSkillIconSvg(unitId, move, tier = 0) {
+      function arenaSkillIconSvg(unitId, move, tier = 0, colorOverride = '') {
         const kit = ARENA_KIT[unitId] || ARENA_KIT.fire_dragon;
-        const c = kit.color;
+        const c = colorOverride || kit.color;
         const isBig = move === 'ulti' || move === 'skill';
         // Progressive frame ornaments by dragon form tier
         let deco = '';
@@ -454,11 +457,11 @@
           deco += `<circle cx="32" cy="32" r="27" fill="none" stroke="${c}" stroke-width="1.4" opacity="0.55" stroke-dasharray="4 4"/>`;
         }
         if (tier >= 2) {
-          deco += `<path d="M6 32L11 26M58 32L53 26M32 4L36 10H28Z" stroke="#ffe28a" stroke-width="2" fill="#ffe28a" stroke-linecap="round"/>`;
+          deco += `<path d="M6 32L11 26M58 32L53 26M32 4L36 10H28Z" stroke="${c}" stroke-width="2" fill="${c}" stroke-linecap="round"/>`;
         }
         if (tier >= 3) {
-          deco += `<path d="M18 11L23 5L32 10L41 5L46 11" fill="none" stroke="#fff2a8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-                   <circle cx="32" cy="32" r="29" fill="none" stroke="#ffe88a" stroke-width="1.2" opacity="0.8"/>`;
+          deco += `<path d="M18 11L23 5L32 10L41 5L46 11" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                   <circle cx="32" cy="32" r="29" fill="none" stroke="${c}" stroke-width="1.2" opacity="0.82"/>`;
         }
         const hi = tier >= 2 ? '#fff8d4' : '#ffffff';
         let core = '';
@@ -485,7 +488,7 @@
         } else if (unitId === 'helaine') {
           if (move === 'basic') core = `<path d="M32 10L39 28L32 54L25 28Z" fill="${c}" stroke="#fff" stroke-width="1.6"/>`;
           else if (move === 'skill') core = `<path d="M27 12H37V27H52V37H37V52H27V37H12V27H27Z" fill="${c}" stroke="#fff6cf" stroke-width="1.8"/>`;
-          else core = `<circle cx="32" cy="32" r="14" fill="#fff7cc" stroke="${c}" stroke-width="2.4"/><path d="M32 6V16M32 48V58M6 32H16M48 32H58M13 13L20 20M44 44L51 51M51 13L44 20M20 44L13 51" stroke="#ffe988" stroke-width="2.5" stroke-linecap="round"/>`;
+          else core = `<circle cx="32" cy="32" r="14" fill="#fff7cc" stroke="${c}" stroke-width="2.4"/><path d="M32 6V16M32 48V58M6 32H16M48 32H58M13 13L20 20M44 44L51 51M51 13L44 20M20 44L13 51" stroke="${c}" stroke-width="2.5" stroke-linecap="round"/>`;
         } else {
           // Ban
           if (move === 'basic') core = `<path d="M16 48L46 14M40 14H48V22M20 38L26 44" stroke="${c}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -625,6 +628,16 @@
         return { id: key, ...ARENA_SKIN_REGISTRY[key] };
       }
 
+      function arenaActorThemeColor(actor) {
+        const kit = ARENA_KIT[actor?.id] || ARENA_KIT.fire_dragon;
+        if (actor?.isHero) {
+          const skin = arenaResolveSkin(actor.skinId);
+          if (skin?.theme?.accent) return skin.theme.accent;
+          if (skin?.badgeColor) return skin.badgeColor;
+        }
+        return kit.color;
+      }
+
       function arenaUnitArt(id, level, isHero, skinId = 'default') {
         const skin = arenaResolveSkin(skinId);
         if (skin.art) return skin.art;
@@ -660,7 +673,7 @@
           const key = (skinId && map[skinId]) ? map[skinId] : map.default;
           const view = side === 'b' ? 'front' : 'back';
           return {
-            url: `./assets/game/arena/heroes/${key}_${view}.webp`,
+            url: `./assets/game/arena/heroes/${key}_${view}.webp?v=2`,
             flip: false
           };
         }
@@ -676,7 +689,7 @@
           flip = true; // Flip right-side flankers horizontally to face LEFT inward!
         }
         return {
-          url: `./assets/game/arena/dragons/${prefix}_${stage}_${view}.webp`,
+          url: `./assets/game/arena/dragons/${prefix}_${stage}_${view}.webp?v=2`,
           flip
         };
       }
@@ -686,18 +699,19 @@
         const urls = [
           ...Object.values(ARENA_STAGE_BGS).map((b) => b.url),
           ...Object.values(ARENA_HERO_FILE_MAP.helaine).flatMap((k) => [
-            `./assets/game/arena/heroes/${k}_front.webp`,
-            `./assets/game/arena/heroes/${k}_back.webp`
+            `./assets/game/arena/heroes/${k}_front.webp?v=2`,
+            `./assets/game/arena/heroes/${k}_back.webp?v=2`
           ]),
           ...Object.values(ARENA_HERO_FILE_MAP.ban).flatMap((k) => [
-            `./assets/game/arena/heroes/${k}_front.webp`,
-            `./assets/game/arena/heroes/${k}_back.webp`
-          ])
+            `./assets/game/arena/heroes/${k}_front.webp?v=2`,
+            `./assets/game/arena/heroes/${k}_back.webp?v=2`
+          ]),
+          './assets/game/arena/ui/red_potion.webp?v=1'
         ];
         Object.values(ARENA_FLY_PREFIX).forEach((prefix) => {
           [0, 1, 2].forEach((st) => {
             ['front', 'back', 'front34', 'back34'].forEach((v) => {
-              urls.push(`./assets/game/arena/dragons/${prefix}_${st}_${v}.webp`);
+              urls.push(`./assets/game/arena/dragons/${prefix}_${st}_${v}.webp?v=2`);
             });
           });
         });
@@ -796,33 +810,15 @@
         el.classList.add('flash');
       }
 
-      function arenaHitstop(ms = 65) {
-        const st = document.getElementById('arenaStage');
-        if (!st) return;
-        st.classList.add('hitstop');
-        setTimeout(() => st.classList.remove('hitstop'), ms);
+      function arenaHitstop(_ms = 65) {
+        // Arena board kept visually steady with no contrast/hitstop flicker
       }
 
       let _arenaCamTimer = 0;
-      function arenaCameraFocus(x, y, zoom = 1.12, holdMs = 700, dimSky = false) {
-        const cam = document.getElementById('arenaCamera');
-        const st = document.getElementById('arenaStage');
-        if (!cam && !st) return;
-        const W = window.innerWidth || 1;
-        const H = window.innerHeight || 1;
-        const maxPanX = Math.min(54, W * 0.06);
-        const maxPanY = Math.min(34, H * 0.05);
-        const tx = Math.max(-maxPanX, Math.min(maxPanX, (W * 0.5 - x) * 0.14 * (zoom - 1) * 4));
-        const ty = Math.max(-maxPanY, Math.min(maxPanY, (H * 0.52 - y) * 0.14 * (zoom - 1) * 4));
-        const tf = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${zoom.toFixed(3)})`;
-        if (cam) {
-          cam.classList.add('zoom-focus');
-          cam.style.transform = tf;
-          if (dimSky) cam.classList.add('sky-dim');
-        }
-        if (st) st.style.transform = tf;
+      function arenaCameraFocus(_x, _y, _zoom = 1, _holdMs = 0, _dimSky = false) {
+        // Arena board locked steady: no zoom, pan, or cropping on skills/ultimates
         clearTimeout(_arenaCamTimer);
-        _arenaCamTimer = setTimeout(arenaCameraReset, holdMs);
+        arenaCameraReset();
       }
 
       function arenaCameraReset() {
@@ -830,18 +826,16 @@
         const st = document.getElementById('arenaStage');
         if (cam) {
           cam.classList.remove('zoom-focus', 'sky-dim');
-          cam.style.transform = 'translate3d(0, 0, 0) scale(1)';
+          cam.style.transform = 'none';
         }
-        if (st) st.style.transform = 'translate3d(0, 0, 0) scale(1)';
+        if (st) st.style.transform = 'none';
       }
 
       let _arenaBarTimer = 0;
-      function arenaLetterbox(ms = 1500) {
-        const ov = document.getElementById('arenaOverlay');
-        if (!ov) return;
-        ov.classList.add('cinema-bars');
+      function arenaLetterbox(_ms = 0) {
+        // Top/bottom black cinema bars disabled so the arena is never cropped on Ultimates
         clearTimeout(_arenaBarTimer);
-        _arenaBarTimer = setTimeout(() => ov.classList.remove('cinema-bars'), ms);
+        document.getElementById('arenaOverlay')?.classList.remove('cinema-bars');
       }
 
       function arenaSpawnGroundDecal(kind, x, y, size = 140, durSec = 5.2) {
@@ -1061,38 +1055,10 @@
         emitUnitAuras(dt) {
           if (!arenaState.active) return;
           this.auraTick += dt;
-          if (this.auraTick < 0.085) return;
+          if (this.auraTick < 0.14) return;
           this.auraTick = 0;
-          const alive = arenaState.units.filter((u) => u.hp > 0 && !u.gone && !u.exiting);
-          for (const u of alive) {
-            const isLegend = !u.isHero && getDragonTier(u.level) >= 3;
-            const chance = isLegend ? 0.88 : 0.24;
-            if (Math.random() > chance) continue;
-            const el = document.querySelector(`[data-auid="${u.uid}"] .aunit-sprite`);
-            if (!el) continue;
-            const r = el.getBoundingClientRect();
-            if (r.width < 10) continue;
-            const pal = ARENA_AURA_COLORS[u.id] || ARENA_AURA_COLORS.fire_dragon;
-            const count = isLegend ? 2 : 1;
-            for (let k = 0; k < count; k++) {
-              const col = isLegend && Math.random() < 0.58
-                ? (Math.random() < 0.5 ? '#ffe878' : '#b8f8ff')
-                : pal[Math.floor(Math.random() * pal.length)];
-              this.particles.push({
-                x: r.left + r.width * (0.16 + Math.random() * 0.68),
-                y: r.top + r.height * (0.25 + Math.random() * 0.68),
-                vx: (Math.random() - 0.5) * (isLegend ? 32 : 18),
-                vy: -26 - Math.random() * (isLegend ? 62 : 34),
-                life: 0,
-                maxLife: isLegend ? (0.55 + Math.random() * 0.55) : (0.42 + Math.random() * 0.35),
-                color: col,
-                size: isLegend ? (2.6 + Math.random() * 2.8) : (1.5 + Math.random() * 1.8),
-                additive: true,
-                gravity: -28,
-                spark: isLegend
-              });
-            }
-          }
+          // Rising crystal/diamond sparkles on Legend dragons removed for visual clarity
+          return;
         },
         draw(dt) {
           const ctx = this.ctx;
@@ -2195,7 +2161,9 @@
         round: 1,
         startedAt: 0,
         timers: [],
-        lastLog: ''
+        lastLog: '',
+        potionCharges: 2,
+        potionCd: 0
       };
 
       function arenaSchedule(fn, ms) {
@@ -2240,12 +2208,12 @@
         setTimeout(() => el.remove(), 950);
       }
 
-      function arenaShake(kind = 'sm') {
-        const bv = document.getElementById('arenaBattleView') || document.getElementById('arenaStage');
-        if (!bv) return;
-        bv.classList.remove('shake-sm', 'shake-lg');
-        void bv.offsetWidth;
-        bv.classList.add(kind === 'lg' ? 'shake-lg' : 'shake-sm');
+      function arenaShake(_kind = 'sm') {
+        // Arena board shake disabled for clean, consistent framing
+        const bv = document.getElementById('arenaBattleView');
+        const st = document.getElementById('arenaStage');
+        bv?.classList.remove('shake-sm', 'shake-lg');
+        st?.classList.remove('shake-sm', 'shake-lg');
       }
 
       function arenaHitFlash(uid) {
@@ -2257,7 +2225,18 @@
         setTimeout(() => el.classList.remove('hit-flash', 'recoil-hit'), 210);
       }
 
+      const ARENA_SFX_MUTED = true;
+      function arenaSfx(method, ...args) {
+        if (ARENA_SFX_MUTED) return;
+        try {
+          if (typeof sound !== 'undefined' && sound && typeof sound[method] === 'function') {
+            sound[method](...args);
+          }
+        } catch (_) {}
+      }
+
       function arenaPlayVoice(unit, isUlti) {
+        if (ARENA_SFX_MUTED) return;
         try {
           if (unit.isHero) {
             sound.playHeroVoice(unit.id, isUlti ? 1 : 2, state.lang);
@@ -2529,7 +2508,7 @@
                 arenaState.selectedTargetUid = clicked.uid;
                 arenaState.lastLog = `Hedef kilitlendi: ${arenaUnitDisplayName(clicked.id)}`;
               }
-              sound.playPickup();
+              arenaSfx('playPickup');
               renderArenaBattlefield();
             });
           });
@@ -2578,6 +2557,18 @@
         const tEl = document.getElementById('attTier');
         const dEl = document.getElementById('attDesc');
         const mEl = document.getElementById('attMeta');
+        if (move === 'potion') {
+          if (nEl) nEl.textContent = 'Kırmızı İksir';
+          if (tEl) tEl.textContent = `KALAN: ${arenaState.potionCharges}/2`;
+          if (dEl) dEl.textContent = 'Tüm yaşayan takımın eksik canının %40 kadarını yeniler. Kullanıldığında sıra geçmez!';
+          if (mEl) {
+            if (arenaState.potionCharges <= 0) mEl.textContent = 'Bu maçta tüm haklar kullanıldı';
+            else if (arenaState.potionCd > 0) mEl.textContent = `Beklemede: ${arenaState.potionCd} Tur • Sıra geçmez`;
+            else mEl.textContent = 'Hazır! • Kendi sıranda kullanılabilir • 4 Tur Bekleme';
+          }
+          tt.classList.add('show');
+          return;
+        }
         if (move === 'basic') {
           if (nEl) nEl.textContent = kit.basic;
           if (dEl) dEl.textContent = kit.basicDesc;
@@ -2608,7 +2599,7 @@
         const bUlti = document.getElementById('abBtnUlti');
         if (!actor || !nameEl || !bBasic || !bSkill || !bUlti) return;
 
-        const kit = ARENA_KIT[actor.id] || ARENA_KIT.fire_dragon;
+        const themeColor = arenaActorThemeColor(actor);
         const tier = arenaSkillTier(actor);
         const canCmd = arenaState.waitingForPlayer && actor.side === 'p' && !arenaState.busy;
         nameEl.textContent = actor.side === 'p'
@@ -2616,16 +2607,21 @@
           : `${arenaUnitShortName(actor.id)} · ${arenaState.bot.name}`;
         rageEl.textContent = `ÖFKE ${Math.round(actor.rage)}%`;
 
+        const dockEl = bBasic.closest('.ab-dock');
+        const actionsEl = bBasic.closest('.ab-actions');
+        if (dockEl) dockEl.style.setProperty('--orb-col', themeColor);
+        if (actionsEl) actionsEl.style.setProperty('--orb-col', themeColor);
+
         const setOrb = (btn, slotId, tagId, move, tagTxt) => {
-          btn.style.setProperty('--orb-col', kit.color);
+          btn.style.setProperty('--orb-col', themeColor);
           btn.classList.remove('tier-0', 'tier-1', 'tier-2', 'tier-3');
           btn.classList.add(`tier-${tier}`);
           const slot = document.getElementById(slotId);
           if (slot) {
-            const key = `${actor.id}:${move}:${tier}`;
+            const key = `${actor.id}:${actor.skinId || 'default'}:${move}:${tier}:${themeColor}`;
             if (slot.dataset.icoKey !== key) {
               slot.dataset.icoKey = key;
-              slot.innerHTML = arenaSkillIconSvg(actor.id, move, tier);
+              slot.innerHTML = arenaSkillIconSvg(actor.id, move, tier, themeColor);
             }
           }
           const tag = document.getElementById(tagId);
@@ -2645,7 +2641,7 @@
         if (arc) {
           const pct = Math.max(0, Math.min(1, actor.rage / 100));
           arc.setAttribute('stroke-dashoffset', (251.33 * (1 - pct)).toFixed(2));
-          arc.setAttribute('stroke', pct >= 1 ? '#fff4a8' : kit.color);
+          arc.setAttribute('stroke', themeColor);
         }
 
         const setLocked = (btn, locked) => {
@@ -2657,6 +2653,56 @@
         setLocked(bSkill, !canCmd || actor.cd > 0);
         setLocked(bUlti,  !canCmd || actor.rage < 100);
         bUlti.classList.toggle('ready', canCmd && actor.rage >= 100);
+
+        const bPotion = document.getElementById('abBtnPotion');
+        if (bPotion) {
+          const charges = Math.max(0, Number(arenaState.potionCharges) || 0);
+          const pCd = Math.max(0, Number(arenaState.potionCd) || 0);
+          const potionCdVeil = document.getElementById('abCdPotion');
+          const potionTag = document.getElementById('abTagPotion');
+          if (potionCdVeil) potionCdVeil.textContent = (charges > 0 && pCd > 0) ? String(pCd) : '';
+          if (potionTag) potionTag.textContent = charges <= 0 ? '0/2' : (pCd > 0 ? `${pCd}T` : `×${charges}`);
+          bPotion.classList.toggle('on-cd', charges > 0 && pCd > 0);
+          bPotion.classList.toggle('is-empty', charges <= 0);
+          setLocked(bPotion, !canCmd || charges <= 0 || pCd > 0);
+        }
+      }
+
+      function arenaUsePotion() {
+        const actor = arenaState.units.find((u) => u.uid === arenaState.actorUid);
+        if (!arenaState.active || !arenaState.waitingForPlayer || arenaState.busy || !actor || actor.side !== 'p') return;
+        if (arenaState.potionCharges <= 0 || arenaState.potionCd > 0) {
+          arenaSfx('playInvalid');
+          return;
+        }
+        const allies = arenaState.units.filter((u) => u.side === 'p' && u.hp > 0);
+        const injured = allies.filter((u) => u.hp < u.maxHp);
+        if (!injured.length) {
+          arenaSfx('playInvalid');
+          arenaState.lastLog = 'Tüm takım zaten tam canda!';
+          const logEl = document.getElementById('abLogLine');
+          if (logEl) logEl.textContent = arenaState.lastLog;
+          return;
+        }
+        let totalHealed = 0;
+        injured.forEach((u) => {
+          const missing = Math.max(0, u.maxHp - u.hp);
+          const healAmt = Math.round(missing * 0.40);
+          if (healAmt <= 0) return;
+          u.hp = Math.min(u.maxHp, u.hp + healAmt);
+          u.healDone = (u.healDone || 0) + healAmt;
+          totalHealed += healAmt;
+          arenaSpawnFloat(u.uid, `+${healAmt}`, 'heal');
+          const pt = arenaUnitCenter(u.uid);
+          arenaVfx.burst(pt.x, pt.y, '#4ade80', 14, 150, 3.8, true);
+        });
+        arenaState.potionCharges = Math.max(0, arenaState.potionCharges - 1);
+        arenaState.potionCd = 4;
+        arenaState.lastLog = `Kırmızı İksir! +${totalHealed} can yenilendi (kalan: ${arenaState.potionCharges}) • Sıra sende!`;
+        arenaSfx('playCoin');
+        // Do NOT consume the turn — player can immediately cast a skill
+        renderArenaBattlefield();
+        renderArenaActionDock();
       }
 
       function arenaScoreTarget(att, tgt, aiLevel) {
@@ -2890,7 +2936,7 @@
               allies.forEach((a) => { a.atkBuff = 2; });
             }
             arenaShake('lg');
-            try { sound.playBomb(); } catch (_) {}
+            arenaSfx('playBomb');
           } else if (move === 'skill') {
             actor.cd = ARENA_SKILL_CD;
             actor.rage = Math.min(100, actor.rage + 30);
@@ -3050,6 +3096,7 @@
           }
         }
         if (actor.cd > 0) actor.cd--;
+        if (actor.side === 'p' && arenaState.potionCd > 0) arenaState.potionCd--;
         if (actor.slow > 0) actor.slow--;
         if (actor.taunt > 0) actor.taunt--;
         if (actor.atkBuff > 0) actor.atkBuff--;
@@ -3096,10 +3143,10 @@
         arenaState.arenaElement = '';
         if (win) {
           trackQuestAndAchievements('arena_win', 1);
-          try { sound.playAchievement(); } catch (_) {}
+          arenaSfx('playAchievement');
         } else {
           saveProgress();
-          try { sound.playCoin(); } catch (_) {}
+          arenaSfx('playCoin');
         }
         try { updateHUD(); } catch (_) {}
 
@@ -3136,12 +3183,8 @@
           applyArenaElementCssVars(card, finishedArenaElem);
         }
         if (arenaTag) {
-          if (finishedArenaElem) {
-            arenaTag.textContent = (tacT.arenaNames && tacT.arenaNames[finishedArenaElem]) || '';
-            arenaTag.hidden = false;
-          } else {
-            arenaTag.hidden = true;
-          }
+          arenaTag.textContent = '';
+          arenaTag.hidden = true;
         }
         if (crestImg) {
           crestImg.src = win ? './assets/game/arena/victory_crown.webp?v=3' : './assets/game/arena/defeat_shield.webp?v=2';
@@ -3882,7 +3925,7 @@
               state.pvpDailyAllowance = Math.min(PVP_TICKET_AD_MAX, (Number(state.pvpDailyAllowance) || PVP_DAILY_FREE_TICKETS) + 1);
               state.pvpTickets = Math.min(PVP_TICKET_BONUS_CAP, (Number(state.pvpTickets) || 0) + 1);
               saveProgress();
-              sound.playCoin();
+              arenaSfx('playCoin');
               showToast(t.pvpTicketAdded, `${state.pvpDailyAllowance} / ${PVP_TICKET_AD_MAX}`);
               renderArenaPicker();
             });
@@ -4124,13 +4167,13 @@
           return;
         }
         if (bot && arenaGetBotResult(bot.id)) {
-          sound.playInvalid();
+          arenaSfx('playInvalid');
           showToast(tacT.alreadyFoughtTitle, tacT.alreadyFoughtSub);
           return;
         }
         const capStatus = getArenaDailyMatchesStatus();
         if (capStatus.reached) {
-          sound.playInvalid();
+          arenaSfx('playInvalid');
           renderArenaPicker();
           return;
         }
@@ -4146,8 +4189,8 @@
         const arenaElemId = ensureActiveArenaElement();
         saveProgress();
 
-        sound.unlock();
-        sound.playPickup();
+        if (!ARENA_SFX_MUTED) sound.unlock();
+        arenaSfx('playPickup');
         arenaClearTimers();
         arenaVfx.stop();
 
@@ -4163,6 +4206,8 @@
         arenaState.waitingForPlayer = false;
         arenaState.startedAt = Date.now();
         arenaState.active = true;
+        arenaState.potionCharges = 2;
+        arenaState.potionCd = 0;
         arenaState.lastLog = tacT.duelStarted(bot.name);
         arenaVfx.start();
         arenaCameraReset();
@@ -4295,13 +4340,13 @@
         const unlock = getArenaUnlockStatus();
         if (!unlock.unlocked) {
           const { t: tacT } = getTacticsLocale();
-          sound.unlock();
-          sound.playInvalid();
+          if (!ARENA_SFX_MUTED) sound.unlock();
+          arenaSfx('playInvalid');
           showToast(tacT.lockTitle, tacT.lockToastSub(ARENA_UNLOCK_MIN_LEVEL));
           return;
         }
-        sound.unlock();
-        sound.playPickup();
+        if (!ARENA_SFX_MUTED) sound.unlock();
+        arenaSfx('playPickup');
         arenaClearTimers();
         arenaVfx.stop();
         arenaCameraReset();
@@ -4361,7 +4406,7 @@
           if (state.modal === 'QUESTS') renderQuestsOverlay();
           if (state.modal === 'ALBUM' && typeof renderTeamTab === 'function') renderTeamTab();
         } catch (_) {}
-        sound.playPickup();
+        arenaSfx('playPickup');
       }
 
       // Wire Arena static UI controls once (including Hold-to-Read Circular Skill Medallions!)
@@ -4383,7 +4428,7 @@
             state.arenaRefreshNextAt = now + ARENA_REFRESH_COOLDOWN_MS;
           }
           saveProgress();
-          sound.playPickup();
+          arenaSfx('playPickup');
           arenaAiUsedBotIds.clear();
           arenaRefreshLineup();
           renderArenaPicker();
@@ -4412,7 +4457,7 @@
             showToast(tacT.refreshAdReduced, arenaFormatCountdown(nextAt - now));
           }
           saveProgress();
-          sound.playCoin();
+          arenaSfx('playCoin');
           syncArenaRefreshBtn();
         });
         document.getElementById('apEditSquadBtn')?.addEventListener('click', () => {
@@ -4441,20 +4486,21 @@
           renderArenaPicker();
         });
         document.getElementById('abArenaThemeBtn')?.addEventListener('click', () => {
+          if (!state || !state.adminUnlocked) return;
           const cur = arenaState.bgPreviewKey || getValidArenaElement(arenaState.arenaElement) || 'fire_dragon';
           const idx = ARENA_STAGE_BG_ORDER.indexOf(cur);
           const next = ARENA_STAGE_BG_ORDER[(idx + 1) % ARENA_STAGE_BG_ORDER.length];
           arenaApplyStageBg(next);
-          sound.playPickup();
+          arenaSfx('playPickup');
         });
         document.getElementById('abSpeedBtn')?.addEventListener('click', () => {
           arenaState.speed = arenaState.speed > 1.0 ? 1.0 : 1.5;
-          sound.playPickup();
+          arenaSfx('playPickup');
           renderArenaBattlefield();
         });
         document.getElementById('abAutoBtn')?.addEventListener('click', () => {
           arenaState.auto = !arenaState.auto;
-          sound.playPickup();
+          arenaSfx('playPickup');
           renderArenaBattlefield();
           if (arenaState.auto && arenaState.waitingForPlayer && !arenaState.busy) {
             const actor = arenaState.units.find((u) => u.uid === arenaState.actorUid);
@@ -4499,6 +4545,32 @@
         wireOrb('abBtnBasic', 'basic', () => true);
         wireOrb('abBtnSkill', 'skill', (a) => a.cd === 0);
         wireOrb('abBtnUlti',  'ulti',  (a) => a.rage >= 100);
+
+        const potionBtn = document.getElementById('abBtnPotion');
+        if (potionBtn) {
+          let pHoldTimer = 0;
+          let pHeld = false;
+          const endPotionHold = (fireClick) => {
+            if (pHoldTimer) { clearTimeout(pHoldTimer); pHoldTimer = 0; }
+            arenaHideSkillTooltip();
+            if (fireClick && !pHeld) arenaUsePotion();
+            pHeld = false;
+          };
+          potionBtn.addEventListener('pointerdown', () => {
+            pHeld = false;
+            if (pHoldTimer) clearTimeout(pHoldTimer);
+            pHoldTimer = setTimeout(() => {
+              pHeld = true;
+              arenaShowSkillTooltip('potion');
+            }, 200);
+          });
+          potionBtn.addEventListener('pointerup', () => endPotionHold(true));
+          potionBtn.addEventListener('pointercancel', () => endPotionHold(false));
+          potionBtn.addEventListener('pointerleave', () => endPotionHold(false));
+          potionBtn.addEventListener('mouseenter', () => { if (!('ontouchstart' in window)) arenaShowSkillTooltip('potion'); });
+          potionBtn.addEventListener('mouseleave', () => { if (!('ontouchstart' in window)) arenaHideSkillTooltip(); });
+          potionBtn.addEventListener('contextmenu', (ev) => ev.preventDefault());
+        }
 
         document.getElementById('arRematchBtn')?.addEventListener('click', () => {
           if (arenaState.bot) startArenaBattle(arenaState.bot);

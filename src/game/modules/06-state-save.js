@@ -1560,8 +1560,90 @@
         return false;
       }
 
+      const NOTIF_STORAGE_KEY = 'dragons_notifications_v1';
+      const NOTIF_MAX_ITEMS = 50;
+      let _notifCache = null;
+
+      function loadNotifications() {
+        if (Array.isArray(_notifCache)) return _notifCache;
+        try {
+          const raw = localStorage.getItem(NOTIF_STORAGE_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          _notifCache = Array.isArray(parsed)
+            ? parsed.filter((n) => n && (n.title || n.sub)).slice(0, NOTIF_MAX_ITEMS)
+            : [];
+        } catch (_) {
+          _notifCache = [];
+        }
+        return _notifCache;
+      }
+
+      function saveNotifications(list) {
+        _notifCache = Array.isArray(list) ? list.slice(0, NOTIF_MAX_ITEMS) : [];
+        try {
+          localStorage.setItem(NOTIF_STORAGE_KEY, JSON.stringify(_notifCache));
+        } catch (_) {}
+      }
+
+      function hasUnreadNotifications() {
+        const list = loadNotifications();
+        return list.some((n) => n && !n.read);
+      }
+
+      function getUnreadNotificationCount() {
+        const list = loadNotifications();
+        let cnt = 0;
+        for (const n of list) {
+          if (n && !n.read) cnt++;
+        }
+        return cnt;
+      }
+
+      function markNotificationsRead() {
+        const list = loadNotifications();
+        let changed = false;
+        for (const n of list) {
+          if (n && !n.read) {
+            n.read = true;
+            changed = true;
+          }
+        }
+        if (changed) saveNotifications(list);
+      }
+
+      function clearNotifications() {
+        saveNotifications([]);
+      }
+
+      function pushNotification(title, sub) {
+        const cleanTitle = String(title || '').trim();
+        const cleanSub = String(sub || '').trim();
+        if (!cleanTitle && !cleanSub) return;
+        const nowMs = typeof getServerNowMs === 'function' ? getServerNowMs() : Date.now();
+        const list = loadNotifications();
+        const last = list[0];
+        if (last && last.title === cleanTitle && last.sub === cleanSub && Math.abs(nowMs - (Number(last.timeMs) || 0)) < 10000) {
+          return;
+        }
+        const entry = {
+          id: `n_${nowMs}_${Math.random().toString(36).slice(2, 7)}`,
+          title: cleanTitle,
+          sub: cleanSub,
+          timeMs: nowMs,
+          read: (typeof state !== 'undefined' && state && state.modal === 'NOTIFICATIONS')
+        };
+        list.unshift(entry);
+        if (list.length > NOTIF_MAX_ITEMS) list.length = NOTIF_MAX_ITEMS;
+        saveNotifications(list);
+        if (typeof state !== 'undefined' && state && state.modal === 'NOTIFICATIONS' && typeof renderNotificationsOverlay === 'function') {
+          renderNotificationsOverlay();
+        }
+      }
+
       function showToast(title, sub) {
-        state.toast = { title, sub, t: 0, dur: 2.6 };
+        // Top drop-down toast disabled; store in AAA Notifications inbox instead
+        state.toast = null;
+        pushNotification(title, sub);
       }
 
       function trackQuestAndAchievements(kind, amount) {

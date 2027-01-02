@@ -370,7 +370,7 @@
         ctx.textBaseline = 'middle';
 
         // Sculpted fantasy SCORE label & beveled silver metallic value
-        const hudBtnCandidates = [layout.badgesBtn, layout.bagBtn, layout.restartBtn, layout.soundBtn].filter((b) => b && b.r > 0);
+        const hudBtnCandidates = [layout.notifBtn, layout.badgesBtn, layout.bagBtn, layout.restartBtn, layout.soundBtn].filter((b) => b && b.r > 0);
         const leftmostHudBtn = hudBtnCandidates.reduce((min, b) => (!min || b.x < min.x ? b : min), null);
         const hudRightLimit = leftmostHudBtn ? (leftmostHudBtn.x - leftmostHudBtn.r - 10) : (layout.w - 100);
         const availHudW = Math.max(120, hudRightLimit - leftX);
@@ -943,17 +943,78 @@
           });
         }
 
-        // Server clock (Europe/Istanbul, UTC+3) tucked cleanly under top-right Settings & Restart buttons
+        // Notifications bell button (left of Badges) with red unread dot
+        if (layout.notifBtn && layout.notifBtn.r > 0) {
+          const notifUnread = typeof hasUnreadNotifications === 'function' && hasUnreadNotifications();
+          drawHudCircleButton(layout.notifBtn.x, layout.notifBtn.y, layout.notifBtn.r, notifUnread, () => {
+            const nx = layout.notifBtn.x;
+            const ny = layout.notifBtn.y;
+            ctx.save();
+            ctx.translate(nx, ny);
+            // Crown ring on top
+            ctx.strokeStyle = '#F5C446';
+            ctx.lineWidth = 1.45;
+            ctx.beginPath();
+            ctx.arc(0, -6.5, 1.8, Math.PI, 0, false);
+            ctx.stroke();
+            // Bell body (sculpted gold metallic silhouette)
+            const bellGrad = ctx.createLinearGradient(0, -6, 0, 5.5);
+            bellGrad.addColorStop(0, '#FFF8CC');
+            bellGrad.addColorStop(0.45, '#F5C446');
+            bellGrad.addColorStop(1, '#A66A0D');
+            ctx.fillStyle = bellGrad;
+            ctx.strokeStyle = '#4F2E05';
+            ctx.lineWidth = 1.1;
+            ctx.beginPath();
+            ctx.moveTo(0, -5.8);
+            ctx.bezierCurveTo(-4.2, -5.8, -5.2, -2.0, -5.4, 1.8);
+            ctx.lineTo(-6.9, 4.4);
+            ctx.quadraticCurveTo(-7.1, 5.3, -6.1, 5.3);
+            ctx.lineTo(6.1, 5.3);
+            ctx.quadraticCurveTo(7.1, 5.3, 6.9, 4.4);
+            ctx.lineTo(5.4, 1.8);
+            ctx.bezierCurveTo(5.2, -2.0, 4.2, -5.8, 0, -5.8);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            // Glossy inner highlight arc
+            ctx.strokeStyle = 'rgba(255, 253, 232, 0.78)';
+            ctx.lineWidth = 0.9;
+            ctx.beginPath();
+            ctx.moveTo(-2.6, -2.8);
+            ctx.quadraticCurveTo(-3.2, 0.4, -3.5, 2.8);
+            ctx.stroke();
+            // Bottom clapper sphere
+            ctx.fillStyle = '#FFE89A';
+            ctx.strokeStyle = '#4F2E05';
+            ctx.lineWidth = 0.95;
+            ctx.beginPath();
+            ctx.arc(0, 6.4, 2.0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+          });
+        }
+
+        // Server date (D.MM.YYYY) above Server clock (Europe/Istanbul, UTC+3)
         if (typeof formatServerClockHHmm === 'function' && layout.soundBtn) {
           const clockRightX = layout.soundBtn.x + layout.soundBtn.r;
-          const clockY = layout.soundBtn.y + layout.soundBtn.r + 12;
+          const dateY = layout.soundBtn.y + layout.soundBtn.r + 10;
+          const clockY = dateY + 13;
+          const dateStr = typeof formatServerDateDMY === 'function' ? formatServerDateDMY() : '';
           const clockShort = `${formatServerClockHHmm()} (UTC+3)`;
           ctx.save();
-          ctx.font = '800 11px ui-monospace, SFMono-Regular, Menlo, monospace';
           ctx.textAlign = 'right';
           ctx.textBaseline = 'middle';
           ctx.lineWidth = 3.0;
           ctx.strokeStyle = 'rgba(5, 8, 18, 0.92)';
+          if (dateStr) {
+            ctx.font = '800 10.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+            ctx.strokeText(dateStr, clockRightX, dateY);
+            ctx.fillStyle = 'rgba(244, 214, 138, 0.95)';
+            ctx.fillText(dateStr, clockRightX, dateY);
+          }
+          ctx.font = '800 11px ui-monospace, SFMono-Regular, Menlo, monospace';
           ctx.strokeText(clockShort, clockRightX, clockY);
           ctx.fillStyle = 'rgba(255, 232, 166, 0.96)';
           ctx.fillText(clockShort, clockRightX, clockY);
@@ -6422,7 +6483,8 @@
       }
 
       function drawToast() {
-        if (!state.toast) return;
+        // Top drop-down toast disabled — notifications now live inside the Notifications menu
+        return;
         const u = state.toast.t / state.toast.dur;
         const slide = u < 0.14 ? u / 0.14 : u > 0.84 ? (1 - u) / 0.16 : 1;
         const tw = Math.min(layout.w - 32, 290);

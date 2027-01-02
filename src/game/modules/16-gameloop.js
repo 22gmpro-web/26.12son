@@ -54,7 +54,7 @@
       const LOOP_OPAQUE_MODALS = new Set([
         'RANKING', 'ARENA', 'SETTINGS', 'SHOP', 'BAG', 'ALBUM', 'QUESTS',
         'BADGES', 'HERO', 'BLOCK_PICKER', 'COSTUME_CRAFT', 'COSTUME_GIFT',
-        'PRIVACY', 'PROMO', 'DELETE_ACCOUNT', 'ADMIN'
+        'PRIVACY', 'PROMO', 'DELETE_ACCOUNT'
       ]);
       let loopWasOccluded = false;
 

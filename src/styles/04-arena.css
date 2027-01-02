@@ -21,17 +21,14 @@
       position: absolute;
       inset: 0;
       z-index: 0;
-      transform-origin: 50% 54%;
-      transform: translate3d(0, 0, 0) scale(1);
-      transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1), filter 0.35s ease;
-      will-change: transform;
+      transform: none !important;
       pointer-events: none;
     }
     #arenaCamera.zoom-focus {
-      transition: transform 0.34s cubic-bezier(0.16, 1, 0.3, 1);
+      transform: none !important;
     }
     #arenaCamera.sky-dim .arena-bg-img {
-      filter: brightness(0.28) saturate(1.28) contrast(1.22);
+      filter: none;
     }
 
     .arena-bg-wrap {
@@ -121,21 +118,11 @@
       box-shadow: 0 0 24px rgba(255, 224, 124, 0.5);
     }
 
-    /* Cinema Movie Letterbox Bars (slide in during Ultimates) */
-    .arena-letterbox {
-      position: fixed;
-      left: 0;
-      right: 0;
-      height: 0vh;
-      background: #000;
-      z-index: 966;
-      pointer-events: none;
-      transition: height 0.34s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    #arenaLetterboxTop { top: 0; }
-    #arenaLetterboxBot { bottom: 0; }
+    /* Cinema Movie Letterbox Bars disabled so the arena is never cropped */
+    .arena-letterbox,
     #arenaOverlay.cinema-bars .arena-letterbox {
-      height: clamp(22px, 8.5vh, 58px);
+      display: none !important;
+      height: 0 !important;
     }
 
     /* Sleek Portrait Rotate Hint (non-blocking, only on narrow portrait battle) */
@@ -2187,33 +2174,39 @@
       pointer-events: none;
     }
 
-    /* Ultra-slim translucent HUD so 82%+ of viewport is living battle cinema */
+    /* Ultra-slim translucent HUD floating cleanly over top sky of 2.5D arena */
     .ab-hud-top {
       position: relative;
-      z-index: 5;
+      z-index: 12;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
-      padding: 5px 10px 2px;
-      background: linear-gradient(180deg, rgba(12, 8, 5, 0.80), rgba(12, 8, 5, 0));
+      gap: 4px;
+      padding: max(6px, env(safe-area-inset-top, 0px)) 8px 2px;
+      background: linear-gradient(180deg, rgba(8, 6, 4, 0.86) 0%, rgba(8, 6, 4, 0.45) 70%, rgba(8, 6, 4, 0) 100%);
+      flex-shrink: 0;
     }
     .ab-top-side {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
       min-width: 0;
+      flex-shrink: 1;
+    }
+    .ab-top-side:last-child {
+      flex-shrink: 0;
     }
     .ab-round-badge {
-      padding: 2.5px 9px;
+      padding: 2.5px 7px;
       border-radius: 999px;
-      background: rgba(24, 15, 9, 0.86);
+      background: rgba(24, 15, 9, 0.88);
       border: 1px solid rgba(242, 189, 98, 0.58);
       font-family: 'Cinzel', Georgia, serif;
-      font-size: 10px;
+      font-size: 9.5px;
       font-weight: 900;
       color: #ffe5a2;
       white-space: nowrap;
+      flex-shrink: 0;
     }
     .ab-round-badge.sudden {
       border-color: #ff5b3b;
@@ -2226,15 +2219,16 @@
       50% { box-shadow: 0 0 12px 2px rgba(255, 91, 59, 0.65); }
     }
     .ab-ctrl-btn {
-      padding: 3.5px 8px;
+      padding: 3px 6.5px;
       border-radius: 7px;
-      border: 1px solid rgba(232, 181, 96, 0.45);
-      background: rgba(26, 16, 10, 0.84);
+      border: 1px solid rgba(232, 181, 96, 0.48);
+      background: rgba(22, 14, 9, 0.88);
       color: #f9e4b8;
-      font-size: 9.5px;
+      font-size: 9px;
       font-weight: 900;
       cursor: pointer;
       white-space: nowrap;
+      flex-shrink: 0;
     }
     .ab-ctrl-btn.on {
       background: linear-gradient(180deg, #b86a1f, #75380d);
@@ -2242,83 +2236,89 @@
       color: #fff8df;
     }
     .ab-vs-name {
-      font-size: 10px;
+      font-size: 9.5px;
       font-weight: 800;
-      color: #e9c996;
+      color: #f0d7a8;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      max-width: 110px;
+      max-width: 82px;
+      min-width: 0;
     }
     .ab-arena-badge {
       display: inline-flex;
       align-items: center;
-      padding: 2px 8px;
+      padding: 2px 7px;
       border-radius: 999px;
       border: 1px solid var(--arena-border, rgba(242, 189, 98, 0.55));
       background: linear-gradient(180deg, var(--arena-bg1, rgba(24, 15, 9, 0.88)), var(--arena-bg2, rgba(12, 8, 5, 0.92)));
       color: var(--arena-accent, #ffe5a2);
-      font-size: 9.5px;
+      font-size: 9px;
       font-weight: 900;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.04em;
       white-space: nowrap;
       text-shadow: 0 1px 4px rgba(0, 0, 0, 0.92);
       box-shadow: 0 0 10px var(--arena-glow, rgba(0, 0, 0, 0.25));
     }
     .ab-arena-badge[hidden] { display: none !important; }
+    #arenaOverlay.battle-25d .ab-arena-badge { display: none !important; }
 
-    /* Slim turn order strip */
+    /* Slim turn order strip floating just below top bar */
     .ab-turn-strip {
       position: relative;
-      z-index: 5;
+      z-index: 12;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 4px;
-      padding: 0 8px 2px;
-      min-height: 22px;
+      gap: 3.5px;
+      padding: 1px 8px 3px;
+      min-height: 20px;
+      flex-shrink: 0;
     }
+    #arenaOverlay.battle-25d .ab-turn-strip { display: none !important; }
     .ab-turn-pip {
-      width: 21px;
-      height: 21px;
-      border-radius: 5px;
+      width: 19px;
+      height: 19px;
+      border-radius: 4px;
       overflow: hidden;
       border: 1.5px solid rgba(110, 210, 255, 0.72);
       position: relative;
-      opacity: 0.68;
+      opacity: 0.72;
       transition: transform 0.2s ease, opacity 0.2s ease;
+      background: rgba(8, 10, 14, 0.75);
     }
-    .ab-turn-pip.enemy { border-color: rgba(255, 114, 92, 0.72); }
+    .ab-turn-pip.enemy { border-color: rgba(255, 114, 92, 0.76); }
     .ab-turn-pip.active {
-      transform: scale(1.22);
+      transform: scale(1.20);
       opacity: 1;
       border-color: #ffe278;
-      box-shadow: 0 0 10px rgba(255, 224, 112, 0.82);
+      box-shadow: 0 0 10px rgba(255, 224, 112, 0.85);
       z-index: 2;
     }
     .ab-turn-pip img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
     .ab-arena-theme-btn {
       font-weight: 900;
-      letter-spacing: 0.04em;
-      background: rgba(16, 12, 8, 0.90);
+      letter-spacing: 0.03em;
+      background: rgba(14, 11, 8, 0.90);
       transition: filter 0.14s ease, transform 0.12s ease;
     }
     .ab-arena-theme-btn:hover { filter: brightness(1.18); }
     .ab-arena-theme-btn:active { transform: scale(0.94); }
 
-    /* True 9:16 Floating Rune Platform Stage Container */
+    /* Full-bleed 9:16 Floating Rune Platform Stage (zero black bars top/bottom!) */
     .arena-stage-outer {
-      position: relative;
-      z-index: 4;
-      flex: 1;
+      position: absolute;
+      inset: 0;
+      z-index: 3;
       display: flex;
       align-items: center;
       justify-content: center;
       width: 100%;
-      min-height: 0;
+      height: 100%;
       overflow: hidden;
-      padding: 2px 4px;
+      padding: 0;
+      pointer-events: none;
     }
     #arenaStage.arena-stage-25d {
       position: relative;
@@ -2332,7 +2332,7 @@
       display: block;
       overflow: visible;
       pointer-events: auto;
-      box-shadow: 0 0 48px rgba(0, 0, 0, 0.72);
+      box-shadow: 0 0 56px rgba(0, 0, 0, 0.78);
     }
     @media (max-aspect-ratio: 9/16) {
       #arenaStage.arena-stage-25d {
@@ -2352,11 +2352,11 @@
       user-select: none;
       -webkit-user-drag: none;
       z-index: 0;
-      border-radius: 6px;
+      border-radius: 0;
     }
-    #arenaBattleView.shake-sm, #arenaStage.shake-sm { animation: arenaShakeSm 0.28s ease; }
-    #arenaBattleView.shake-lg, #arenaStage.shake-lg { animation: arenaShakeLg 0.48s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
-    #arenaStage.hitstop { filter: contrast(1.26) brightness(1.14); }
+    #arenaBattleView.shake-sm, #arenaStage.shake-sm,
+    #arenaBattleView.shake-lg, #arenaStage.shake-lg { animation: none !important; transform: none !important; }
+    #arenaStage.hitstop { filter: none !important; }
     @keyframes arenaShakeSm {
       0%, 100% { transform: translate(0, 0); }
       20% { transform: translate(-5px, 3px); }
@@ -2413,6 +2413,7 @@
       --dash-x: 0px;
       --dash-y: 0px;
       --flip-x: 1;
+      --aim-rot: 0deg;
       width: 28%;
       transform: translate(-50%, -100%) translate3d(var(--dash-x), var(--dash-y), 0) scale(calc(var(--evo-scale) * var(--depth-scale)));
       transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), filter 0.16s ease, opacity 0.25s ease;
@@ -2422,24 +2423,30 @@
     }
     .aunit[data-flip="1"] { --flip-x: -1; }
 
-    /* Exact pixel-aligned rune platform slots (measured directly on 756x1344 9:16 arenas!) */
+    /* Exact mirrored rune platform slots — opposite flanks aimed diagonally face-to-face */
     /* Enemy Side (Top — Front + Front 3/4 V-Formation) */
-    .aunit.enemy[data-slot="3"]  { left: 50%;   top: 21.8%; --depth-scale: 0.90; width: 22%; z-index: 12; }
-    .aunit.enemy[data-slot="1"]  { left: 50%;   top: 35.6%; --depth-scale: 0.96; width: 32%; z-index: 14; }
-    .aunit.enemy[data-slot="0"]  { left: 21.5%; top: 43.2%; --depth-scale: 0.98; width: 31%; z-index: 16; }
-    .aunit.enemy[data-slot="2"]  { left: 78.5%; top: 43.2%; --depth-scale: 0.98; width: 31%; z-index: 16; }
+    .aunit.enemy[data-slot="3"]  { left: 50%;   top: 17.8%; --depth-scale: 1.00; width: 11.2%; z-index: 12; }
+    .aunit.enemy[data-slot="1"]  { left: 50%;   top: 30.8%; --depth-scale: 0.99; width: 27.2%; z-index: 14; }
+    .aunit.enemy[data-slot="0"]  { left: 22.0%; top: 39.2%; --depth-scale: 1.00; width: 24.4%; --aim-rot: 7deg; z-index: 16; }
+    .aunit.enemy[data-slot="2"]  { left: 78.0%; top: 39.2%; --depth-scale: 1.00; width: 24.4%; --aim-rot: 7deg; z-index: 16; }
 
-    /* Player Side (Bottom — Back + Back 3/4 Λ-Formation) */
-    .aunit.player[data-slot="0"] { left: 21.5%; top: 67.5%; --depth-scale: 1.02; width: 32%; z-index: 20; }
-    .aunit.player[data-slot="2"] { left: 78.5%; top: 67.5%; --depth-scale: 1.02; width: 32%; z-index: 20; }
-    .aunit.player[data-slot="1"] { left: 50%;   top: 71.0%; --depth-scale: 1.04; width: 34%; z-index: 22; }
-    .aunit.player[data-slot="3"] { left: 50%;   top: 86.2%; --depth-scale: 1.06; width: 25%; z-index: 24; }
+    /* Player Side (Bottom — #2/#3/#4 forward, #3/#4 aimed diagonally at enemy #4/#3) */
+    .aunit.player[data-slot="0"] { left: 22.0%; top: 60.8%; --depth-scale: 1.00; width: 24.4%; --aim-rot: -7deg; z-index: 20; }
+    .aunit.player[data-slot="2"] { left: 78.0%; top: 60.8%; --depth-scale: 1.00; width: 24.4%; --aim-rot: -7deg; z-index: 20; }
+    .aunit.player[data-slot="1"] { left: 50%;   top: 67.2%; --depth-scale: 1.01; width: 27.2%; z-index: 22; }
+    .aunit.player[data-slot="3"] { left: 50%;   top: 85.4%; --depth-scale: 1.00; width: 13.8%; z-index: 24; }
 
-    /* Dragon Evolution Scale Hierarchy (Baby < Young < Adult < Titan Lv.50!) */
-    .aunit.evo-baby   { --evo-scale: 0.64; }
-    .aunit.evo-young  { --evo-scale: 0.84; }
-    .aunit.evo-adult  { --evo-scale: 1.02; }
-    .aunit.evo-legend { --evo-scale: 1.16; }
+    /* Aspect-ratio compensation: front/back wingspread sprites are wider & shorter than 3/4 flank sprites */
+    .aunit[data-slot="1"].evo-baby   { width: 27.2%; }
+    .aunit[data-slot="1"].evo-young  { width: 29.8%; }
+    .aunit[data-slot="1"].evo-adult  { width: 32.0%; }
+    .aunit[data-slot="1"].evo-legend { width: 32.6%; }
+
+    /* Dragon Evolution Scale Hierarchy (balanced so Baby & Adult keep clean team symmetry) */
+    .aunit.evo-baby   { --evo-scale: 0.80; }
+    .aunit.evo-young  { --evo-scale: 0.90; }
+    .aunit.evo-adult  { --evo-scale: 1.00; }
+    .aunit.evo-legend { --evo-scale: 1.06; }
     .aunit.is-hero    { --evo-scale: 1.00; }
 
     /* True Death Exit: defeated units burst into embers & leave the arena floor */
@@ -2503,13 +2510,14 @@
       filter: brightness(2.8) drop-shadow(0 0 22px #fff) !important;
     }
 
-    /* Twin Ground Rune Halos beneath active, targeted, and Shiny Lv.50 Legendary units */
+    /* Tightly grounded Rune Halos directly beneath boots/claws */
     .aunit-ground-ring {
       position: absolute;
-      bottom: -5px;
+      bottom: 1px;
       left: 50%;
-      width: 82%;
-      height: 24px;
+      width: 72%;
+      min-width: 48px;
+      height: 14px;
       transform: translateX(-50%);
       border-radius: 50%;
       pointer-events: none;
@@ -2517,33 +2525,24 @@
       transition: opacity 0.25s ease;
     }
     .aunit.acting .aunit-ground-ring {
-      opacity: 1;
-      border: 2.5px solid #ffe682;
-      box-shadow: 0 0 24px rgba(255, 224, 102, 0.95), inset 0 0 14px rgba(255, 232, 140, 0.65);
-      animation: ringPulseGold 1.05s ease-in-out infinite;
+      opacity: 0.85;
+      border: 1.5px solid rgba(255, 232, 152, 0.85);
+      box-shadow: 0 0 10px rgba(255, 214, 102, 0.48);
+      animation: ringPulseGold 1.15s ease-in-out infinite;
     }
     .aunit.targeted .aunit-ground-ring {
       opacity: 1;
-      border: 2.5px dashed #ff5538;
-      box-shadow: 0 0 22px rgba(255, 80, 48, 0.95), inset 0 0 14px rgba(255, 80, 48, 0.58);
+      border: 2px dashed #ff5538;
+      box-shadow: 0 0 14px rgba(255, 80, 48, 0.85), inset 0 0 8px rgba(255, 80, 48, 0.42);
       animation: ringPulseRed 0.8s ease-in-out infinite;
     }
-    .aunit.evo-legend .aunit-ground-ring {
-      opacity: 0.92;
-      width: 94%;
-      height: 28px;
-      border: 2.5px solid #ffe070;
-      background: radial-gradient(ellipse at center, rgba(255, 212, 76, 0.38) 0%, rgba(120, 236, 255, 0.16) 55%, transparent 78%);
-      box-shadow: 0 0 30px rgba(255, 206, 62, 0.88), inset 0 0 16px rgba(255, 246, 178, 0.65);
-      animation: legendHaloPulse 1.8s ease-in-out infinite;
+    .aunit.evo-legend:not(.acting):not(.targeted) .aunit-ground-ring {
+      opacity: 0;
+      display: none;
     }
     .aunit.evo-legend .aunit-ground-ring::after {
-      content: '';
-      position: absolute;
-      inset: -6px -12%;
-      border-radius: 50%;
-      border: 1.5px dashed rgba(255, 236, 140, 0.82);
-      animation: legendHaloSpin 6s linear infinite;
+      content: none;
+      display: none;
     }
     @keyframes legendHaloPulse {
       0%, 100% { transform: translateX(-50%) scale(0.96); opacity: 0.86; }
@@ -2582,7 +2581,8 @@
       transition: filter 0.12s ease, transform 0.14s ease;
     }
     .aunit.is-hero .aunit-sprite {
-      animation: arenaHeroBreathe 3.2s ease-in-out infinite;
+      animation: none !important;
+      transform: scaleX(var(--flip-x, 1));
     }
     /* Crisp floating target-lock reticle arrow above selected enemy */
     .aunit-target-arrow {
@@ -2618,61 +2618,23 @@
     .aunit[data-slot="2"] .aunit-sprite { animation-delay: -1.7s; }
     .aunit[data-slot="3"] .aunit-sprite { animation-delay: -0.4s; }
 
-    /* Lv.50 Shiny Legendary Apex Rim Aura + Masked Holographic Prismatic Sweep */
+    /* Lv.50 Legendary clean depth shadow (no distracting halo or prismatic sweep) */
     .aunit.evo-legend .aunit-sprite {
-      filter:
-        drop-shadow(0 0 8px rgba(255, 244, 176, 0.92))
-        drop-shadow(0 0 20px rgba(255, 198, 42, 0.78))
-        drop-shadow(0 10px 14px rgba(0, 0, 0, 0.80))
-        saturate(1.18) brightness(1.08);
-      animation: arenaLegendHover 2.6s ease-in-out infinite;
+      filter: drop-shadow(0 9px 12px rgba(0, 0, 0, 0.78)) saturate(1.06) brightness(1.02);
+      animation: arenaDragonHover 2.8s ease-in-out infinite;
     }
-    .aunit-shiny-gloss {
-      display: none;
-    }
+    .aunit-shiny-gloss,
     .aunit.evo-legend .aunit-shiny-gloss {
-      display: block;
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      background: linear-gradient(
-        118deg,
-        transparent 18%,
-        rgba(255, 250, 200, 0.0) 32%,
-        rgba(255, 242, 160, 0.72) 45%,
-        rgba(170, 248, 255, 0.56) 50%,
-        rgba(255, 206, 244, 0.45) 55%,
-        rgba(255, 242, 160, 0.0) 68%,
-        transparent 82%
-      );
-      background-size: 260% 100%;
-      background-position: 180% 0;
-      mix-blend-mode: screen;
-      opacity: 0.78;
-      -webkit-mask-image: var(--unit-art);
-      mask-image: var(--unit-art);
-      -webkit-mask-size: contain;
-      mask-size: contain;
-      -webkit-mask-repeat: no-repeat;
-      mask-repeat: no-repeat;
-      -webkit-mask-position: center bottom;
-      mask-position: center bottom;
-      transform: scaleX(var(--flip-x, 1));
-      animation: arenaShinySweep 2.8s ease-in-out infinite;
-    }
-    @keyframes arenaShinySweep {
-      0%, 100% { background-position: 170% 0; opacity: 0.18; }
-      45%      { background-position: -70% 0; opacity: 0.92; }
-      60%      { background-position: -110% 0; opacity: 0; }
+      display: none !important;
     }
     @keyframes arenaLegendHover {
-      0%, 100% { transform: scaleX(var(--flip-x, 1)) translateY(0px); filter: drop-shadow(0 0 8px rgba(255,244,176,0.92)) drop-shadow(0 0 20px rgba(255,198,42,0.78)) drop-shadow(0 10px 14px rgba(0,0,0,0.80)) saturate(1.18) brightness(1.06); }
-      50%      { transform: scaleX(var(--flip-x, 1)) translateY(-5px); filter: drop-shadow(0 0 12px rgba(255,250,210,1)) drop-shadow(0 0 26px rgba(255,210,64,0.95)) drop-shadow(0 10px 14px rgba(0,0,0,0.80)) saturate(1.26) brightness(1.15); }
+      0%, 100% { transform: scaleX(var(--flip-x, 1)) rotate(var(--aim-rot, 0deg)) translateY(0px); }
+      50%      { transform: scaleX(var(--flip-x, 1)) rotate(var(--aim-rot, 0deg)) translateY(-4px); }
     }
 
     @keyframes arenaDragonHover {
-      0%, 100% { transform: scaleX(var(--flip-x, 1)) translateY(0px); }
-      50%      { transform: scaleX(var(--flip-x, 1)) translateY(-4px); }
+      0%, 100% { transform: scaleX(var(--flip-x, 1)) rotate(var(--aim-rot, 0deg)) translateY(0px); }
+      50%      { transform: scaleX(var(--flip-x, 1)) rotate(var(--aim-rot, 0deg)) translateY(-4px); }
     }
     @keyframes arenaHeroBreathe {
       0%, 100% { transform: scaleX(var(--flip-x, 1)) scaleY(1) translateY(0); }
@@ -2680,35 +2642,38 @@
     }
 
     .aunit-ground-shadow {
-      width: 64%;
-      height: 10px;
-      margin-top: -6px;
+      position: absolute;
+      bottom: 0px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 62%;
+      min-width: 34px;
+      height: 9px;
       border-radius: 50%;
       background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.25) 56%, transparent 78%);
       pointer-events: none;
+      z-index: -1;
     }
 
-    /* Compact floating overhead HUD (counter-scaled slightly so Baby/Legend bars stay clean!) */
+    /* Uniform crisp floating overhead HUD hugged directly above every character's head */
     .aunit-overhead {
       position: relative;
       z-index: 6;
-      width: 66%;
-      min-width: 58px;
-      max-width: 88px;
-      margin-bottom: 3px;
+      width: 62px;
+      margin-bottom: 2px;
+      transform-origin: center bottom;
+      transform: scale(calc(1 / max(0.76, (var(--evo-scale) * var(--depth-scale)))));
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 2px;
+      gap: 1.5px;
       pointer-events: none;
     }
-    .aunit.evo-baby .aunit-overhead   { transform: scale(1.24); margin-bottom: 6px; }
-    .aunit.evo-legend .aunit-overhead { transform: scale(0.84); margin-bottom: 2px; }
     .aunit-status-row {
       display: flex;
       gap: 2px;
       justify-content: center;
-      min-height: 11px;
+      min-height: 0;
       white-space: nowrap;
     }
     .astatus {
@@ -2918,30 +2883,43 @@
       line-height: 1.05;
     }
 
-    /* Floating Circular Evolving Skill Medallions + Hold-to-Read Glass Tooltip */
+    /* Floating Circular Evolving Skill Medallions overlaid cleanly at bottom of full-bleed stage */
     .ab-dock {
+      --orb-col: #ff9c42;
       position: relative;
-      z-index: 8;
-      padding: 4px 12px calc(8px + env(safe-area-inset-bottom, 0px));
-      background: linear-gradient(180deg, rgba(10, 7, 5, 0), rgba(8, 5, 3, 0.78) 60%, rgba(6, 4, 2, 0.94));
+      z-index: 12;
+      margin-top: auto;
+      padding: 6px 10px max(6px, env(safe-area-inset-bottom, 0px));
+      background:
+        radial-gradient(ellipse 68% 85% at 72% 100%, color-mix(in srgb, var(--orb-col) 22%, transparent) 0%, transparent 72%),
+        linear-gradient(180deg, rgba(6, 4, 2, 0) 0%, rgba(6, 4, 2, 0.48) 44%, rgba(5, 3, 2, 0.86) 100%);
       pointer-events: none;
+      flex-shrink: 0;
+      transition: background 0.32s ease;
+    }
+    #arenaOverlay.battle-25d .ab-orb {
+      width: 50px;
+      height: 50px;
+    }
+    #arenaOverlay.battle-25d .ab-orb.ulti {
+      width: 58px;
+      height: 58px;
+    }
+    #arenaOverlay.battle-25d .ab-orb.potion {
+      width: 44px;
+      height: 44px;
     }
     .ab-dock-inner {
       max-width: 960px;
       margin: 0 auto;
       display: flex;
       align-items: flex-end;
-      justify-content: space-between;
+      justify-content: center;
       gap: 10px;
       pointer-events: none;
     }
     .ab-actor-mini {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      min-width: 0;
-      max-width: 48%;
-      padding-bottom: 4px;
+      display: none !important;
     }
     .ab-actor-line {
       display: flex;
@@ -2964,14 +2942,18 @@
       min-height: 13px;
     }
 
-    /* 3 Circular Skill Medallions */
+    /* 4 Circular Skill & Red Potion Medallions (dynamic element / costume theme glow) */
     .ab-actions {
       display: flex;
       align-items: center;
       justify-content: flex-end;
-      gap: clamp(10px, 2.5vw, 18px);
+      gap: clamp(8px, 2.2vw, 15px);
       pointer-events: auto;
-      padding-bottom: 2px;
+      padding: 4px 8px 3px;
+      border-radius: 999px;
+      background: radial-gradient(ellipse at center, color-mix(in srgb, var(--orb-col) 16%, transparent) 0%, transparent 74%);
+      box-shadow: 0 0 22px color-mix(in srgb, var(--orb-col) 18%, transparent);
+      transition: background 0.3s ease, box-shadow 0.3s ease;
     }
     .ab-orb {
       --orb-col: #ff9c42;
@@ -2981,9 +2963,12 @@
       height: var(--orb-sz);
       border-radius: 50%;
       padding: 0;
-      border: 2px solid rgba(190, 146, 92, 0.78);
-      background: radial-gradient(circle at 32% 28%, rgba(72, 48, 28, 0.96), rgba(14, 10, 8, 0.98) 76%);
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.72), inset 0 0 14px rgba(255, 224, 160, 0.14);
+      border: 2px solid color-mix(in srgb, var(--orb-col) 78%, #f5e6c4);
+      background: radial-gradient(circle at 32% 28%, color-mix(in srgb, var(--orb-col) 22%, #241914), rgba(12, 9, 8, 0.98) 76%);
+      box-shadow:
+        0 6px 18px rgba(0, 0, 0, 0.76),
+        0 0 14px color-mix(in srgb, var(--orb-col) 38%, transparent),
+        inset 0 0 12px color-mix(in srgb, var(--orb-col) 22%, transparent);
       color: #fff6dc;
       cursor: pointer;
       display: inline-flex;
@@ -2992,12 +2977,21 @@
       touch-action: none;
       -webkit-tap-highlight-color: transparent;
       user-select: none;
-      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, box-shadow 0.28s ease, border-color 0.28s ease, background 0.28s ease;
     }
-    .ab-orb.skill { --orb-sz: 62px; }
-    .ab-orb.ulti  { --orb-sz: 74px; }
+    .ab-orb.skill  { --orb-sz: 60px; }
+    .ab-orb.ulti   { --orb-sz: 72px; }
+    .ab-orb.potion {
+      --orb-sz: 46px;
+      border: 2px solid #ff6b7e;
+      background: radial-gradient(circle at 34% 28%, rgba(124, 24, 42, 0.95), rgba(20, 7, 10, 0.98) 78%);
+      box-shadow:
+        0 6px 16px rgba(0, 0, 0, 0.76),
+        0 0 14px rgba(235, 38, 66, 0.44),
+        inset 0 0 12px rgba(255, 86, 110, 0.22);
+    }
     .ab-orb:active:not(.is-locked) { transform: scale(0.92); }
-    .ab-orb.is-locked { opacity: 0.45; cursor: default; filter: grayscale(0.28); }
+    .ab-orb.is-locked { opacity: 0.45; cursor: default; filter: grayscale(0.32); }
     .orb-ico-slot {
       display: flex;
       align-items: center;
@@ -3015,33 +3009,57 @@
       filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.85));
       pointer-events: none;
     }
+    .ab-orb.potion svg.orb-potion-ico {
+      width: 64%;
+      height: 64%;
+      filter: drop-shadow(0 0 8px rgba(255, 62, 86, 0.62)) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.85));
+    }
+    .ab-orb.potion img.orb-potion-img {
+      position: relative;
+      z-index: 2;
+      width: 82%;
+      height: 82%;
+      object-fit: contain;
+      display: block;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-drag: none;
+      filter: drop-shadow(0 0 7px rgba(255, 58, 88, 0.68)) drop-shadow(0 2px 5px rgba(0, 0, 0, 0.9));
+    }
 
-    /* Evolving Frame Tiers: Baby (0) -> Young (1) -> Adult (2) -> Legendary (3) */
+    /* Evolving Frame Tiers tinted dynamically by active dragon element or hero costume */
     .ab-orb.tier-0 {
       border-width: 2px;
-      border-color: rgba(176, 144, 106, 0.72);
+      border-color: color-mix(in srgb, var(--orb-col) 68%, #bfa586);
+      box-shadow: 0 0 10px color-mix(in srgb, var(--orb-col) 30%, transparent), 0 6px 16px rgba(0, 0, 0, 0.74);
     }
     .ab-orb.tier-1 {
       border-width: 2.5px;
-      border-color: color-mix(in srgb, var(--orb-col) 68%, #f0e6d2);
-      box-shadow: 0 0 12px color-mix(in srgb, var(--orb-col) 35%, transparent), 0 6px 18px rgba(0,0,0,0.72);
+      border-color: color-mix(in srgb, var(--orb-col) 80%, #f0e6d2);
+      box-shadow: 0 0 14px color-mix(in srgb, var(--orb-col) 46%, transparent), 0 6px 18px rgba(0, 0, 0, 0.76);
     }
     .ab-orb.tier-2 {
       border-width: 3px;
-      border-color: #ffd36e;
-      box-shadow: 0 0 18px color-mix(in srgb, var(--orb-col) 55%, transparent), 0 0 0 2px rgba(255, 206, 92, 0.25), 0 8px 20px rgba(0,0,0,0.8);
+      border-color: color-mix(in srgb, var(--orb-col) 88%, #fff4d2);
+      box-shadow:
+        0 0 18px color-mix(in srgb, var(--orb-col) 62%, transparent),
+        0 0 0 2px color-mix(in srgb, var(--orb-col) 28%, transparent),
+        0 8px 20px rgba(0, 0, 0, 0.8);
     }
     .ab-orb.tier-3 {
       border-width: 3px;
-      border-color: #fff0a8;
-      box-shadow: 0 0 24px color-mix(in srgb, var(--orb-col) 72%, #ffd84a), 0 0 0 3px rgba(255, 224, 102, 0.36), 0 8px 22px rgba(0,0,0,0.85);
+      border-color: color-mix(in srgb, var(--orb-col) 85%, #ffffff);
+      box-shadow:
+        0 0 22px color-mix(in srgb, var(--orb-col) 74%, transparent),
+        0 0 0 2.5px color-mix(in srgb, var(--orb-col) 36%, transparent),
+        0 8px 22px rgba(0, 0, 0, 0.85);
     }
     .ab-orb.tier-3::before {
       content: '';
       position: absolute;
       inset: -6px;
       border-radius: 50%;
-      border: 1.5px dashed rgba(255, 232, 132, 0.85);
+      border: 1.5px dashed color-mix(in srgb, var(--orb-col) 88%, #fff5d6);
       pointer-events: none;
       animation: orbHaloSpin 9s linear infinite;
     }
@@ -3062,11 +3080,23 @@
     }
     .ab-orb.ulti.ready {
       animation: ultiOrbPulse 1.15s ease-in-out infinite;
-      border-color: #fff6ba;
+      border-color: color-mix(in srgb, var(--orb-col) 72%, #fff8d6);
     }
     @keyframes ultiOrbPulse {
-      0%, 100% { box-shadow: 0 0 22px color-mix(in srgb, var(--orb-col) 80%, #ffcf5e), 0 0 0 3px rgba(255, 214, 72, 0.42); }
-      50%      { box-shadow: 0 0 36px color-mix(in srgb, var(--orb-col) 95%, #fff6ba), 0 0 0 5px rgba(255, 240, 148, 0.68); }
+      0%, 100% { box-shadow: 0 0 22px color-mix(in srgb, var(--orb-col) 82%, #fff2b2), 0 0 0 3px color-mix(in srgb, var(--orb-col) 44%, transparent); }
+      50%      { box-shadow: 0 0 36px color-mix(in srgb, var(--orb-col) 96%, #ffffff), 0 0 0 5px color-mix(in srgb, var(--orb-col) 68%, transparent); }
+    }
+    .ab-orb.potion:not(.is-locked) {
+      animation: potionOrbGlow 2s ease-in-out infinite;
+    }
+    @keyframes potionOrbGlow {
+      0%, 100% { box-shadow: 0 0 12px rgba(235, 38, 66, 0.50), 0 6px 16px rgba(0, 0, 0, 0.76); }
+      50%      { box-shadow: 0 0 20px rgba(255, 62, 92, 0.80), 0 6px 16px rgba(0, 0, 0, 0.76); }
+    }
+    .ab-orb.potion.is-empty {
+      opacity: 0.34;
+      filter: grayscale(0.85);
+      animation: none;
     }
 
     /* Skill Cooldown Veil & Turn Counter */
@@ -3075,20 +3105,20 @@
       position: absolute;
       inset: 0;
       border-radius: 50%;
-      background: rgba(8, 6, 4, 0.72);
+      background: rgba(8, 6, 4, 0.74);
       z-index: 4;
       align-items: center;
       justify-content: center;
       font-family: 'Cinzel', Georgia, serif;
-      font-size: 20px;
+      font-size: 18px;
       font-weight: 900;
-      color: #ffe28c;
+      color: #ffe6a2;
       text-shadow: 0 2px 8px #000;
       pointer-events: none;
     }
     .ab-orb.on-cd .orb-cd-veil { display: flex; }
 
-    /* Tiny evolution tier pip dots tucked at bottom rim of each orb */
+    /* Tiny evolution tier badge tucked at bottom rim of each orb */
     .orb-tier-tag {
       position: absolute;
       bottom: -6px;
@@ -3097,16 +3127,17 @@
       padding: 1px 5px;
       border-radius: 999px;
       background: #140c07;
-      border: 1px solid rgba(255, 214, 118, 0.72);
+      border: 1px solid color-mix(in srgb, var(--orb-col) 78%, #fff2cc);
       font-size: 7px;
       font-weight: 900;
-      color: #ffe8a2;
+      color: #fff3da;
       letter-spacing: 0.05em;
       white-space: nowrap;
       z-index: 5;
       pointer-events: none;
     }
-    .ab-orb.ulti .orb-tier-tag { border-color: #fff2a8; color: #fff6cf; }
+    .ab-orb.ulti .orb-tier-tag { border-color: color-mix(in srgb, var(--orb-col) 70%, #fff6d2); color: #fff6cf; }
+    .ab-orb.potion .orb-tier-tag { border-color: #ff6e82; color: #ffd7dd; }
 
     /* Hold-to-Read Skill Tooltip Card */
     #abSkillTooltip {
@@ -3860,12 +3891,12 @@
 
     /* Universal Mobile / Touch WebView GPU Performance: smooth 60 FPS on ALL Android & iOS devices */
     @keyframes arenaLegendHoverMobile {
-      0%, 100% { transform: translateY(0px) rotate(0deg); }
-      50%      { transform: translateY(-10px) rotate(1.4deg); }
+      0%, 100% { transform: scaleX(var(--flip-x, 1)) rotate(var(--aim-rot, 0deg)) translateY(0px); }
+      50%      { transform: scaleX(var(--flip-x, 1)) rotate(var(--aim-rot, 0deg)) translateY(-5px); }
     }
     @keyframes arenaLegendHoverEnemyMobile {
-      0%, 100% { transform: scaleX(-1) translateY(0px) rotate(0deg); }
-      50%      { transform: scaleX(-1) translateY(-10px) rotate(1.4deg); }
+      0%, 100% { transform: scaleX(var(--flip-x, 1)) rotate(var(--aim-rot, 0deg)) translateY(0px); }
+      50%      { transform: scaleX(var(--flip-x, 1)) rotate(var(--aim-rot, 0deg)) translateY(-5px); }
     }
     @keyframes rpGemPulseMobile {
       0%, 100% { transform: scale(0.92); opacity: 0.85; }
@@ -3911,7 +3942,7 @@
       }
       /* Keep float motion crisp without recomputing 3-pass drop-shadow blurs every frame */
       .aunit.evo-legend .aunit-sprite {
-        filter: drop-shadow(0 0 10px rgba(255, 206, 62, 0.72)) saturate(1.12) brightness(1.06) !important;
+        filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.75)) !important;
         animation-name: arenaLegendHoverMobile !important;
       }
       .aunit.enemy.evo-legend .aunit-sprite {
